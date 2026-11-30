@@ -253,7 +253,7 @@
   (let symbol (and arg!symbol (upcase arg!symbol))
     (let query (and arg!q (downcase arg!q))
       (let only (and arg!only (downcase arg!only))
-        (let limit (min 100 (or (safe-posint arg!limit) 30))
+        (let limit (min 500 (or (safe-posint arg!limit) 30))
           (responding type-header*!json
             (prn)
             (prjson (article-index-data symbol query limit only))))))))

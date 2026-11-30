@@ -1501,12 +1501,23 @@
   (tag (div id "feed-intro" class "feed-intro")
     (tag (div class "feed-intro-top")
       (tag (span class "feed-daily-badge") (pr "Updated daily"))
-      (tag (span class "feed-intro-sub") (pr "No login needed to upvote")))
+      (tag (span class "feed-intro-sub") (pr "No login needed to upvote"))
+      (tag (button id "feed-algo-toggle" class "feed-algo-toggle" type "button")
+        (pr "How ranking works ▾")))
     (tag (p class "feed-intro-desc")
-      (pr "Markets & financial news — curated macro stories and company-specific coverage alongside live-cached global indexes."))
+      (pr "What's important in markets today — curated macro and financial stories ranked by freshness and community upvotes, alongside live-cached global indexes."))
+    (tag (div id "feed-algo-panel" class "feed-algo-panel noshow")
+      (tag (p class "feed-algo-lead")
+        (pr "Trader News surfaces the stories that matter most right now:"))
+      (tag (ul class "feed-algo-list")
+        (tag li (pr "Today's focus: fresh stories get an automatic discovery window on the front page and start at 1 point; stories older than 30 days move to Past."))
+        (tag li (pr "Upvotes + freshness: community upvotes (no sign-in required) lift important developments higher, while time decay gradually makes room for newer news."))
+        (tag li (pr "Company coverage: earnings, filings, and stock-specific reporting live in Company stories and link straight to charts and fundamentals in Markets."))))
     (tag (div id "feed-tip-alert" class "feed-tip-alert")
-      (tag (span class "feed-tip-text")
-        (pr "Tip: Scroll down the Markets panel and click any company to see its chart, fundamentals, and company-specific news."))
+      (tag (span class "feed-tip-text tip-desktop")
+        (pr "Tip: Scroll the Markets panel on the right and click any company to see its chart, fundamentals, and company-specific news."))
+      (tag (span class "feed-tip-text tip-mobile")
+        (pr "Tip: Expand the Markets area above and tap any company to see its chart, fundamentals, and company-specific news."))
       (tag (button id "feed-tip-dismiss" class "feed-tip-dismiss" type "button" title "Dismiss tip")
         (pr "×")))
     (tag (div class "feed-mode-bar")
@@ -1888,8 +1899,7 @@
             (+ "from?site=" site)))))
 
 (def display-item-number (i)
-  (tag (td align 'right valign 'top class 'title)
-    (spanclass rank (only&pr i "."))))
+  (tag (td class "rank-cell")))
 
 (= follow-threshold* 5)
 
@@ -2050,14 +2060,18 @@
 (def votelink (i whence dir)
   (let canclick (or (me) (is dir 'up))
     (let already (if (me) (voted i) (and (is dir 'up) (anon-voted i)))
-      (tag (a id    (if canclick (string dir '_ i!id))
-              ; hn.js's click handler catches .clicky; nosee hides an arrow
-              ; the user has already used (visibility:hidden) until unvote.
-              class (if canclick (string 'clicky (if already " nosee")))
-              href  (vote-url i dir whence))
-        (if (is dir 'up)
-            (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
-            (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote"))))))))))
+      (let nextdir (if (and already (is dir 'up)) 'un dir)
+        (tag (a id    (if canclick (string dir '_ i!id))
+                ; hn.js's click handler catches .clicky; for upvotes we keep
+                ; the button visible in .is-voted state so clicking toggles unvote.
+                class (if canclick
+                          (if (is dir 'up)
+                              (string "clicky vote-btn" (if already " is-voted"))
+                              (string 'clicky (if already " nosee"))))
+                href  (vote-url i nextdir whence))
+          (if (is dir 'up)
+              (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
+              (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote")))))))))))
 
 ; hn.js reads id/how/auth/goto from the vote link's href.
 

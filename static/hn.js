@@ -55,7 +55,14 @@ function vurl (id, how, auth, _goto) {
 }
 
 function applyVoteUI (id, how, auth, _goto) {
-  vis($('up_' + id), how == 'un');
+  var upEl = $('up_' + id);
+  if (upEl) {
+    var votedUp = how == 'up';
+    remClass(upEl, 'nosee');
+    (votedUp ? addClass : remClass)(upEl, 'is-voted');
+    upEl.href = vurl(id, votedUp ? 'un' : 'up', auth, _goto).replace('&js=t', '');
+    upEl.title = votedUp ? 'Remove upvote' : 'Upvote';
+  }
   vis($('down_' + id), how == 'un');
   var unvEl = $('unv_' + id);
   if (unvEl) {
