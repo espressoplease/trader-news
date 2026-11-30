@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "slots": [
+    {
+      "id": "feed-sponsor-1",
+      "placement": "feed",
+      "afterRank": 5,
+      "label": "Sponsored",
+      "title": "Reach active traders and market-focused readers on Trader News",
+      "body": "Clean native placements inside the daily financial news feed and live Markets explorer — zero popups or third-party tracking scripts.",
+      "cta": "Sponsor Trader News →",
+      "url": "/advertise"
+    },
+    {
+      "id": "sidebar-sponsor-1",
+      "placement": "sidebar",
+      "label": "Sponsored",
+      "title": "Advertise on Trader News",
+      "body": "Put your brokerage, research platform, or financial tool in front of daily market readers.",
+      "cta": "View sponsorship slots →",
+      "url": "/advertise"
+    }
+  ]
+}

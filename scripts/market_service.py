@@ -309,14 +309,39 @@ class Store:
         payload['extendedOnly']=bool(not payload['points'] and payload['extendedPoints'])
         payload['previousSession']=bool(range_=='1d' and quote_row and quote_row['market_state']=='PRE' and points)
         return self.with_fundamentals(payload)
-    def quote(self,symbol,range_):
+    def spark(self, symbol, max_points=24):
+        """Return a compact list of recent closes for lightweight UI sparklines."""
+        with self.connect() as c:
+            quote_row = c.execute("SELECT * FROM latest_quotes WHERE symbol=?", (symbol,)).fetchone()
+            cutoff, _ = range_window('1d', quote_row)
+            rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='2m' AND ts>=? ORDER BY ts", (symbol, cutoff)).fetchall()
+            if len(rows) < 4:
+                rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='30m' ORDER BY ts DESC LIMIT 36", (symbol,)).fetchall()
+                rows = list(reversed(rows))
+            if len(rows) < 4:
+                rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='1d' ORDER BY ts DESC LIMIT 24", (symbol,)).fetchall()
+                rows = list(reversed(rows))
+        values = [float(r['close']) for r in rows if r['close'] is not None]
+        if quote_row and quote_row['price'] is not None:
+            price = float(quote_row['price'])
+            if not values or values[-1] != price:
+                values.append(price)
+        if len(values) > max_points:
+            step = (len(values) - 1) / (max_points - 1)
+            values = [values[round(i * step)] for i in range(max_points)]
+        return [round(v, 4) for v in values]
+
+    def quote(self,symbol,range_,include_spark=False):
         # A quote needs only its first in-range close, never the complete chart.
         with self.connect() as c:
             quote_row=c.execute("SELECT * FROM latest_quotes WHERE symbol=?",(symbol,)).fetchone()
             interval=range_interval(range_, quote_row, c, symbol)
             cutoff, expected_start=range_window(range_, quote_row)
             base=quote_baseline(c,symbol,range_,quote_row,cutoff)
-        return self.with_fundamentals(quote_response(symbol, range_, quote_row, base, expected_start))
+        payload = self.with_fundamentals(quote_response(symbol, range_, quote_row, base, expected_start))
+        if include_spark:
+            payload['spark'] = self.spark(symbol)
+        return payload
     def with_fundamentals(self, payload):
         with self.connect() as c:
             row=c.execute('SELECT * FROM fundamentals WHERE symbol=?',(payload['symbol'],)).fetchone()
@@ -508,8 +533,8 @@ def market_memberships(path=UNIVERSE):
 def make_handler(store, rows, indexes, worker, memberships=None):
     memberships=market_memberships() if memberships is None else memberships
     @lru_cache(maxsize=32)
-    def cached_quotes(symbols, range_, bucket, fundamentals_revision):
-        return {'entries':[store.quote(symbol,range_) for symbol in symbols]}
+    def cached_quotes(symbols, range_, bucket, fundamentals_revision, include_spark=False):
+        return {'entries':[store.quote(symbol,range_,include_spark=include_spark) for symbol in symbols]}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a): pass
@@ -532,7 +557,7 @@ def make_handler(store, rows, indexes, worker, memberships=None):
             u=urlparse(self.path); q=parse_qs(u.query)
             if u.path=='/market-feed-health': return self.respond(store.health(worker))
             if u.path=='/market-feed':
-                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),'1d',now()//5,store.fundamentals_revision))
+                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),'1d',now()//5,store.fundamentals_revision,True))
                 s=q.get('symbol',['^GSPC'])[0];
                 if s not in rows: return self.respond({'status':'unknown','error':'unknown symbol'},404)
                 store.enqueue(s,q.get('range',['1d'])[0]); return self.respond(store.feed(s,q.get('range',['1d'])[0]))
@@ -540,8 +565,9 @@ def make_handler(store, rows, indexes, worker, memberships=None):
                 rr=q.get('range',['3mo'])[0]
                 market=q.get('market',[''])[0]
                 if market and market not in memberships: return self.respond({'error':'unknown market'},404)
+                include_spark = bool(q.get('spark',[''])[0])
                 symbols=memberships[market] if market else tuple(sorted(set(q.get('symbols',[''])[0].split(',')) & rows.keys()))
-                return self.respond(cached_quotes(symbols,rr,now()//5,store.fundamentals_revision))
+                return self.respond(cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,include_spark))
             self.respond({'error':'not found'},404)
     return Handler
 

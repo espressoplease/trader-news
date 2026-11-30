@@ -28,22 +28,98 @@ function ind (tr) {
   return el ? tonum(attr(el, 'indent')) : null;
 }
 
+var anonVoteStorageKey = 'trader-news.anon-votes.v1';
+
+function readAnonVotes () {
+  try {
+    var raw = JSON.parse(localStorage.getItem(anonVoteStorageKey));
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (_) { return {}; }
+}
+
+function writeAnonVotes (map) {
+  try { localStorage.setItem(anonVoteStorageKey, JSON.stringify(map)); } catch (_) {}
+}
+
+function setScoreText (id, score) {
+  var el = $('score_' + id);
+  if (el && typeof score === 'number' && !isNaN(score)) {
+    el.textContent = score + (score === 1 ? ' point' : ' points');
+  }
+}
+
 function vurl (id, how, auth, _goto) {
-  return "vote?id=" + id + "&how=" + how + "&auth=" + encodeURIComponent(auth) + "&goto=" + encodeURIComponent(_goto) + "&js=t"
+  return "vote?id=" + encodeURIComponent(id) + "&how=" + encodeURIComponent(how) +
+    (auth ? "&auth=" + encodeURIComponent(auth) : "") +
+    "&goto=" + encodeURIComponent(_goto || "") + "&js=t"
+}
+
+function applyVoteUI (id, how, auth, _goto) {
+  vis($('up_' + id), how == 'un');
+  vis($('down_' + id), how == 'un');
+  var unvEl = $('unv_' + id);
+  if (unvEl) {
+    var unv = '';
+    if (how != 'un') {
+      unv = " | <a id='un_" + id + "' class='clicky' " +
+        "href='" + vurl(id, 'un', auth, _goto) + "'>" +
+        (how == 'up' ? 'unvote' : 'undown') + "</a>";
+    }
+    unvEl.innerHTML = unv;
+  }
 }
 
 function vote (id, how, auth, _goto) {
-  vis($('up_' + id), how == 'un');
-  vis($('down_' + id), how == 'un');
-  var unv = '';
-  if (how != 'un') {
-    unv = " | <a id='un_" + id + "' class='clicky' " +
-      "href='" + vurl(id, 'un', auth, _goto) + "'>" +
-      (how == 'up' ? 'unvote' : 'undown') + "</a>"
+  applyVoteUI(id, how, auth, _goto);
+  var scoreEl = $('score_' + id);
+  if (scoreEl) {
+    var current = tonum(scoreEl.textContent);
+    if (current !== null) {
+      var delta = how == 'up' ? 1 : (how == 'down' || how == 'un' ? -1 : 0);
+      setScoreText(id, Math.max(0, current + delta));
+    }
   }
-  $('unv_' + id).innerHTML = unv;
-  send(vurl(id, how, auth, _goto));
+  if (!$('logout')) {
+    var stored = readAnonVotes();
+    if (how == 'un') delete stored[id];
+    else if (how == 'up') stored[id] = { voted: true, at: Date.now() };
+    writeAnonVotes(stored);
+  }
+  fetch(vurl(id, how, auth, _goto), { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (data && typeof data.score === 'number') {
+        setScoreText(id, data.score);
+        if (!$('logout') && how == 'up') {
+          var latest = readAnonVotes();
+          latest[id] = { voted: true, score: data.score, at: Date.now() };
+          writeAnonVotes(latest);
+        }
+      }
+    })
+    .catch(function () {});
 }
+
+function restoreAnonVotes () {
+  if ($('logout')) return;
+  var stored = readAnonVotes();
+  Object.keys(stored).forEach(function (id) {
+    var up = $('up_' + id);
+    if (!up) return;
+    var entry = stored[id];
+    var u = new URL(up.href, location);
+    var p = u.searchParams;
+    applyVoteUI(id, 'up', p.get('auth') || '', p.get('goto') || '');
+    if (entry && typeof entry.score === 'number') {
+      var scoreEl = $('score_' + id);
+      var current = scoreEl ? tonum(scoreEl.textContent) : null;
+      if (current === null || entry.score > current) setScoreText(id, entry.score);
+    }
+  });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restoreAnonVotes);
+else restoreAnonVotes();
 
 function nextcomm (el) {
   while (el = el.nextElementSibling) {

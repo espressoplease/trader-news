@@ -856,6 +856,7 @@
               target "_blank" rel "noopener noreferrer")
         (pr "GitHub"))
       (link "Analytics" "analytics")
+      (link "Advertise" "advertise")
       (link "Terms"       "terms")
       (link "Security"    "security.html")
       (link "DMCA"        "dmca.html")
@@ -952,9 +953,11 @@
             (tag (col class "hn-logo-col"))
             (tag (col class "hn-brand-col"))
             (tag (col class "hn-account-col")))
-          (tag (tr)
-            (tag (td class "market-cell" colspan "3" style "padding:0 0 3px 0;")
-              (market-strip)))
+          (when (isnt label "advertise")
+            (tag (tr)
+              (tag (td class "market-cell" colspan "3" style "padding:0 0 3px 0;")
+                (market-strip)
+                (when (bound 'ad-sidebar-card) (ad-sidebar-card)))))
           (tag (tr class "hn-header-row") (gen-logo)
               (when (is switch 'full)
                 (tag (td class "hn-brand-cell" style "line-height:12pt; height:10px;")
@@ -979,12 +982,30 @@
 (def market-strip ()
   (tag (div id "market-strip" class "market-strip")
     (tag (div class "market-strip-head")
-      (tag (span class "market-strip-kicker") (pr "MARKETS"))
+      (tag (span class "market-strip-kicker")
+        (tag (span id "market-live-dot" class "market-live-dot"))
+        (pr "MARKETS"))
+      (tag (span id "market-regime-pill" class "market-regime-pill") (pr "Live cache"))
+      (tag (span id "market-live-age" class "market-live-age") (pr ""))
       (tag (span class "market-strip-note") (pr "server-cached market data, may be delayed"))
       (tag (span id "market-refresh" class "market-refresh") (pr "loading..."))
       (tag (button id "market-toggle" class "market-toggle" type "button" title "Collapse market explorer")
         (pr "collapse")))
+    (tag (div id "market-mobile-preview" class "market-mobile-preview")
+      (tag (div id "market-breadth" class "market-breadth noshow")
+        (tag (div class "market-breadth-track")
+          (tag (div id "market-breadth-up" class "market-breadth-up"))
+          (tag (div id "market-breadth-down" class "market-breadth-down")))
+        (tag (span id "market-breadth-label" class "market-breadth-label") (pr "")))
+      (tag (div class "market-preview-wrap")
+        (tag (div id "market-preview-rail" class "market-preview-rail")))
+      (tag (div class "market-preview-foot")
+        (tag (span class "market-preview-hint")
+          (pr "Swipe live indexes · tap any card for charts & company news"))
+        (tag (button id "market-preview-expand" class "market-preview-expand" type "button")
+          (pr "Explore markets ▾"))))
     (tag (div id "market-body" class "market-body")
+      (tag (div id "market-pinned-bar" class "market-pinned-bar noshow"))
       (tag (div class "market-indexes")
         (market-index-button "market-spx" "S&P 500" "^GSPC")
         (market-index-button "market-nasdaq100" "Nasdaq-100" "^NDX")
@@ -1027,7 +1048,9 @@
         (tag (div id "market-company-detail" class "market-company-detail noshow")
           (tag (div class "market-company-detail-head")
             (tag (div id "market-company-detail-name" class "market-detail-title") (pr "Company detail"))
-            (tag (button id "market-company-detail-close" class "market-company-detail-close" type "button") (pr "close")))
+            (tag (div class "market-company-detail-controls")
+              (tag (button id "market-company-pin" class "market-company-pin" type "button" title "Pin stock to your browser") (pr "☆ Pin"))
+              (tag (button id "market-company-detail-close" class "market-company-detail-close" type "button") (pr "close"))))
           (tag (div id "market-company-detail-meta" class "market-company-detail-meta") (pr ""))
           (tag (div id "market-company-detail-description" class "market-company-detail-description") (pr ""))
           (tag (div id "market-company-detail-links" class "market-company-detail-links") (pr ""))
@@ -1036,7 +1059,7 @@
           (tag (div class "market-constituents-head")
             (tag (div class "market-card-label") (pr "Constituents"))
             (tag (span id "market-constituent-count" class "market-count") (pr "--"))
-            (tag (span class "market-membership-note") (pr "curated constituents")))
+            (tag (span class "market-membership-note") (pr "click any company for chart & news")))
           (tag (div class "market-constituent-tools")
             (tag (input id "market-constituent-search" type "text" placeholder "search company or ticker" autocomplete "off"))
             (tag (button id "market-filter-all" class "market-filter is-selected" type "button") (pr "all"))
@@ -1083,7 +1106,7 @@
       (tag (img class "trader-logo" src logo-url* width 18 height 18
                 style "display:block;")))))
 
-(or= toplabels* '(nil "new" "threads" "past" "comments" "lists" "chat" "terms" "*"))
+(or= toplabels* '(nil "new" "threads" "past" "comments" "lists" "chat" "terms" "advertise" "*"))
 
 ; redefined later
 
@@ -1194,6 +1217,7 @@
 (load "chat.arc")
 (load "referrals.arc")
 (load "cohort-analytics.arc")
+(load "ads.arc")
 (defbg cohort-analytics-flush 900
   (cohort-flush))
 
@@ -1473,13 +1497,37 @@
 
 ;(newsop index.html () (newspage "index.html"))
 
+(def news-feed-intro ()
+  (tag (div id "feed-intro" class "feed-intro")
+    (tag (div class "feed-intro-top")
+      (tag (span class "feed-daily-badge") (pr "Updated daily"))
+      (tag (span class "feed-intro-sub") (pr "No login needed to upvote")))
+    (tag (p class "feed-intro-desc")
+      (pr "Markets & financial news — curated macro stories and company-specific coverage alongside live-cached global indexes."))
+    (tag (div id "feed-tip-alert" class "feed-tip-alert")
+      (tag (span class "feed-tip-text")
+        (pr "Tip: Scroll down the Markets panel and click any company to see its chart, fundamentals, and company-specific news."))
+      (tag (button id "feed-tip-dismiss" class "feed-tip-dismiss" type "button" title "Dismiss tip")
+        (pr "×")))
+    (tag (div class "feed-mode-bar")
+      (tag (div class "feed-mode-toggle" role "tablist")
+        (tag (button id "feed-mode-all" class "feed-mode-btn is-active" type "button")
+          (pr "All stories"))
+        (tag (button id "feed-mode-company" class "feed-mode-btn" type "button")
+          (pr "Company stories")))
+      (tag (span id "feed-mode-status" class "feed-mode-status")
+        (pr "Showing all stories")))))
+
 (newscache newspage (whence) 90
-  (w/the listpage-foot
+  (w/the listpage-body
          (and (in whence "news" "")
-              (fn () (latest-home-stories-section)))
-    (listpage (msec) (home-stories maxend*) nil nil
-              (pageurl whence) t
-              [pageurl whence (+ (curpage) 1)])))
+              (fn () (news-feed-intro)))
+    (w/the listpage-foot
+           (and (in whence "news" "")
+                (fn () (latest-home-stories-section)))
+      (listpage (msec) (home-stories maxend*) nil nil
+                (pageurl whence) t
+                [pageurl whence (+ (curpage) 1)]))))
 
 (def listpage (t1 items label title (o url label) (o number t) (o moreurl) (o perpage perpage*))
   (hook 'listpage)
@@ -1771,7 +1819,10 @@
   (zerotable
     (let n (- numstart 1)
       (each i (cut items start end)
-        (display (and number (++ n)) i whence)))
+        (let rank (and number (++ n))
+          (display rank i whence)
+          (when (and rank (no label) (bound 'ad-feed-slot-row))
+            (ad-feed-slot-row rank)))))
     (when end
       (when (< end (len items))
         (spacerow 10 "morespace")
@@ -1926,6 +1977,65 @@
                  (tag (span id (+ "down_" i!id)))))
         (hspace votewid*))))
 
+(= anon-votes-file* (+ newsdir* "anon-votes"))
+(disktable anon-votes* anon-votes-file*)
+(or= anon-vote-lock* (make-lock 11 "anon-vote")
+     anon-ip-votes* (table))
+
+(def good-anon-token (tok)
+  (and (isa tok 'string)
+       (<= 16 (len tok) 48)
+       (all alphadig tok)))
+
+(def anon-voter-token ((t req))
+  (when req
+    (let tok (alref req!cooks "tn_voter")
+      (if (good-anon-token tok) tok nil))))
+
+(def set-anon-voter-cookie (tok)
+  (prheader "Set-Cookie"
+            "tn_voter=" tok
+            "; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly"
+            (if (begins (string site-url*) "https://") "; Secure" "")))
+
+(def anon-voted (i)
+  (and (no (me))
+       (whenlet tok (anon-voter-token)
+         (mem i!id (anon-votes* tok)))))
+
+(def anon-vote-for (i)
+  (w/lock anon-vote-lock*
+    (when (news-type&live i)
+      (let tok (or (anon-voter-token)
+                   (let fresh (rand-string 24)
+                     (set-anon-voter-cookie fresh)
+                     fresh))
+        (let voter-ip (ip)
+          (unless (or (mem i!id (anon-votes* tok))
+                      (and voter-ip (mem i!id (anon-ip-votes* voter-ip))))
+            (++ i!score 1)
+            (metastory&adjust-rank i)
+            (save-item i)
+            (pushnew i!id (anon-votes* tok))
+            (todisk anon-votes*)
+            (when voter-ip
+              (pushnew i!id (anon-ip-votes* voter-ip)))
+            (uncache-comment i!id)))))))
+
+(def anon-unvote-for (i)
+  (w/lock anon-vote-lock*
+    (when (news-type&live i)
+      (whenlet tok (anon-voter-token)
+        (when (mem i!id (anon-votes* tok))
+          (= i!score (max 0 (- i!score 1)))
+          (metastory&adjust-rank i)
+          (save-item i)
+          (pull i!id (anon-votes* tok))
+          (todisk anon-votes*)
+          (whenlet voter-ip (ip)
+            (pull i!id (anon-ip-votes* voter-ip)))
+          (uncache-comment i!id))))))
+
 (def voted (i)
   (aif (votes) (it i!id)))
 
@@ -1938,14 +2048,16 @@
 ; redefined later (identically) so the outs catch new vals of up-url, etc.
 
 (def votelink (i whence dir)
-  (tag (a id    (if (me) (string dir '_ i!id))
-          ; hn.js's click handler catches .clicky; nosee hides an arrow
-          ; the user has already used (visibility:hidden) until unvote.
-          class (if (me) (string 'clicky (if (voted i) " nosee")))
-          href  (vote-url i dir whence))
-    (if (is dir 'up)
-        (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
-        (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote"))))))))
+  (let canclick (or (me) (is dir 'up))
+    (let already (if (me) (voted i) (and (is dir 'up) (anon-voted i)))
+      (tag (a id    (if canclick (string dir '_ i!id))
+              ; hn.js's click handler catches .clicky; nosee hides an arrow
+              ; the user has already used (visibility:hidden) until unvote.
+              class (if canclick (string 'clicky (if already " nosee")))
+              href  (vote-url i dir whence))
+        (if (is dir 'up)
+            (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
+            (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote"))))))))))
 
 ; hn.js reads id/how/auth/goto from the vote link's href.
 
@@ -1968,6 +2080,12 @@
                 (> (karma) downvote-threshold*)
                 (no (aand i!parent (author (item it))))))))
 
+(def vote-json-response (i voted-flag)
+  (responding type-header*!json
+    (prheader "Cache-Control" "no-store")
+    (prn)
+    (prjson (obj ok t id i!id score (scoreof i) voted (if voted-flag t 'false)))))
+
 ; Need the by argument or someone could trick logged in users into 
 ; voting something up by clicking on a link.  But a bad guy doesn't 
 ; know how to generate an auth arg that matches each user's cookie.
@@ -1975,29 +2093,38 @@
 (newsopr vote (id how auth goto)
   (with (i      (safe-item id)
          how    (saferead how)
-         whence (safe-goto goto))
+         whence (safe-goto goto)
+         is-js  (is arg!js "t"))
     (if (no i)
          (flink {pr "No such item."})
         (no (in how 'up 'down 'un))
          (flink {pr "Can't make that vote."})
         (no user)
-         (flink
-           {login-page 'both "You have to be logged in to vote."
-                       (list {do (newslog 'vote-login)
-                                 (when (canvote i how)
-                                   (vote-for i how)
-                                   (logvote i))}
-                             whence)})
+         (if (is how 'up)
+              (do (anon-vote-for i)
+                  (logvote i)
+                  (if is-js (vote-json-response i t) whence))
+             (is how 'un)
+              (do (anon-unvote-for i)
+                  (logvote i)
+                  (if is-js (vote-json-response i nil) whence))
+              (flink
+                {login-page 'both "You have to be logged in to downvote."
+                            (list {do (newslog 'vote-login)
+                                      (when (canvote i how)
+                                        (vote-for i how)
+                                        (logvote i))}
+                                  whence)}))
         (~good-auth user i!id auth)
          (flink {pr "User mismatch."})
         (is how 'un)
          (do (unvote-for i)
              (logvote i)
-             whence)
+             (if is-js (vote-json-response i nil) whence))
         (canvote i how)
          (do (vote-for i how)
              (logvote i)
-             whence)
+             (if is-js (vote-json-response i (is how 'up)) whence))
          (flink {pr "Can't make that vote."}))))
 
 
@@ -2178,12 +2305,18 @@
   ; across refreshes.
   (tag (span id (string "unv_" i!id))
     ; not (author i): you auto-upvote your own items but can't unvote them
-    (whenlet vote (and (me) (~author i) (voted i))
-      (pr bar*)
-      (tag (a id    (string "un_" i!id)
-              class 'clicky
-              href  (vote-url i 'un (or whence "news")))
-        (pr (if (is vote!3 'up) "unvote" "undown"))))))
+    (iflet vote (and (me) (~author i) (voted i))
+           (do (pr bar*)
+               (tag (a id    (string "un_" i!id)
+                       class 'clicky
+                       href  (vote-url i 'un (or whence "news")))
+                 (pr (if (is vote!3 'up) "unvote" "undown"))))
+           (anon-voted i)
+           (do (pr bar*)
+               (tag (a id    (string "un_" i!id)
+                       class 'clicky
+                       href  (vote-url i 'un (or whence "news")))
+                 (pr "unvote"))))))
 
 (= noob-color* (color 60 150 60))
 

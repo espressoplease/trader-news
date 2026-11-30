@@ -118,6 +118,7 @@
    ; list still supplies the remaining slots, so voted stories retain their
    ; route to the front page while zero-vote links are not invisible.
    frontpage-new-story-grace-secs* (* 6 hour*)
+   frontpage-max-age-secs* (* 30 day*)
    frontpage-new-story-slots* 12)
 
 (or= market-backlog-lock* (make-lock 9 "market-backlog"))
@@ -218,26 +219,31 @@
              status (if (or id (backlog-company-posted-at entry)) "published" "queued")
              time (or (and story story!time) (backlog-company-posted-at entry)))))))
 
-(def backlog-article-matches (entry symbol query)
+(def backlog-article-matches (entry symbol query (o only nil))
   (and (or (no symbol) (mem symbol (backlog-symbols entry)))
+       (or (no only)
+           (and (is only "company") (backlog-symbols entry)))
        (or (no query)
            (findsubseq query (downcase (backlog-title entry)))
            (findsubseq query (downcase (backlog-source entry)))
            (findsubseq query (downcase (backlog-url entry)))
            (some [findsubseq query (downcase _)] (backlog-symbols entry)))))
 
-(def article-index-data (symbol query limit)
-  (with (articles nil symbol-counts (table) tag-counts (table))
+(def article-index-data (symbol query limit (o only nil))
+  (with (articles nil symbol-counts (table) tag-counts (table) company-total 0)
     (each entry market-backlog*
+      (when (backlog-symbols entry)
+        (++ company-total))
       (each s (backlog-symbols entry)
         (= (symbol-counts s) (+ 1 (or (symbol-counts s) 0))))
       (each tag (backlog-tags entry)
         (= (tag-counts tag) (+ 1 (or (tag-counts tag) 0))))
       (when (and (< (len articles) limit)
-                 (backlog-article-matches entry symbol query))
+                 (backlog-article-matches entry symbol query only))
         (whenlet article (backlog-article-result entry)
           (push article articles))))
     (obj total (len market-backlog*)
+         companyTotal company-total
          count (len articles)
          symbolCounts symbol-counts
          tagCounts tag-counts
@@ -246,10 +252,11 @@
 (newsopr articles.json ()
   (let symbol (and arg!symbol (upcase arg!symbol))
     (let query (and arg!q (downcase arg!q))
-      (let limit (min 100 (or (safe-posint arg!limit) 30))
-        (responding type-header*!json
-          (prn)
-          (prjson (article-index-data symbol query limit)))))))
+      (let only (and arg!only (downcase arg!only))
+        (let limit (min 100 (or (safe-posint arg!limit) 30))
+          (responding type-header*!json
+            (prn)
+            (prjson (article-index-data symbol query limit only))))))))
 
 (def random-backlog-entries (n entries)
   (if (or (<= n 0) (no entries))
@@ -265,6 +272,7 @@
                       'title (process-title (backlog-title entry))
                       'by (user-id market-backlog-author*)
                       'ip "market-backlog"
+                      'score 1
                       'keys (list 'backlog)
                       'symbols (backlog-symbols entry)
                       'tags (backlog-tags entry)
@@ -276,9 +284,8 @@
     (adjust-rank s)
     s))
 
-; Publish without a synthetic vote. Homepage fallback logic decides whether a
-; fresh zero-vote backlog story needs visibility, while real votes still drive
-; the normal ranked list.
+; Market Bot stories start at 1 point (matching standard user submissions)
+; while real votes still drive ranking on the front page.
 (def backlog-publish-entry (entry)
   (w/lock market-backlog-lock*
     (let key (backlog-key entry)
@@ -302,24 +309,49 @@
       (todisk market-backlog-last-published*))
     (rev published)))
 
+(def backlog-publish-latest ((o n 1))
+  (let published nil
+    (each entry (firstn n (backlog-pending))
+      (whenlet id (backlog-publish-entry entry)
+        (push id published)))
+    (when published
+      (= market-backlog-last-published* (seconds))
+      (todisk market-backlog-last-published*))
+    (rev published)))
+
+(def fresh-frontpage-story (item)
+  (and item
+       (metastory item)
+       (shown item)
+       (< (since item!time) frontpage-max-age-secs*)))
+
 (def prime-market-backlog ()
-  (let missing (- market-backlog-initial-count* (len:keys market-backlog-published*))
-    (when (> missing 0)
-      (backlog-publish-random missing))))
+  (each s stories*
+    (when (and (backlog-story s) (fresh-frontpage-story s) (<= s!score 0))
+      (= s!score 1)
+      (save-item s)
+      (adjust-rank s)))
+  (let fresh-count (count fresh-frontpage-story stories*)
+    (let missing (- market-backlog-initial-count* fresh-count)
+      (when (and (> missing 0) (backlog-pending))
+        (backlog-publish-latest missing)))))
 
 (def backlog-ready-to-drip ()
   (>= (since market-backlog-last-published*) market-backlog-drip-secs*))
 
 (defbg market-backlog-drip (* 1 min*)
   (when (and (backlog-ready-to-drip) (backlog-pending))
-    (backlog-publish-random 1)))
+    (backlog-publish-latest 1)))
 
 (def backlog-story (item) (mem 'backlog item!keys))
 
 (def latest-backlog-stories (n)
   ; Backlog stories use synthetic negative IDs, so ID order is not publish
   ; order. Use the actual publication timestamp when filling the homepage.
-  (firstn n (sort (compare > !time) (keep shown&backlog-story stories*))))
+  (firstn n
+          (sort (compare > !time)
+                (keep [and (fresh-frontpage-story _) (backlog-story _)]
+                      stories*))))
 
 (def frontpage-new-stories (n)
   ; Give fresh 0/1-point community and marketbot stories a real discovery
@@ -327,8 +359,7 @@
   (firstn n
          (sort (compare > !time)
                (keep (fn (item)
-                       (and (metastory item)
-                            (shown item)
+                       (and (fresh-frontpage-story item)
                             (or (~backlog-story item)
                                 (is item!ip "market-backlog"))
                             (>= (realscore item) 0)
@@ -340,22 +371,25 @@
 ; The normal score threshold remains honest. Fresh stories get a meaningful
 ; discovery allocation before the ranked list fills the remaining slots. This
 ; keeps the front page moving while voted stories still control the balance of
-; the page and are never given fabricated points.
+; the page and are never given fabricated points. Stories older than
+; frontpage-max-age-secs* are flushed off the homepage while remaining in /past.
 (def home-stories ((o n maxend*))
   (let want (or n perpage*)
-    (let ranked (topstories want)
+    (let ranked (keep fresh-frontpage-story (topstories want))
       (let ranked-ids (memtable (map !id ranked))
         (let fresh (rem (fn (item) (ranked-ids item!id))
                         (frontpage-new-stories frontpage-new-story-slots*))
           (let base (firstn (max 0 (- want (len fresh))) ranked)
             (let ids (memtable (map !id (+ base fresh)))
-              (+ fresh base
-                 (firstn (max 0 (- want (+ (len base) (len fresh))))
-                         (rem (fn (item) (ids item!id))
-                              (latest-backlog-stories want)))))))))))
+              (let combined (+ fresh base
+                               (firstn (max 0 (- want (+ (len base) (len fresh))))
+                                       (rem (fn (item) (ids item!id))
+                                            (latest-backlog-stories want))))
+                (or combined (topstories want))))))))))
 
 (def latest-home-stories ()
-  (firstn 5 (newstories)))
+  (firstn 5 (or (keep fresh-frontpage-story (newstories))
+                (newstories))))
 
 (def latest-home-stories-section ()
   (whenlet items (latest-home-stories)

@@ -8,6 +8,7 @@
                    "&range=" (urlencode (or arg!range "1d"))
                    "&market=" (urlencode (or arg!market ""))
                    "&symbols=" (urlencode (or arg!symbols ""))
+                   "&spark=" (urlencode (or arg!spark ""))
                    "&all=" (urlencode (or arg!all "")))
     (aif (errsafe (http-response url (obj timeout 3 maxtime 5)))
          it!body
