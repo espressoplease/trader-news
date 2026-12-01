@@ -801,6 +801,8 @@
      (tag head
        (gentag meta name "referrer" content "origin")
        (gentag meta name "viewport" content "width=device-width, initial-scale=1.0")
+       (gentag meta name "google-adsense-account" content "ca-pub-2870053035926518")
+       (pr "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2870053035926518\" crossorigin=\"anonymous\"></script>")
        (gen-css-url)
        (gentag link rel "shortcut icon" href favicon-url*)
        (tag (script src (static-src "market-data.js")))
