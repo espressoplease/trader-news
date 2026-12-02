@@ -191,7 +191,16 @@ class Store:
             last=c.execute("SELECT max(fetched_at) FROM bars WHERE symbol=? AND interval=? AND source='yahoo'",(symbol,interval)).fetchone()[0]
             ttl={'2m':120,'30m':600,'1d':900}[interval]
             if last and now()-last<ttl and full: return
-            c.execute("INSERT OR IGNORE INTO market_jobs VALUES(?,?,?,?)",(symbol,interval,period,now()))
+            c.execute("INSERT INTO market_jobs(symbol,interval,period,requested_at) VALUES(?,?,?,?) ON CONFLICT(symbol,interval) DO UPDATE SET period=excluded.period,requested_at=excluded.requested_at",(symbol,interval,period,now()))
+
+    def enqueue_chart(self, symbol, range_='1d', requested_at=None):
+        interval, period=RANGES.get(range_, RANGES['1d'])
+        stamp=now() if requested_at is None else requested_at
+        with self.lock, self.connect() as c:
+            last=c.execute("SELECT max(fetched_at) FROM bars WHERE symbol=? AND interval=? AND source='yahoo'",(symbol,interval)).fetchone()[0]
+            ttl={'2m':120,'30m':600,'1d':900}[interval]
+            if last and now()-last<ttl: return
+            c.execute("INSERT INTO market_jobs(symbol,interval,period,requested_at) VALUES(?,?,?,?) ON CONFLICT(symbol,interval) DO UPDATE SET period=excluded.period,requested_at=excluded.requested_at",(symbol,interval,period,stamp))
 
     def upsert_chart(self, symbol, interval, payload, fetched=None, full_history=False):
         fetched=fetched or now()
@@ -309,27 +318,38 @@ class Store:
         payload['extendedOnly']=bool(not payload['points'] and payload['extendedPoints'])
         payload['previousSession']=bool(range_=='1d' and quote_row and quote_row['market_state']=='PRE' and points)
         return self.with_fundamentals(payload)
-    def spark(self, symbol, max_points=24):
-        """Return a compact list of recent closes for lightweight UI sparklines."""
+    def spark(self, symbol, range_='1d', max_points=28):
+        """Return (closes, spark_range) strictly matching the requested timeframe.
+
+        Never substitutes multi-week daily bars for a 1D intraday chart; returns
+        ([], 'pending') when 1D intraday bars have not been cached yet so the UI
+        can trigger on-demand collection honestly.
+        """
         with self.connect() as c:
             quote_row = c.execute("SELECT * FROM latest_quotes WHERE symbol=?", (symbol,)).fetchone()
-            cutoff, _ = range_window('1d', quote_row)
-            rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='2m' AND ts>=? ORDER BY ts", (symbol, cutoff)).fetchall()
-            if len(rows) < 4:
-                rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='30m' ORDER BY ts DESC LIMIT 36", (symbol,)).fetchall()
-                rows = list(reversed(rows))
-            if len(rows) < 4:
-                rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval='1d' ORDER BY ts DESC LIMIT 24", (symbol,)).fetchall()
-                rows = list(reversed(rows))
+            interval = range_interval(range_, quote_row, c, symbol)
+            cutoff, _ = range_window(range_, quote_row)
+            rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval=? AND ts>=? ORDER BY ts", (symbol, interval, cutoff)).fetchall()
+            if range_ == '1d' and not rows:
+                rows = c.execute("SELECT close FROM extended_bars WHERE symbol=? AND interval='2m' AND ts>=? ORDER BY ts", (symbol, cutoff)).fetchall()
+            base_row = quote_baseline(c, symbol, range_, quote_row, cutoff)
         values = [float(r['close']) for r in rows if r['close'] is not None]
-        if quote_row and quote_row['price'] is not None:
+        if range_ == '1d' and len(values) < 2:
+            return [], 'pending'
+        if base_row and base_row['close'] is not None:
+            base_close = float(base_row['close'])
+            if values and values[0] != base_close:
+                values.insert(0, base_close)
+        if quote_row and quote_row['price'] is not None and values:
             price = float(quote_row['price'])
-            if not values or values[-1] != price:
+            if values[-1] != price:
                 values.append(price)
+        if len(values) < 2:
+            return [], 'pending'
         if len(values) > max_points:
             step = (len(values) - 1) / (max_points - 1)
             values = [values[round(i * step)] for i in range(max_points)]
-        return [round(v, 4) for v in values]
+        return [round(v, 4) for v in values], range_
 
     def quote(self,symbol,range_,include_spark=False):
         # A quote needs only its first in-range close, never the complete chart.
@@ -340,7 +360,9 @@ class Store:
             base=quote_baseline(c,symbol,range_,quote_row,cutoff)
         payload = self.with_fundamentals(quote_response(symbol, range_, quote_row, base, expected_start))
         if include_spark:
-            payload['spark'] = self.spark(symbol)
+            pts, spark_range = self.spark(symbol, range_)
+            payload['spark'] = pts
+            payload['sparkRange'] = spark_range
         return payload
     def with_fundamentals(self, payload):
         with self.connect() as c:
@@ -447,10 +469,10 @@ class Collector(threading.Thread):
     def next_task(self):
         self.tick+=1
         with self.store.connect() as c:
-            wanted=c.execute('SELECT j.* FROM market_jobs j JOIN instruments i USING(symbol) WHERE i.cooldown_until<=? ORDER BY j.requested_at LIMIT 1',(now(),)).fetchone()
+            wanted=c.execute('SELECT j.* FROM market_jobs j JOIN instruments i USING(symbol) WHERE i.cooldown_until<=? ORDER BY j.requested_at DESC, j.rowid ASC LIMIT 1',(now(),)).fetchone()
             if self.bootstrap:
                 symbol=self.bootstrap.popleft(); interval,period='1d','5y'; demand=False
-            elif wanted and self.tick%4==0:
+            elif wanted and self.tick%5!=0:
                 symbol=wanted['symbol']; interval=wanted['interval']; period=wanted['period']; demand=True
             else:
                 index_queue=self.tick%10==0 or not self.companies
@@ -557,7 +579,7 @@ def make_handler(store, rows, indexes, worker, memberships=None):
             u=urlparse(self.path); q=parse_qs(u.query)
             if u.path=='/market-feed-health': return self.respond(store.health(worker))
             if u.path=='/market-feed':
-                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),'1d',now()//5,store.fundamentals_revision,True))
+                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),q.get('range',['1d'])[0],now()//5,store.fundamentals_revision,True))
                 s=q.get('symbol',['^GSPC'])[0];
                 if s not in rows: return self.respond({'status':'unknown','error':'unknown symbol'},404)
                 store.enqueue(s,q.get('range',['1d'])[0]); return self.respond(store.feed(s,q.get('range',['1d'])[0]))
@@ -566,8 +588,17 @@ def make_handler(store, rows, indexes, worker, memberships=None):
                 market=q.get('market',[''])[0]
                 if market and market not in memberships: return self.respond({'error':'unknown market'},404)
                 include_spark = bool(q.get('spark',[''])[0])
-                symbols=memberships[market] if market else tuple(sorted(set(q.get('symbols',[''])[0].split(',')) & rows.keys()))
-                return self.respond(cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,include_spark))
+                raw_symbols = [s for s in q.get('symbols',[''])[0].split(',') if s in rows] if not market else []
+                symbols=memberships[market] if market else tuple(sorted(set(raw_symbols)))
+                resp = cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,include_spark)
+                if include_spark and rr == '1d' and raw_symbols:
+                    by_sym = {e['symbol']: e for e in resp.get('entries', [])}
+                    missing = [s for s in raw_symbols if (by_sym.get(s) or {}).get('sparkRange') == 'pending'][:24]
+                    if missing:
+                        batch_ts = now()
+                        for sym in missing:
+                            store.enqueue_chart(sym, '1d', requested_at=batch_ts)
+                return self.respond(resp)
             self.respond({'error':'not found'},404)
     return Handler
 

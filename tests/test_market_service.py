@@ -102,4 +102,21 @@ class MarketServiceTest(unittest.TestCase):
   task=worker.next_task(); self.assertEqual(task[2:],('1d','5y'))
   self.s.upsert_chart('X','1d',payload([m.now()-86400,m.now()],[7,8]),full_history=False)
   with self.s.connect() as c: self.assertIsNone(c.execute("select full_at from history_state where symbol='X'").fetchone())
+ def test_1d_spark_never_falls_back_to_monthly_daily_bars(self):
+  self.s.add_instruments({'X':('X','company')})
+  t=m.now()//120*120
+  days=[t-86400*i for i in range(25,0,-1)]
+  self.s.upsert_chart('X','1d',payload(days,[100+i for i in range(25)]),fetched=t)
+  pts_1d, r_1d = self.s.spark('X','1d')
+  self.assertEqual(pts_1d, [])
+  self.assertEqual(r_1d, 'pending')
+  pts_1mo, r_1mo = self.s.spark('X','1mo')
+  self.assertGreaterEqual(len(pts_1mo), 15)
+  self.assertEqual(r_1mo, '1mo')
+  intraday=[t-600, t-480, t-360, t-240, t-120]
+  self.s.upsert_chart('X','2m',payload(intraday,[10.2,10.6,10.9,11.1,11.4]),fetched=t)
+  pts_1d_live, r_1d_live = self.s.spark('X','1d')
+  self.assertEqual(r_1d_live, '1d')
+  self.assertEqual(pts_1d_live[0], 10.0)
+  self.assertEqual(pts_1d_live[-1], 12.0)
 if __name__=='__main__': unittest.main()
