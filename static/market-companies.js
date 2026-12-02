@@ -20,7 +20,8 @@
     DE:'agricultural and construction equipment', NEE:'electric utilities and renewable energy', DUK:'electric and gas utilities',
     PLD:'logistics real estate', AMT:'wireless communications real estate', SPG:'retail real estate',
     SAP:'enterprise software', ASML:'semiconductor manufacturing equipment', TSM:'semiconductor manufacturing', SONY:'electronics, entertainment, and financial services',
-    TM:'automobiles and mobility', BABA:'e-commerce and cloud computing', TCEHY:'internet services and digital entertainment'
+    TM:'automobiles and mobility', BABA:'e-commerce and cloud computing', TCEHY:'internet services and digital entertainment',
+    ANT:'artificial intelligence models and enterprise AI software', SPCX:'aerospace, launch vehicles, and satellite broadband'
   };
 
   var irByTicker = {
