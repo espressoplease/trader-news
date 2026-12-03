@@ -6698,6 +6698,11 @@ html[data-theme="dark"] .btn-google:hover {
   font-weight: 500;
   letter-spacing: -0.005em;
 }
+.ad-sponsor-cta-reach {
+  font-weight: 500;
+  color: #4f4a41;
+  font-variant-numeric: tabular-nums;
+}
 .ad-sponsor-cta-sep {
   opacity: 0.45;
   user-select: none;
@@ -6774,6 +6779,9 @@ html[data-theme="dark"] .sdoc-block-yellow {
 }
 html[data-theme="dark"] .ad-sponsor-cta {
   color: #929cad;
+}
+html[data-theme="dark"] .ad-sponsor-cta-reach {
+  color: #c2ccd9;
 }
 html[data-theme="dark"] .ad-sponsor-cta-mail {
   color: #d7dfec !important;

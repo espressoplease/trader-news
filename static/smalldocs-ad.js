@@ -259,11 +259,20 @@
 
     var email = cfg.sponsorEmail;
     var mailtoHref = 'mailto:' + email + '?subject=' + encodeURIComponent(cfg.siteName + ' Sponsorship');
+    var reachLabel = (root.getAttribute('data-sdoc-reach') || '').trim();
+    if (!reachLabel) {
+      var anyReach = document.querySelector('[data-sdoc-reach]');
+      if (anyReach) reachLabel = (anyReach.getAttribute('data-sdoc-reach') || '').trim();
+    }
 
     root.innerHTML =
       '<div class="sdoc-block sdoc-block-' + variant.theme + '" data-sdoc-surface="1"></div>' +
       '<div class="ad-sponsor-cta">' +
         '<span class="ad-sponsor-cta-label">Advertise here</span>' +
+        (reachLabel
+          ? '<span class="ad-sponsor-cta-sep" aria-hidden="true">·</span>' +
+            '<span class="ad-sponsor-cta-reach">' + esc(reachLabel) + '</span>'
+          : '') +
         '<span class="ad-sponsor-cta-sep" aria-hidden="true">·</span>' +
         '<a class="ad-sponsor-cta-mail" href="' + esc(mailtoHref) + '" data-sdoc-track="advertise-mailto">' + esc(email) + '</a>' +
         '<button type="button" class="ad-sponsor-copy-btn" data-sdoc-copy-email="' + esc(email) + '" title="Copy ' + esc(email) + '" aria-label="Copy ' + esc(email) + '">' + COPY_SVG + '</button>' +

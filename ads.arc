@@ -123,7 +123,9 @@
     (pr " data-sdoc-ad=\"") (presc (or slot!placement "sidebar")) (pr "\"")
     (pr " data-sdoc-market=\"") (presc (or slot!market "trader")) (pr "\"")
     (pr " data-sdoc-slot-id=\"") (presc (string (or slot!id ""))) (pr "\"")
-    (pr " data-sdoc-click=\"") (presc (ad-click-href slot)) (pr "\""))
+    (pr " data-sdoc-click=\"") (presc (ad-click-href slot)) (pr "\"")
+    (awhen (and (bound 'cohort-reach-label) (cohort-reach-label))
+      (pr " data-sdoc-reach=\"") (presc it) (pr "\"")))
   (pr ">"))
 
 (def ad-feed-slot-row (rank)

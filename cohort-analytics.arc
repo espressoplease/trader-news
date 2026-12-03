@@ -12,6 +12,7 @@
    cohort-counts* (table)
    cohort-weeks* (table)
    cohort-cohorts* (table)
+   cohort-recent-ts* nil
    cohort-loaded* nil)
 
 (def cohort-week? (s)
@@ -37,6 +38,8 @@
                (or (blank cohort) (cohort-week? cohort)))
       (++ (cohort-counts* (cohort-key cohort week) 0))
       (= (cohort-weeks* week) t)
+      (when (and (isa at 'int) (>= at (- (seconds) (* 30 86400))))
+        (push at cohort-recent-ts*))
       (when (~blank cohort)
         (= (cohort-cohorts* cohort) t)))))
 
@@ -156,9 +159,41 @@
     (cohort-table)
     (cohort-privacy-controls)))
 
+(def cohort-monthly-visits ()
+  (let cut (- (seconds) (* 30 86400))
+    (w/lock cohort-lock*
+      (= cohort-recent-ts* (keep [>= _ cut] cohort-recent-ts*))
+      (len cohort-recent-ts*))))
+
+(def cohort-format-commas (n)
+  (let s (string (trunc (or n 0)))
+    (let l (len s)
+      (tostring
+        (for i 0 (- l 1)
+          (when (and (> i 0) (is (mod (- l i) 3) 0))
+            (writec #\,))
+          (writec (s i)))))))
+
+(def cohort-reach-label ()
+  (let n (cohort-monthly-visits)
+    (let floor (if (>= n 10000) (* (trunc (/ n 1000)) 1000)
+                   (>= n 1000)  (* (trunc (/ n 100)) 100)
+                   (>= n 100)   (* (trunc (/ n 50)) 50)
+                   (>= n 20)    (* (trunc (/ n 10)) 10)
+                   nil)
+      (when floor
+        (string "Reach over " (cohort-format-commas floor) " visits/mo")))))
+
 (defopr cohort-visit
   (cohort-record arg!cohort arg!week arg!type)
   (responding type-header*!json
     (prheader "Cache-Control" "no-store")
     (prn)
     (prjson (obj ok t))))
+
+(defopr ad-reach
+  (let n (cohort-monthly-visits)
+    (responding type-header*!json
+      (prheader "Cache-Control" "public, max-age=60")
+      (prn)
+      (prjson (obj visits30d n label (or (cohort-reach-label) ""))))))
