@@ -4080,39 +4080,44 @@ tr.athing.submission + tr.spacer {
 
 .feed-card {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 8px;
   background: #ffffff;
   border: 1px solid #e5e0d4;
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 .feed-card:hover {
-  border-color: color-mix(in srgb, var(--vote-accent) 52%, #d8d2c4);
-  box-shadow: 0 2px 9px rgba(15, 23, 42, 0.045);
+  border-color: color-mix(in srgb, var(--vote-accent) 45%, #d8d2c4);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045);
 }
 .feed-card.is-company-article {
   margin-bottom: 7px;
 }
 
-/* Zone 1: Solid Accent Left Upvote Stub (Trader News Forest Green) */
+/* Zone 1: Divider-Free Compact Left Upvote Button (Trader News Forest Green) */
 .feed-card .feed-stub {
-  flex: 0 0 50px;
+  box-sizing: border-box;
+  flex: 0 0 38px;
+  width: 38px;
+  min-height: 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 7px 4px;
-  background: #f7f5ef;
+  gap: 2px;
+  padding: 5px 4px;
+  background: transparent;
   border: 0;
-  border-right: 1px solid #e7e2d7;
+  border-radius: 7px;
   color: #6b675e;
   text-decoration: none !important;
   font: 700 11.5px var(--font-mono);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 .feed-card .feed-stub:hover {
   background: var(--vote-accent-hover-bg);
@@ -4121,7 +4126,6 @@ tr.athing.submission + tr.spacer {
 .feed-card .feed-stub.is-voted {
   background: var(--vote-accent);
   color: #ffffff;
-  border-right-color: var(--vote-accent);
 }
 .feed-card .feed-stub.is-own,
 .feed-card .feed-stub.is-static {
@@ -4129,8 +4133,8 @@ tr.athing.submission + tr.spacer {
 }
 .feed-stub-ico {
   display: block;
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   flex-shrink: 0;
   transition: transform 120ms ease;
 }
@@ -4149,26 +4153,28 @@ tr.athing.submission + tr.spacer {
   color: inherit;
 }
 
-/* Zone 2 + 3 Wrapper (responsive horizontal -> vertical stack) */
+/* Zone 2 + 3 Wrapper: Headline First, Metadata Right */
 .feed-card-inner {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 14px;
 }
 
-/* Zone 2: Separated Pill/Text Meta Column (strict overflow guard) */
+/* Zone 3: Divider-Free Right-Aligned Metadata Column */
 .feed-meta-col {
-  flex: 0 0 144px;
-  max-width: 144px;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 124px;
+  max-width: 168px;
   overflow: hidden;
-  padding: 8px 10px;
-  border-right: 1px solid #ece7dc;
+  padding: 0;
+  border: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
+  align-items: flex-end;
+  text-align: right;
   gap: 5px;
 }
 .feed-pill {
@@ -4252,8 +4258,8 @@ tr.athing.submission + tr.spacer {
 .feed-meta-bot {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 0;
   width: 100%;
   min-width: 0;
 }
@@ -4288,16 +4294,22 @@ tr.athing.submission + tr.spacer {
   text-decoration: none;
   flex-shrink: 0;
 }
+.feed-meta-sub + .feed-meta-age::before {
+  content: "·";
+  display: inline-block;
+  margin: 0 5px;
+  opacity: 0.55;
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
 .feed-meta-age a:hover { text-decoration: underline; }
 
-/* Zone 3: Favicon + Generous Headline + Non-Duplicated Footer */
+/* Zone 2: Razor-Straight Headline + Compact Inline-Favicon Footer */
 .feed-body {
   flex: 1 1 auto;
   min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 13px;
+  display: block;
+  padding: 0;
 }
 .feed-fav {
   position: relative;
@@ -4327,14 +4339,29 @@ tr.athing.submission + tr.spacer {
   background: #ffffff;
   border-radius: 3px;
 }
+.feed-foot .feed-fav {
+  width: 14px;
+  height: 14px;
+  margin-top: 0;
+  border-radius: 3px;
+}
+.feed-foot .feed-fav-fb {
+  font-size: 8.5px;
+}
+.feed-foot .feed-fav img {
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  border-radius: 2px;
+}
 .feed-content {
   flex: 1 1 auto;
   min-width: 0;
 }
 .feed-hl {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
-  line-height: 1.34;
+  line-height: 1.32;
   letter-spacing: -0.012em;
   word-break: break-word;
 }
@@ -4351,7 +4378,7 @@ tr.athing.submission + tr.spacer {
 }
 .feed-foot {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: #706c64;
   display: flex;
@@ -4376,42 +4403,55 @@ tr.athing.submission + tr.spacer {
   white-space: normal;
 }
 
-/* Responsive: Stack meta cleanly above headline on narrow screens */
+/* Responsive: Headline first, compact metadata row neatly below on narrow screens */
 @media only screen and (max-width: 680px) {
+  .feed-card {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px 9px 7px;
+  }
+  .feed-card .feed-stub {
+    flex: 0 0 34px;
+    width: 34px;
+    min-height: 36px;
+  }
   .feed-card-inner {
     flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
   .feed-meta-col {
     flex: none;
+    min-width: 0;
     max-width: none;
     width: 100%;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    text-align: left;
     gap: 8px;
-    padding: 6px 11px;
-    border-right: 0;
-    border-bottom: 1px solid #ece7dc;
+    padding: 0;
+    border: 0;
     box-sizing: border-box;
   }
   .feed-pill {
-    max-width: 62%;
+    max-width: 58%;
   }
   .feed-meta-bot {
     width: auto;
     flex: 1 1 auto;
     justify-content: flex-end;
-    gap: 7px;
+    gap: 0;
   }
   .feed-body {
-    padding: 8px 11px 9px;
+    padding: 0;
   }
   .feed-hl {
-    font-size: 15.5px;
+    font-size: 15px;
   }
 }
 
-/* Dark Mode for Blend C5 Feed Cards (Trader News Forest Green) */
+/* Dark Mode for Divider-Free Feed Cards (Trader News Forest Green) */
 html[data-theme="dark"] .feed-card {
   background: #171b20 !important;
   border-color: #2b313b !important;
@@ -4421,8 +4461,8 @@ html[data-theme="dark"] .feed-card:hover {
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
 }
 html[data-theme="dark"] .feed-card .feed-stub {
-  background: #1c2128 !important;
-  border-right-color: #2b313b !important;
+  background: transparent !important;
+  border: 0 !important;
   color: #9ba4b2 !important;
 }
 html[data-theme="dark"] .feed-card .feed-stub:hover {
@@ -4431,12 +4471,10 @@ html[data-theme="dark"] .feed-card .feed-stub:hover {
 }
 html[data-theme="dark"] .feed-card .feed-stub.is-voted {
   background: var(--vote-accent) !important;
-  border-right-color: var(--vote-accent) !important;
   color: #ffffff !important;
 }
 html[data-theme="dark"] .feed-meta-col {
-  border-right-color: #262c35;
-  border-bottom-color: #262c35;
+  border: 0;
 }
 html[data-theme="dark"] .feed-pill.is-ticker {
   background: rgba(74, 222, 128, 0.14);

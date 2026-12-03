@@ -928,6 +928,7 @@
     var isTechnical = tags.indexOf('technical') >= 0;
     var isOpinion = tags.indexOf('opinion') >= 0;
     var isMacro = tags.indexOf('macro') >= 0;
+    var srcAsPill = !isPodcast && !isTechnical && !isOpinion && !syms.length && !isMacro && !!cleanSrc;
 
     if (isPodcast) {
       var pPill = document.createElement('button');
@@ -981,7 +982,7 @@
       secBtn.title = 'Open ' + syms[1] + ' in Markets';
       secBtn.addEventListener('click', function () { selectSymbolFromFeed(syms[1]); });
       metaBot.appendChild(secBtn);
-    } else if (cleanSrc) {
+    } else if (cleanSrc && !srcAsPill) {
       var srcSub = document.createElement('button');
       srcSub.type = 'button'; srcSub.className = 'feed-meta-sub is-clickable';
       srcSub.dataset.ufSource = cleanSrc;
@@ -995,7 +996,7 @@
       tagSub.textContent = topicTag;
       tagSub.title = 'Filter by #' + topicTag;
       metaBot.appendChild(tagSub);
-    } else {
+    } else if (!srcAsPill) {
       var subSpan = document.createElement('span');
       subSpan.className = 'feed-meta-sub';
       subSpan.textContent = syms.length ? 'Equity' : 'Markets';
@@ -1011,7 +1012,7 @@
     }
     metaCol.appendChild(metaBot);
 
-    // Zone 3: Favicon + Headline + Non-duplicated footer
+    // Zone 2: Razor-straight Headline + Compact Footer (with inline 14px favicon)
     var body = document.createElement('div');
     body.className = 'feed-body';
 
@@ -1031,7 +1032,6 @@
       img.onerror = function () { this.style.display = 'none'; };
       fav.appendChild(img);
     }
-    body.appendChild(fav);
 
     var content = document.createElement('div');
     content.className = 'feed-content';
@@ -1046,6 +1046,7 @@
 
     var foot = document.createElement('div');
     foot.className = 'feed-foot';
+    foot.appendChild(fav);
     if (host) {
       var domSpan = document.createElement('span');
       domSpan.className = 'feed-foot-domain';
@@ -1099,11 +1100,11 @@
     if (foot.childNodes.length) content.appendChild(foot);
     body.appendChild(content);
 
-    // Zone 1: Universal Solid Forest-Green Left Upvote Stub (identical on ALL boards!)
+    // Zone 1: Compact Divider-Free Left Upvote Button -> Zone 2: Headline -> Zone 3: Right Metadata
     var voteStub = createUniversalVoteStub(article, attachCommentsLink);
     row.appendChild(voteStub);
-    inner.appendChild(metaCol);
     inner.appendChild(body);
+    inner.appendChild(metaCol);
     row.appendChild(inner);
     return row;
   }
