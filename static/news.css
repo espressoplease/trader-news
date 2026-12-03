@@ -5115,17 +5115,22 @@ html[data-theme="dark"] {
 .theme-toggle-btn {
   display: inline-flex !important;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 11px !important;
+  padding: 0 !important;
+  flex-shrink: 0;
   border-radius: 8px !important;
   border: 1px solid var(--surface-border-strong) !important;
   background: var(--surface-card) !important;
   color: var(--text-strong) !important;
-  font: 600 12.5px/1 var(--font-sans) !important;
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.theme-toggle-btn .theme-ico {
+  display: block;
+  width: 15px;
+  height: 15px;
 }
 .theme-toggle-btn:hover {
   background: var(--surface-subtle) !important;
@@ -5997,7 +6002,16 @@ html[data-theme="dark"] .fatitem input[type="submit"] {
     margin-left: 0 !important;
     flex-shrink: 0 !important;
   }
-  .theme-toggle-btn,
+  .theme-toggle-btn {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .theme-toggle-btn .theme-ico {
+    width: 14px;
+    height: 14px;
+  }
   .topbar-auth-btn.is-login,
   .topbar-user-pill,
   .topbar-logout-btn {
