@@ -2162,12 +2162,22 @@ table.padtab td { padding: 0 10px; }
 @media only screen and (max-width: 440px) {
   .feed-mode-toggle {
     width: 100%;
+    max-width: 100%;
     box-sizing: border-box;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .feed-mode-toggle::-webkit-scrollbar {
+    display: none;
   }
   .feed-mode-btn {
-    flex: 1 1 0;
-    text-align: center;
-    padding: 7px 8px;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    padding: 6px 12px !important;
   }
   .market-preview-foot {
     flex-direction: column;
@@ -5794,25 +5804,183 @@ html[data-theme="dark"] .fatitem input[type="submit"] {
 }
 
 @media (max-width: 760px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  /* Condense sticky top header into a single horizontally scrollable row */
+  .trader-topbar {
+    max-width: 100%;
+  }
   .trader-topbar-inner {
-    padding: 8px 12px !important;
-    flex-wrap: wrap;
-    gap: 8px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 7px 12px !important;
+    gap: 6px !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .trader-topbar-inner::-webkit-scrollbar {
+    display: none;
   }
   .trader-topbar-left {
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    order: 0 !important;
+    margin: 0 !important;
+    gap: 6px !important;
+  }
+  .trader-topbar-left .trader-logo {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+  }
+  .trader-topbar-left .hnname {
+    font-size: 15px !important;
+    margin-right: 2px !important;
+    flex-shrink: 0;
   }
   .trader-topbar-links {
-    width: 100%;
-    margin-left: 0;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    order: 0 !important;
+    margin-left: 2px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    gap: 3px !important;
+  }
+  .topbar-nav-link {
+    padding: 5px 8px !important;
+    font-size: 12.5px !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+  .topbar-nav-link .topbar-ico {
+    width: 13px;
+    height: 13px;
+  }
+  .topbar-nav-link.is-submit {
+    margin-left: 2px !important;
   }
   .trader-topbar-right {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    order: 0 !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+    padding-right: 4px;
+  }
+  .trader-topbar-account {
+    order: 0 !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .theme-toggle-btn,
+  .topbar-auth-btn.is-login,
+  .topbar-user-pill,
+  .topbar-logout-btn {
+    height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+    flex-shrink: 0 !important;
+  }
+  /* Prevent feed table & card horizontal overflow on narrow screens */
+  #hnmain {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+  #bigbox > td > table,
+  #bigbox > td > table > tbody,
+  #bigbox > td > table > tbody > tr,
+  #bigbox > td > table > tbody > tr > td.feed-card-cell,
+  #bigbox > td > table > tbody > tr > td.ad-feed-cell,
+  .latest-market-table,
+  .latest-market-table > tbody,
+  .latest-market-table > tbody > tr,
+  .latest-market-table > tbody > tr > td.feed-card-cell {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .feed-card,
+  .feed-card-inner,
+  .feed-body,
+  .feed-content,
+  .feed-hl,
+  .feed-foot,
+  .feed-meta-col,
+  .feed-meta-bot,
+  .sdoc-shell,
+  .sdoc-block,
+  .uf-shell,
+  .uf-bar,
+  .company-articles {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .feed-card {
+    width: 100% !important;
+  }
+  .sdoc-code-well {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  /* Scrollable full-label board tabs */
+  .feed-mode-bar {
     width: 100%;
-    justify-content: flex-end;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+  }
+  .feed-mode-toggle {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 2px;
+  }
+  .feed-mode-toggle::-webkit-scrollbar {
+    display: none;
+  }
+  .feed-mode-btn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    padding: 6px 12px !important;
+    font-size: 13px !important;
   }
   .auth-grid {
     grid-template-columns: minmax(0, 1fr);
