@@ -372,30 +372,29 @@ tr.spacer {
 .market-cell { box-sizing: border-box; max-width: 100%; min-width: 0; overflow: hidden; width: 0; }
 .market-strip-head {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0 0 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  padding: 0 0 8px;
   border-bottom: 1px solid #ece8dd;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 .market-strip-kicker {
   color: var(--ink);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  flex-shrink: 0;
 }
 .market-strip-note {
-  font-size: 11.5px;
-  color: #7c756b;
+  display: none;
 }
 .market-refresh {
-  margin-left: auto;
-  font-size: 11px;
-  color: #7c756b;
-  font-family: var(--font-mono);
+  display: none;
 }
 .market-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
   background: #f4f1e8;
   border: 1px solid #dfd9cb;
   border-radius: 5px;
@@ -2111,16 +2110,34 @@ table.padtab td { padding: 0 10px; }
   .market-strip-head {
     gap: 6px;
     align-items: center;
+    flex-wrap: nowrap;
   }
   .market-strip.is-collapsed .market-toggle {
     display: none;
   }
   .market-live-age {
-    margin-left: auto;
+    margin-left: 0;
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .market-regime-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .market-toggle {
     margin-left: auto;
+    flex-shrink: 0;
   }
+}
+@media only screen and (max-width: 480px) {
+  .market-live-age {
+    display: none;
+  }
+}
+@media only screen and (max-width: 750px) {
   .market-detail {
     padding: 10px;
     max-width: 100%;
@@ -3077,6 +3094,72 @@ tr.athing td.title {
   line-height: 1.2;
 }
 
+/* Subtle interactive hint tile in the Global Indexes grid */
+.mkt-index-hint-tile {
+  appearance: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  background: #faf8f3;
+  border: 1px dashed #d8d1c2;
+  color: #6b655c;
+  padding: 12px 10px;
+}
+.mkt-index-hint-tile:hover,
+.mkt-index-hint-tile:focus-visible {
+  background: #f3f7f4;
+  border-color: #8cc29b;
+  border-style: solid;
+  color: #245f35;
+}
+.mkt-hint-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2f7a44;
+  opacity: 0.85;
+  margin-bottom: 1px;
+}
+.mkt-hint-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2e2c28;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.mkt-hint-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #7b7469;
+  line-height: 1.3;
+}
+html[data-theme="dark"] .mkt-index-hint-tile {
+  background: #171c22;
+  border-color: #313a46;
+  color: #9ba4b2;
+}
+html[data-theme="dark"] .mkt-index-hint-tile:hover,
+html[data-theme="dark"] .mkt-index-hint-tile:focus-visible {
+  background: #1a2420;
+  border-color: #3d6b4b;
+  color: #86efac;
+}
+html[data-theme="dark"] .mkt-hint-ico { color: #4ade80; }
+html[data-theme="dark"] .mkt-hint-title { color: #e6ebf2; }
+html[data-theme="dark"] .mkt-hint-sub { color: #8c96a6; }
+
+@media (max-width: 680px) {
+  .mkt-index-hint-tile {
+    grid-column: 1 / -1;
+    min-height: 0;
+    flex-direction: row;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .mkt-hint-ico { margin-bottom: 0; }
+}
+
 .mkt-tile-top {
   display: flex;
   align-items: center;
@@ -3206,6 +3289,27 @@ tr.athing td.title {
   line-height: 1.1;
   pointer-events: none;
   z-index: 1;
+}
+@keyframes mktSparkPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.mkt-spark-shimmer {
+  display: block;
+  width: 100%;
+  height: 16px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(140,132,120,0.08) 25%, rgba(140,132,120,0.18) 50%, rgba(140,132,120,0.08) 75%);
+  background-size: 200% 100%;
+  animation: mktSparkPulse 1.4s ease-in-out infinite;
+}
+.mkt-spark-shimmer.is-sm {
+  height: 10px;
+  border-radius: 4px;
+}
+html[data-theme="dark"] .mkt-spark-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 75%);
+  background-size: 200% 100%;
 }
 .mkt-spark-pending {
   display: inline-flex;

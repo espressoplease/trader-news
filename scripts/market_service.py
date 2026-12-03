@@ -24,7 +24,7 @@ ALIASES = {"BNR.F": "BNR.DE", "BEI.F": "BEI.DE"} # only aliases proved useful by
 RANGES = {"1d": ("2m", "1d"), "5d": ("30m", "5d"), "1mo": ("1d", "1mo"),
           "3mo": ("1d", "3mo"), "6mo": ("1d", "6mo"), "ytd": ("1d", "ytd"),
           "1y": ("1d", "1y"), "5y": ("1d", "5y")}
-KEEP = {"2m": 11*86400, "30m": 23*86400, "1d": (5*366+10)*86400}
+KEEP = {"2m": 11*86400, "5m": 11*86400, "30m": 23*86400, "1d": (5*366+10)*86400}
 log = logging.getLogger("market-service")
 
 def now(): return int(time.time())
@@ -58,11 +58,12 @@ def range_window(range_, quote_row):
     return int(expected.timestamp()), int(expected.timestamp())
 
 def range_interval(range_, quote_row, connection, symbol):
-    """Use the configured chart cadence, falling back to daily bars for 5D."""
+    """Use the configured chart cadence, falling back to batch 5m/30m or daily bars."""
     interval=RANGES.get(range_,RANGES['1d'])[0]
     if range_ == '1d':
         cutoff, _=range_window(range_,quote_row)
         if connection.execute("SELECT 1 FROM bars WHERE symbol=? AND interval='2m' AND ts>=? LIMIT 1",(symbol,cutoff)).fetchone(): return '2m'
+        if connection.execute("SELECT 1 FROM bars WHERE symbol=? AND interval='5m' AND ts>=? LIMIT 1",(symbol,cutoff)).fetchone(): return '5m'
         if connection.execute("SELECT 1 FROM bars WHERE symbol=? AND interval='30m' AND ts>=? LIMIT 1",(symbol,cutoff)).fetchone(): return '30m'
         return '2m'
     if range_ != '5d': return interval
@@ -156,6 +157,8 @@ class Store:
     def __init__(self, path=DB_PATH):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.path = str(path); self.lock = threading.RLock(); self.fundamentals_revision=0
+        self.spark_revision=0; self.spark_batch_lock=threading.Lock()
+        self.spark_empty_until={}; self.spark_backoff_until=0
         with self.connect() as c:
             c.executescript("""PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
             CREATE TABLE IF NOT EXISTS instruments(symbol TEXT PRIMARY KEY, provider_symbol TEXT NOT NULL, kind TEXT, exchange_tz TEXT, enabled INTEGER DEFAULT 1, cooldown_until INTEGER DEFAULT 0, requested_at INTEGER DEFAULT 0, requested_range TEXT);
@@ -318,6 +321,67 @@ class Store:
         payload['extendedOnly']=bool(not payload['points'] and payload['extendedPoints'])
         payload['previousSession']=bool(range_=='1d' and quote_row and quote_row['market_state']=='PRE' and points)
         return self.with_fundamentals(payload)
+    def upsert_spark_batch(self, payload, provider_to_symbols, interval='5m', fetched=None):
+        """Bulk-store intraday sparkline bars returned by Yahoo /v8/finance/spark."""
+        fetched = fetched or now()
+        bars_rows = []
+        quote_updates = []
+        populated = set()
+        if not isinstance(payload, dict):
+            return populated
+        for provider_key, item in payload.items():
+            if not isinstance(item, dict):
+                continue
+            symbols = provider_to_symbols.get(provider_key) or provider_to_symbols.get(str(provider_key).upper()) or []
+            if not symbols:
+                continue
+            timestamps = item.get('timestamp') or []
+            closes = item.get('close') or []
+            pts = []
+            for ts, close in zip(timestamps, closes):
+                if isinstance(ts, (int, float)) and isinstance(close, (int, float)) and math.isfinite(close):
+                    pts.append((int(ts), float(close)))
+            if len(pts) < 2:
+                continue
+            prev_close = item.get('chartPreviousClose')
+            if not isinstance(prev_close, (int, float)) or not math.isfinite(prev_close):
+                prev_close = item.get('previousClose')
+            if not isinstance(prev_close, (int, float)) or not math.isfinite(prev_close):
+                prev_close = None
+            last_ts, last_close = pts[-1]
+            for sym in symbols:
+                populated.add(sym)
+                for ts, close in pts:
+                    bars_rows.append((sym, interval, ts, None, None, None, close, None, None, fetched, 'yahoo'))
+                quote_updates.append((sym, last_close, prev_close, last_ts, fetched))
+        if not bars_rows:
+            return populated
+        with self.lock, self.connect() as c:
+            c.executemany(
+                "INSERT INTO bars(symbol,interval,ts,open,high,low,close,adj_close,volume,fetched_at,source) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(symbol,interval,ts) DO UPDATE SET close=excluded.close,fetched_at=excluded.fetched_at,source=excluded.source",
+                bars_rows
+            )
+            for sym, price, prev_close, market_time, f_at in quote_updates:
+                existing = c.execute("SELECT price,previous_close,market_time FROM latest_quotes WHERE symbol=?", (sym,)).fetchone()
+                if existing is None:
+                    c.execute(
+                        "INSERT INTO latest_quotes(symbol,price,previous_close,market_time,fetched_at,attempted_at,source,error) "
+                        "VALUES(?,?,?,?,?,?,'yahoo',NULL)",
+                        (sym, price, prev_close, market_time, f_at, f_at)
+                    )
+                else:
+                    old_mt = existing['market_time'] or 0
+                    if market_time >= old_mt or existing['price'] is None:
+                        next_prev = existing['previous_close'] if existing['previous_close'] is not None else prev_close
+                        c.execute(
+                            "UPDATE latest_quotes SET price=?,previous_close=?,market_time=?,fetched_at=?,attempted_at=?,error=NULL WHERE symbol=?",
+                            (price, next_prev, max(old_mt, market_time), f_at, f_at, sym)
+                        )
+        self.spark_revision += 1
+        return populated
+
     def spark(self, symbol, range_='1d', max_points=28):
         """Return (closes, spark_range) strictly matching the requested timeframe.
 
@@ -330,11 +394,25 @@ class Store:
             interval = range_interval(range_, quote_row, c, symbol)
             cutoff, _ = range_window(range_, quote_row)
             rows = c.execute("SELECT close FROM bars WHERE symbol=? AND interval=? AND ts>=? ORDER BY ts", (symbol, interval, cutoff)).fetchall()
-            if range_ == '1d' and not rows:
+            if range_ == '1d' and len(rows) < 2:
                 rows = c.execute("SELECT close FROM extended_bars WHERE symbol=? AND interval='2m' AND ts>=? ORDER BY ts", (symbol, cutoff)).fetchall()
+            if range_ == '1d' and len(rows) < 2:
+                # Handle timezone/after-hours boundary by checking the latest cached intraday session within 5 days
+                latest_bar = c.execute(
+                    "SELECT interval, max(ts) AS max_ts FROM bars WHERE symbol=? AND interval IN ('2m','5m') AND ts>=? GROUP BY interval ORDER BY max_ts DESC LIMIT 1",
+                    (symbol, now() - 5 * 86400)
+                ).fetchone()
+                if latest_bar and latest_bar['max_ts']:
+                    day_start = latest_bar['max_ts'] - 16 * 3600
+                    rows = c.execute(
+                        "SELECT close FROM bars WHERE symbol=? AND interval=? AND ts>=? ORDER BY ts",
+                        (symbol, latest_bar['interval'], day_start)
+                    ).fetchall()
             base_row = quote_baseline(c, symbol, range_, quote_row, cutoff)
         values = [float(r['close']) for r in rows if r['close'] is not None]
         if range_ == '1d' and len(values) < 2:
+            if self.spark_empty_until.get(symbol, 0) > now():
+                return [], 'unavailable'
             return [], 'pending'
         if base_row and base_row['close'] is not None:
             base_close = float(base_row['close'])
@@ -345,6 +423,8 @@ class Store:
             if values[-1] != price:
                 values.append(price)
         if len(values) < 2:
+            if self.spark_empty_until.get(symbol, 0) > now():
+                return [], 'unavailable'
             return [], 'pending'
         if len(values) > max_points:
             step = (len(values) - 1) / (max_points - 1)
@@ -504,6 +584,21 @@ class Collector(threading.Thread):
                 if now()-self.last_prune>3600:
                     self.store.prune(); self.last_prune=now()
                 self.fundamental_turn+=1
+                if self.fundamental_turn%8==0 and now()>=self.store.spark_backoff_until and self.companies:
+                    batch=[]
+                    with self.store.connect() as c:
+                        stale_cut=now()-900
+                        r=c.execute(
+                            "SELECT i.symbol FROM instruments i "
+                            "LEFT JOIN (SELECT symbol, max(fetched_at) AS f FROM bars WHERE interval IN ('2m','5m') GROUP BY symbol) b USING(symbol) "
+                            "WHERE i.kind='company' AND i.cooldown_until<=? AND coalesce(b.f,0)<? "
+                            "ORDER BY coalesce(b.f,0) ASC, i.rowid ASC LIMIT 20",
+                            (now(), stale_cut)
+                        ).fetchall()
+                        batch=[x['symbol'] for x in r if self.store.spark_empty_until.get(x['symbol'],0)<=now()]
+                    if batch:
+                        hydrate_spark_batch(self.store, self.rows, batch, range_='1d', interval='5m', timeout=6)
+                        continue
                 fundamental=self.store.next_fundamental() if self.fundamental_turn%3==0 else None
                 if fundamental:
                     symbol=fundamental['symbol']; url=source_url(fundamental['provider_symbol'])
@@ -547,6 +642,76 @@ def import_legacy(store, legacy):
         with store.lock, store.connect() as c: c.executemany('INSERT OR IGNORE INTO bars(symbol,interval,ts,open,high,low,close,adj_close,volume,fetched_at,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)',rows); count+=len(rows)
     return count
 
+def fetch_yahoo_spark_batch(provider_symbols, range_='1d', interval='5m', timeout=6):
+    """Fetch up to ~20 sparkline intraday series from Yahoo in ONE HTTP request."""
+    if not provider_symbols:
+        return {}
+    joined = ','.join(quote(s, safe='^.-') for s in provider_symbols)
+    url = 'https://query1.finance.yahoo.com/v8/finance/spark?symbols=' + joined + '&range=' + range_ + '&interval=' + interval
+    p = subprocess.run(
+        ['curl', '-4', '--silent', '--show-error', '--max-time', str(timeout),
+         '-A', 'TraderNews/1.0 (+https://tradernews.fyi)', '-w', '\n%{http_code}', url],
+        capture_output=True, text=True
+    )
+    if p.returncode:
+        raise ProviderError('spark curl ' + str(p.returncode) + ': ' + p.stderr[-160:])
+    body, _, status = p.stdout.rpartition('\n')
+    status = int(status or 0)
+    if status != 200:
+        raise ProviderError('Spark provider HTTP ' + str(status), status)
+    return json.loads(body)
+
+def hydrate_spark_batch(store, rows, symbols, range_='1d', interval='5m', timeout=6):
+    """Hydrate missing 1D sparklines for up to 20 symbols in a single batch call."""
+    if range_ != '1d' or not symbols or now() < store.spark_backoff_until:
+        return set()
+    with store.spark_batch_lock:
+        if now() < store.spark_backoff_until:
+            return set()
+        # Re-check inside lock so concurrent requests never fetch the same batch twice
+        still_missing = []
+        for sym in symbols[:20]:
+            if store.spark_empty_until.get(sym, 0) > now():
+                continue
+            pts, sr = store.spark(sym, '1d')
+            if sr == 'pending':
+                still_missing.append(sym)
+        if not still_missing:
+            return set()
+        provider_to_symbols = {}
+        provider_list = []
+        for sym in still_missing:
+            entry = rows.get(sym)
+            if not entry:
+                continue
+            prov = entry[0]
+            if prov not in provider_to_symbols:
+                provider_to_symbols[prov] = []
+                provider_list.append(prov)
+            provider_to_symbols[prov].append(sym)
+        if not provider_list:
+            return set()
+        try:
+            log.info('batch spark fetch count=%d first=%s', len(provider_list), provider_list[0])
+            payload = fetch_yahoo_spark_batch(provider_list, range_='1d', interval=interval, timeout=timeout)
+            populated = store.upsert_spark_batch(payload, provider_to_symbols, interval=interval)
+            stamp = now()
+            for sym in still_missing:
+                if sym not in populated:
+                    store.spark_empty_until[sym] = stamp + 300
+            return populated
+        except ProviderError as err:
+            log.warning('batch spark error=%s', err)
+            if err.status == 429:
+                store.spark_backoff_until = now() + 60
+            else:
+                store.spark_backoff_until = now() + 10
+            return set()
+        except Exception as err:
+            log.warning('batch spark unexpected=%s', err)
+            store.spark_backoff_until = now() + 10
+            return set()
+
 def market_memberships(path=UNIVERSE):
     source=Path(path).read_text().split('window.FINANCE_MARKETS =',1)[1].lstrip()
     markets,_=json.JSONDecoder().raw_decode(source)
@@ -554,8 +719,8 @@ def market_memberships(path=UNIVERSE):
 
 def make_handler(store, rows, indexes, worker, memberships=None):
     memberships=market_memberships() if memberships is None else memberships
-    @lru_cache(maxsize=32)
-    def cached_quotes(symbols, range_, bucket, fundamentals_revision, include_spark=False):
+    @lru_cache(maxsize=64)
+    def cached_quotes(symbols, range_, bucket, fundamentals_revision, spark_revision, include_spark=False):
         return {'entries':[store.quote(symbol,range_,include_spark=include_spark) for symbol in symbols]}
 
     class Handler(BaseHTTPRequestHandler):
@@ -579,7 +744,7 @@ def make_handler(store, rows, indexes, worker, memberships=None):
             u=urlparse(self.path); q=parse_qs(u.query)
             if u.path=='/market-feed-health': return self.respond(store.health(worker))
             if u.path=='/market-feed':
-                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),q.get('range',['1d'])[0],now()//5,store.fundamentals_revision,True))
+                if q.get('all',[''])[0]: return self.respond(cached_quotes(tuple(indexes),q.get('range',['1d'])[0],now()//5,store.fundamentals_revision,store.spark_revision,True))
                 s=q.get('symbol',['^GSPC'])[0];
                 if s not in rows: return self.respond({'status':'unknown','error':'unknown symbol'},404)
                 store.enqueue(s,q.get('range',['1d'])[0]); return self.respond(store.feed(s,q.get('range',['1d'])[0]))
@@ -590,14 +755,18 @@ def make_handler(store, rows, indexes, worker, memberships=None):
                 include_spark = bool(q.get('spark',[''])[0])
                 raw_symbols = [s for s in q.get('symbols',[''])[0].split(',') if s in rows] if not market else []
                 symbols=memberships[market] if market else tuple(sorted(set(raw_symbols)))
-                resp = cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,include_spark)
+                resp = cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,store.spark_revision,include_spark)
                 if include_spark and rr == '1d' and raw_symbols:
                     by_sym = {e['symbol']: e for e in resp.get('entries', [])}
-                    missing = [s for s in raw_symbols if (by_sym.get(s) or {}).get('sparkRange') == 'pending'][:24]
+                    missing = [s for s in raw_symbols if (by_sym.get(s) or {}).get('sparkRange') == 'pending'][:20]
                     if missing:
-                        batch_ts = now()
-                        for sym in missing:
-                            store.enqueue_chart(sym, '1d', requested_at=batch_ts)
+                        if worker is not None:
+                            hydrate_spark_batch(store, rows, missing, range_='1d', interval='5m', timeout=5)
+                            resp = cached_quotes(symbols,rr,now()//5,store.fundamentals_revision,store.spark_revision,include_spark)
+                        else:
+                            batch_ts = now()
+                            for sym in missing:
+                                store.enqueue_chart(sym, '1d', requested_at=batch_ts)
                 return self.respond(resp)
             self.respond({'error':'not found'},404)
     return Handler

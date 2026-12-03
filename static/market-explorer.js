@@ -2067,24 +2067,29 @@
           markets.forEach(function (m) { setRail(m, records[m.symbol]); });
           applyRegime(records);
           var first = records[markets[0] && markets[0].symbol];
-          text('market-refresh', first ? sourceLine(first) : 'Server cache warming.');
+          var ageEl = el('market-live-age');
+          if (ageEl) ageEl.title = first ? ('Server-cached market data (may be delayed) · ' + sourceLine(first)) : 'Server cache warming.';
         }
         return records;
       });
   }
 
-  function tileSparkHtml(record, move, uid, w, h) {
+  function tileSparkHtml(record, move, uid, w, h, allowPending) {
     var rangeLabel = ranges[(record && record.sparkRange && ranges[record.sparkRange]) ? record.sparkRange : state.range] || '1D';
     if (record && Array.isArray(record.spark) && record.spark.length >= 2) {
       return '<span class="mkt-tile-range">' + rangeLabel + '</span>' + tileSparkSvg(record.spark, move, uid, w, h);
     }
-    if (record && record.sparkRange === 'pending') {
-      return '<span class="mkt-spark-pending">' + ranges[state.range] + ' chart loading…</span>';
+    if (record && record.sparkRange === 'pending' && allowPending !== false) {
+      return '<span class="mkt-tile-range">' + ranges[state.range] + '</span><span class="mkt-spark-shimmer" aria-label="Loading chart"></span>';
+    }
+    // Graceful fallback: draw a clean 2-point directional line from previous close -> price when intraday bars are unavailable
+    if (record && finite(record.basePrice) && finite(record.price)) {
+      return '<span class="mkt-tile-range">' + ranges[state.range] + '</span>' + tileSparkSvg([record.basePrice, record.price], move, uid + '-fb', w, h);
     }
     return '<span class="mkt-tile-range">' + ranges[state.range] + '</span><span class="mkt-spark-empty"></span>';
   }
 
-  function hydrateTileSparks(entries) {
+  function hydrateTileSparks(entries, finalAttempt) {
     var map = quoteMap(entries);
     document.querySelectorAll('.mkt-company-tile[data-symbol]').forEach(function (tile) {
       var sym = tile.dataset.symbol;
@@ -2093,7 +2098,7 @@
       var move = state.range === '1d' ? q.dayChangePct : q.periodChangePct;
       var sparkBox = tile.querySelector('.mkt-tile-spark');
       if (sparkBox) {
-        sparkBox.innerHTML = tileSparkHtml(q, move, 'co-' + sym + '-' + state.range, 150, 44);
+        sparkBox.innerHTML = tileSparkHtml(q, move, 'co-' + sym + '-' + state.range, 150, 44, !finalAttempt);
       }
       var priceEl = tile.querySelector('.mkt-tile-price');
       if (priceEl && finite(q.price)) priceEl.textContent = number(q.price);
@@ -2113,7 +2118,9 @@
       if (sparkBox) {
         sparkBox.innerHTML = (Array.isArray(q.spark) && q.spark.length >= 2)
           ? tileSparkSvg(q.spark, move, 'hop-' + sym + '-' + state.range, 110, 26)
-          : (q.sparkRange === 'pending' ? '<span class="mkt-spark-pending is-sm">' + ranges[state.range] + '…</span>' : '<span class="mkt-spark-empty"></span>');
+          : (q.sparkRange === 'pending' && !finalAttempt
+              ? '<span class="mkt-spark-shimmer is-sm" aria-label="Loading"></span>'
+              : (finite(q.basePrice) && finite(q.price) ? tileSparkSvg([q.basePrice, q.price], move, 'hop-' + sym + '-fb', 110, 26) : '<span class="mkt-spark-empty"></span>'));
       }
       var chgEl = tile.querySelector('.mkt-hop-chg');
       if (chgEl && finite(move)) { chgEl.textContent = percent(move); changeClass(chgEl, move); }
@@ -2133,7 +2140,7 @@
     var need = [], ready = [];
     unique.forEach(function (sym) {
       var cached = state.sparkCache[sym + '|' + range];
-      if (cached && cached.data && Array.isArray(cached.data.spark) && cached.data.spark.length >= 2 && (Date.now() - cached.savedAt) < 30000) {
+      if (cached && cached.data && Array.isArray(cached.data.spark) && cached.data.spark.length >= 2 && (Date.now() - cached.savedAt) < 45000) {
         ready.push(cached.data);
       } else {
         need.push(sym);
@@ -2144,7 +2151,7 @@
     var token = ++state.sparkToken;
     var attempt = retryCount || 0;
     var chunks = [];
-    for (var i = 0; i < need.length; i += 36) chunks.push(need.slice(i, i + 36));
+    for (var i = 0; i < need.length; i += 20) chunks.push(need.slice(i, i + 20));
     return Promise.all(chunks.map(function (chunk) {
       return fetch('/market-quotes?symbols=' + encodeURIComponent(chunk.join(',')) + '&range=' + encodeURIComponent(range) + '&spark=1', {credentials:'same-origin'})
         .then(function (r) { return r.ok ? r.json() : null; })
@@ -2163,18 +2170,44 @@
       groups.forEach(function (g) { fetched = fetched.concat(g); });
       var all = ready.concat(fetched);
       if (token === state.sparkToken && range === state.range) {
-        hydrateTileSparks(all);
         var pendingSyms = fetched.filter(function (e) { return e && e.sparkRange === 'pending'; }).map(function (e) { return e.symbol; });
-        if (pendingSyms.length && visible && attempt < 16) {
+        var isFinal = !pendingSyms.length || attempt >= 4;
+        hydrateTileSparks(all, isFinal);
+        if (pendingSyms.length && visible && attempt < 4) {
           pendingSparkTimer = window.setTimeout(function () {
             if (token === state.sparkToken && range === state.range && visible) {
               fetchBatchSparks(pendingSyms, range, attempt + 1);
             }
-          }, 5000);
+          }, 2500);
         }
       }
       return all;
     });
+  }
+
+  var indexPrefetchDone = {};
+  function prefetchIndexTopSparks(market) {
+    if (!market || !market.constituents || !market.constituents.length) return;
+    var key = market.key + '|' + state.range;
+    if (indexPrefetchDone[key] && (Date.now() - indexPrefetchDone[key]) < 60000) return;
+    indexPrefetchDone[key] = Date.now();
+    var topSyms = market.constituents.slice(0, 20).map(function (c) { return c[0]; }).filter(function (sym) {
+      var c = state.sparkCache[sym + '|' + state.range];
+      return !(c && c.data && Array.isArray(c.data.spark) && c.data.spark.length >= 2 && (Date.now() - c.savedAt) < 45000);
+    });
+    if (!topSyms.length) return;
+    var range = state.range;
+    fetch('/market-quotes?symbols=' + encodeURIComponent(topSyms.join(',')) + '&range=' + encodeURIComponent(range) + '&spark=1', {credentials:'same-origin'})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var list = (data && Array.isArray(data.entries)) ? data.entries : [];
+        list.forEach(function (entry) {
+          if (Array.isArray(entry.spark) && entry.spark.length >= 2) {
+            state.sparkCache[entry.symbol + '|' + range] = { data:entry, savedAt:Date.now() };
+          }
+        });
+      })
+      .catch(function () {});
   }
 
   function makeBackTile(subLabel, onClick) {
@@ -2235,8 +2268,37 @@
 
     tile.appendChild(top); tile.appendChild(sub); tile.appendChild(spark); tile.appendChild(bot);
     function activate() { openMarketGrid(market); }
+    var hoverTimer = null;
+    tile.addEventListener('mouseenter', function () {
+      hoverTimer = window.setTimeout(function () { prefetchIndexTopSparks(market); }, 160);
+    });
+    tile.addEventListener('mouseleave', function () {
+      if (hoverTimer) { window.clearTimeout(hoverTimer); hoverTimer = null; }
+    });
     tile.addEventListener('click', activate);
     tile.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); activate(); } });
+    return tile;
+  }
+
+  function makeIndexHintTile(firstMarket) {
+    var tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'mkt-chart-tile mkt-index-hint-tile';
+    tile.innerHTML =
+      '<span class="mkt-hint-ico" aria-hidden="true">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          '<rect x="3" y="3" width="7" height="7" rx="1.5"></rect>' +
+          '<rect x="14" y="3" width="7" height="7" rx="1.5"></rect>' +
+          '<rect x="3" y="14" width="7" height="7" rx="1.5"></rect>' +
+          '<path d="M14 17.5h7M17.5 14l3.5 3.5-3.5 3.5"></path>' +
+        '</svg>' +
+      '</span>' +
+      '<span class="mkt-hint-title">Click an index</span>' +
+      '<span class="mkt-hint-sub">to see its stocks &amp; live charts</span>';
+    tile.title = firstMarket ? ('Open ' + (firstMarket.display || firstMarket.name) + ' stocks') : 'Click any index to explore its stocks';
+    tile.addEventListener('click', function () {
+      if (firstMarket) openMarketGrid(firstMarket);
+    });
     return tile;
   }
 
@@ -2370,6 +2432,7 @@
       return state.region === 'all' || normRegion(m) === state.region;
     });
     filtered.forEach(function (m) { grid.appendChild(makeIndexTile(m, recMap[m.symbol])); });
+    if (filtered.length) grid.appendChild(makeIndexHintTile(filtered[0]));
     if (!skipAnim) animateGrid(grid);
   }
 
