@@ -49,7 +49,9 @@ function writeAnonVotes (map) {
 function setScoreText (id, score) {
   var el = $('score_' + id);
   if (el && typeof score === 'number' && !isNaN(score)) {
-    el.textContent = score + (score === 1 ? ' point' : ' points');
+    el.textContent = hasClass(el, 'feed-vote-count')
+      ? String(score)
+      : (score + (score === 1 ? ' point' : ' points'));
   }
 }
 
@@ -239,105 +241,372 @@ function onclick (ev) {
 
 document.addEventListener("click", onclick);
 
-/* Refresh chat every 30 seconds while its page is open and visible. */
+/* Live community chat + submit title counter (runs after DOM ready!). */
 (function () {
-  var chat = $('trader-chat');
-  var messages = $('trader-chat-messages');
-  if (!chat || !messages) return;
-  var older = $('trader-chat-load-older');
-  var refreshEvery = 30000, refreshTimer, countdownTimer, remaining = refreshEvery;
+  function initSubmitCounter () {
+    var titleInput = $('submit-title');
+    var counter = $('submit-title-count');
+    if (titleInput && counter) {
+      var max = parseInt(titleInput.getAttribute('maxlength') || '80', 10) || 80;
+      function sync () {
+        var len = titleInput.value.length;
+        counter.textContent = len + ' / ' + max;
+        counter.classList.toggle('is-near-limit', len >= max - 10);
+      }
+      titleInput.addEventListener('input', sync);
+      sync();
+    }
 
-  function updateCountdown () {
-    var label = $('trader-chat-refresh');
-    if (!label) return;
-    label.textContent = document.hidden ? 'Refresh paused while this tab is hidden' : 'Next refresh in ' + Math.ceil(remaining / 1000) + 's';
-  }
+    var root = $('submit-meta-form');
+    var kindInput = $('submit-kind');
+    if (!root || !kindInput) return;
 
-  function renderMessage(msg, live) {
-    if (msg.deleted) return null;
-    var row = document.createElement('div');
-    row.className = 'trader-chat-message';
-    var meta = document.createElement('div');
-    meta.className = 'trader-chat-meta';
-    var user = document.createElement('span');
-    user.textContent = msg.user + (msg.referralStars || '');
-    meta.appendChild(user);
-    if (live) meta.appendChild(document.createTextNode(' · live update'));
-    var body = document.createElement('div');
-    body.className = 'trader-chat-body';
-    body.textContent = msg.text;
-    row.appendChild(meta);
-    row.appendChild(body);
-    return row;
-  }
+    var site = root.getAttribute('data-submit-site') || 'trader';
+    var urlInput = $('submit-url');
+    var urlReq = $('submit-url-req');
+    var srcInput = $('submit-source');
+    var srcLabel = $('submit-source-label');
+    var srcReq = $('submit-source-req');
+    var symInput = $('submit-symbols');
+    var symReq = $('submit-symbols-req');
+    var tagsInput = $('submit-tags');
+    var tagsReq = $('submit-tags-req');
+    var geoInput = $('submit-geo');
+    var geoReq = $('submit-geo-req');
+    var compInput = $('submit-company');
+    var stageInput = $('submit-stage');
+    var sectorInput = $('submit-sector');
+    var textLabel = $('submit-text-label');
 
-  function refreshChat() {
-    if (document.hidden) return;
-    var since = attr(chat, 'data-last-id') || '0';
-    fetch('/chat.json?since=' + encodeURIComponent(since), {
-      credentials: 'same-origin',
-      headers: {'Accept': 'application/json'}
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (!data || !data.messages) return;
-      aeach(function (msg) {
-        var id = parseInt(msg.id, 10);
-        var last = parseInt(attr(chat, 'data-last-id') || '0', 10);
-        if (id > last) chat.setAttribute('data-last-id', String(id));
-        var row = renderMessage(msg, true);
-        if (row) messages.appendChild(row);
-      }, data.messages);
-    }).catch(function () {});
-  }
+    function setReqBadge (el, required, optText) {
+      if (!el) return;
+      if (required) {
+        el.className = 'form-req';
+        el.textContent = '*';
+      } else {
+        el.className = 'form-opt';
+        el.textContent = optText || '(optional)';
+      }
+    }
 
-  function loadOlderMessages () {
-    if (!older || older.disabled) return;
-    var before = attr(chat, 'data-oldest-id') || '0';
-    older.disabled = true;
-    older.textContent = 'loading older messages…';
-    fetch('/chat.json?before=' + encodeURIComponent(before), {
-      credentials: 'same-origin',
-      headers: {'Accept': 'application/json'}
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (!data || !data.messages || !data.messages.length) {
-        older.textContent = 'no older messages';
+    function applyKind (kind) {
+      kindInput.value = kind;
+      var pills = root.querySelectorAll('[data-submit-kind]');
+      for (var i = 0; i < pills.length; i++) {
+        var active = pills[i].getAttribute('data-submit-kind') === kind;
+        pills[i].classList.toggle('is-active', active);
+        pills[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+      var scoped = root.querySelectorAll('[data-for-types]');
+      for (var j = 0; j < scoped.length; j++) {
+        var allowed = (scoped[j].getAttribute('data-for-types') || '').split(',');
+        var show = allowed.indexOf(kind) >= 0;
+        scoped[j].classList.toggle('noshow', !show);
+      }
+      var hasUrl = !!(urlInput && urlInput.value.trim());
+      var needUrl = (kind === 'company' || kind === 'podcast' || kind === 'funding');
+      if (urlInput) urlInput.required = needUrl;
+      setReqBadge(urlReq, needUrl, '(optional for discussion)');
+
+      var needSrc = (kind === 'podcast') || (kind === 'opinion' && hasUrl);
+      if (srcInput) srcInput.required = needSrc;
+      if (srcLabel) {
+        srcLabel.textContent = kind === 'podcast'
+          ? 'Podcast Show Name'
+          : (kind === 'funding' ? 'Press Source' : (site === 'venture' ? 'Author / Publication' : 'Source / Publication'));
+      }
+      if (srcInput) {
+        srcInput.placeholder = kind === 'podcast'
+          ? (site === 'venture' ? 'e.g. Acquired, No Priors, 20VC, Lenny\'s Podcast' : 'e.g. Odd Lots, Invest Like the Best, Acquired')
+          : (kind === 'funding' ? 'e.g. TechCrunch, Tech.eu, Company Blog' : (site === 'venture' ? 'e.g. Elad Gil, Not Boring, SemiAnalysis' : 'e.g. The Diff, BIS, Net Interest, FT'));
+      }
+      setReqBadge(srcReq, needSrc, kind === 'opinion' ? '(required with URL)' : '(optional)');
+
+      if (symInput) {
+        var needSym = (kind === 'company');
+        symInput.required = needSym;
+        setReqBadge(symReq, needSym, '(optional)');
+      }
+
+      if (tagsInput) {
+        var needTags = (kind === 'technical');
+        tagsInput.required = needTags;
+        setReqBadge(tagsReq, needTags, '(comma-separated, up to 4)');
+      }
+
+      if (geoInput) {
+        var needGeo = (kind === 'funding');
+        geoInput.required = needGeo;
+        setReqBadge(geoReq, needGeo, '(optional)');
+      }
+
+      if (compInput) compInput.required = (kind === 'funding');
+      if (stageInput) stageInput.required = (kind === 'funding');
+      if (sectorInput) sectorInput.required = (kind === 'funding');
+      if (textLabel) {
+        textLabel.textContent = kind === 'funding'
+          ? '1-sentence startup summary & round notes'
+          : 'Notes or discussion prompt';
+      }
+    }
+
+    function syncTagChips () {
+      if (!tagsInput) return;
+      var cur = tagsInput.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+      var chips = root.querySelectorAll('[data-add-tag]');
+      for (var i = 0; i < chips.length; i++) {
+        var t = chips[i].getAttribute('data-add-tag');
+        chips[i].classList.toggle('is-picked', cur.indexOf(t) >= 0);
+      }
+    }
+
+    root.addEventListener('click', function (ev) {
+      var pill = ev.target && ev.target.closest ? ev.target.closest('[data-submit-kind]') : null;
+      if (pill) {
+        applyKind(pill.getAttribute('data-submit-kind'));
         return;
       }
-      var fragment = document.createDocumentFragment();
-      aeach(function (msg) {
-        var row = renderMessage(msg, false);
-        if (row) fragment.appendChild(row);
-      }, data.messages);
-      messages.insertBefore(fragment, messages.firstChild);
-      chat.setAttribute('data-oldest-id', String(data.messages[0].id));
-      older.disabled = false;
-      older.textContent = 'load older messages';
-    }).catch(function () {
-      older.disabled = false;
-      older.textContent = 'load older messages';
+      var chip = ev.target && ev.target.closest ? ev.target.closest('[data-add-tag]') : null;
+      if (chip && tagsInput) {
+        var tag = chip.getAttribute('data-add-tag');
+        var list = tagsInput.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        var idx = list.indexOf(tag);
+        if (idx >= 0) list.splice(idx, 1);
+        else if (list.length < 4) list.push(tag);
+        tagsInput.value = list.join(', ');
+        syncTagChips();
+      }
     });
+
+    if (urlInput) urlInput.addEventListener('input', function () { applyKind(kindInput.value); });
+    if (tagsInput) tagsInput.addEventListener('input', syncTagChips);
+
+    applyKind(kindInput.value || (site === 'venture' ? 'opinion' : 'macro'));
+    syncTagChips();
   }
 
-  if (older) older.addEventListener('click', loadOlderMessages);
+  function initChat () {
+    var chat = $('trader-chat');
+    var messages = $('trader-chat-messages');
+    if (!chat || !messages) return;
+    var older = $('trader-chat-load-older');
+    var olderWrap = $('trader-chat-history-controls');
+    var refreshBtn = $('trader-chat-refresh-now');
+    var input = $('trader-chat-input');
+    var countEl = $('trader-chat-count');
+    var refreshEvery = 30000, refreshTimer, countdownTimer, remaining = refreshEvery;
+    var seen = Object.create(null);
 
-  function scheduleRefresh () {
-    window.clearTimeout(refreshTimer);
-    remaining = refreshEvery;
-    updateCountdown();
-    if (document.hidden) return;
-    refreshTimer = window.setTimeout(function () {
-      refreshChat();
-      scheduleRefresh();
-    }, refreshEvery);
-  }
-
-  countdownTimer = window.setInterval(function () {
-    if (!document.hidden) {
-      remaining = Math.max(0, remaining - 1000);
-      updateCountdown();
+    // Seed seen IDs from server-rendered rows to guarantee zero duplicates.
+    var existing = messages.querySelectorAll('[data-msg-id]');
+    for (var i = 0; i < existing.length; i++) {
+      var eid = parseInt(existing[i].getAttribute('data-msg-id') || '0', 10);
+      if (eid > 0) seen[eid] = true;
     }
-  }, 1000);
-  document.addEventListener('visibilitychange', scheduleRefresh);
-  scheduleRefresh();
+
+    if (input) {
+      var maxLen = parseInt(input.getAttribute('maxlength') || '500', 10) || 500;
+      function syncCount () {
+        if (!countEl) return;
+        var n = input.value.length;
+        countEl.textContent = n + ' / ' + maxLen;
+        countEl.classList.toggle('is-near-limit', n >= maxLen - 40);
+      }
+      input.addEventListener('input', syncCount);
+      input.addEventListener('keydown', function (ev) {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+          var form = input.form || input.closest('form');
+          if (form && input.value.trim()) {
+            ev.preventDefault();
+            form.submit();
+          }
+        }
+      });
+      syncCount();
+    }
+
+    function avatarHue (user) {
+      var s = String(user || '').toLowerCase();
+      var idx = s.length ? 'abcdefghijklmnopqrstuvwxyz0123456789'.indexOf(s.charAt(0)) : 0;
+      if (idx < 0) idx = 0;
+      return (s.length + idx) % 6;
+    }
+
+    function formatAge (created) {
+      if (!created) return 'just now';
+      var secs = Math.max(0, Math.floor(Date.now() / 1000) - Number(created));
+      if (secs < 60) return 'just now';
+      if (secs < 3600) return Math.floor(secs / 60) + 'm ago';
+      if (secs < 86400) return Math.floor(secs / 3600) + 'h ago';
+      return Math.floor(secs / 86400) + 'd ago';
+    }
+
+    function updateCountdown () {
+      var label = $('trader-chat-refresh');
+      if (!label) return;
+      label.textContent = document.hidden
+        ? 'Paused while tab is hidden'
+        : 'Next refresh in ' + Math.ceil(remaining / 1000) + 's';
+    }
+
+    function renderMessage (msg) {
+      if (!msg || msg.deleted) return null;
+      var id = parseInt(msg.id, 10);
+      if (id > 0 && seen[id]) return null;
+      if (id > 0) seen[id] = true;
+
+      var row = document.createElement('div');
+      row.className = 'trader-chat-message';
+      if (id > 0) row.setAttribute('data-msg-id', String(id));
+
+      var avatar = document.createElement('div');
+      avatar.className = 'trader-chat-avatar';
+      avatar.setAttribute('data-hue', String(avatarHue(msg.user)));
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = String(msg.user || '?').charAt(0).toUpperCase();
+
+      var main = document.createElement('div');
+      main.className = 'trader-chat-msg-main';
+
+      var meta = document.createElement('div');
+      meta.className = 'trader-chat-meta';
+      var metaLeft = document.createElement('span');
+      metaLeft.className = 'trader-chat-meta-left';
+
+      var userLink = document.createElement('a');
+      userLink.className = 'hnuser';
+      userLink.href = 'user?id=' + encodeURIComponent(msg.user || '');
+      userLink.textContent = (msg.user || '') + (msg.referralStars || '');
+      metaLeft.appendChild(userLink);
+
+      var timeEl = document.createElement('span');
+      timeEl.className = 'trader-chat-time';
+      timeEl.textContent = formatAge(msg.created);
+      metaLeft.appendChild(timeEl);
+
+      meta.appendChild(metaLeft);
+
+      var body = document.createElement('div');
+      body.className = 'trader-chat-body';
+      body.textContent = msg.text || '';
+
+      main.appendChild(meta);
+      main.appendChild(body);
+      row.appendChild(avatar);
+      row.appendChild(main);
+      return row;
+    }
+
+    function hideEmptyState () {
+      var empty = $('trader-chat-empty');
+      if (empty && empty.parentNode) empty.parentNode.removeChild(empty);
+    }
+
+    function refreshChat (manual) {
+      if (document.hidden && !manual) return;
+      var since = attr(chat, 'data-last-id') || '0';
+      if (refreshBtn && manual) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = 'Checking…';
+      }
+      fetch('/chat.json?since=' + encodeURIComponent(since), {
+        credentials: 'same-origin',
+        headers: {'Accept': 'application/json'}
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (!data || !data.messages || !data.messages.length) return;
+        var added = 0;
+        aeach(function (msg) {
+          var id = parseInt(msg.id, 10);
+          var last = parseInt(attr(chat, 'data-last-id') || '0', 10);
+          if (id > last) chat.setAttribute('data-last-id', String(id));
+          var oldest = parseInt(attr(chat, 'data-oldest-id') || '0', 10);
+          if (id > 0 && (oldest === 0 || id < oldest)) chat.setAttribute('data-oldest-id', String(id));
+          var row = renderMessage(msg);
+          if (row) {
+            hideEmptyState();
+            messages.appendChild(row);
+            added++;
+          }
+        }, data.messages);
+        if (added > 0 && messages.scrollHeight > messages.clientHeight) {
+          messages.scrollTop = messages.scrollHeight;
+        }
+      }).catch(function () {}).finally(function () {
+        if (refreshBtn && manual) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = 'Refresh';
+        }
+      });
+    }
+
+    function loadOlderMessages () {
+      if (!older || older.disabled) return;
+      var before = attr(chat, 'data-oldest-id') || '0';
+      older.disabled = true;
+      older.textContent = 'Loading older messages…';
+      fetch('/chat.json?before=' + encodeURIComponent(before), {
+        credentials: 'same-origin',
+        headers: {'Accept': 'application/json'}
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (!data || !data.messages || !data.messages.length) {
+          if (olderWrap && olderWrap.parentNode) olderWrap.parentNode.removeChild(olderWrap);
+          else older.textContent = 'No older messages';
+          return;
+        }
+        var fragment = document.createDocumentFragment();
+        aeach(function (msg) {
+          var row = renderMessage(msg);
+          if (row) fragment.appendChild(row);
+        }, data.messages);
+        messages.insertBefore(fragment, messages.firstChild);
+        chat.setAttribute('data-oldest-id', String(data.messages[0].id));
+        if (data.hasOlder === false) {
+          if (olderWrap && olderWrap.parentNode) olderWrap.parentNode.removeChild(olderWrap);
+        } else {
+          older.disabled = false;
+          older.textContent = 'Load older messages';
+        }
+      }).catch(function () {
+        older.disabled = false;
+        older.textContent = 'Load older messages';
+      });
+    }
+
+    if (older) older.addEventListener('click', loadOlderMessages);
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function () {
+        refreshChat(true);
+        scheduleRefresh();
+      });
+    }
+
+    function scheduleRefresh () {
+      window.clearTimeout(refreshTimer);
+      remaining = refreshEvery;
+      updateCountdown();
+      if (document.hidden) return;
+      refreshTimer = window.setTimeout(function () {
+        refreshChat(false);
+        scheduleRefresh();
+      }, refreshEvery);
+    }
+
+    countdownTimer = window.setInterval(function () {
+      if (!document.hidden) {
+        remaining = Math.max(0, remaining - 1000);
+        updateCountdown();
+      }
+    }, 1000);
+    document.addEventListener('visibilitychange', scheduleRefresh);
+    scheduleRefresh();
+  }
+
+  function boot () {
+    initSubmitCounter();
+    initChat();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 
 (function () {

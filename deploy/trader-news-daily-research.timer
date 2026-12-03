@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Trader News morning deep research daily at 06:30 UTC
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+Unit=trader-news-daily-research.service
+
+[Install]
+WantedBy=timers.target

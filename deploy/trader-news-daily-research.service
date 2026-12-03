@@ -1,0 +1,18 @@
+[Unit]
+Description=Trader News morning deep research & drip-feed queue
+After=network-online.target trader-news.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/apps/trader-news
+EnvironmentFile=-/home/deploy/apps/trader-news/.env
+Environment=DAILY_LIMIT=18
+Environment=MIN_QUALITY=8
+Environment=MORNING_PUBLISH_NOW=4
+Environment=SITE_URL=http://127.0.0.1:8080
+ExecStart=/usr/bin/env bash /home/deploy/apps/trader-news/scripts/run-daily-trader.sh
+StandardOutput=journal
+StandardError=journal

@@ -14,21 +14,25 @@
 (= ads-default-config*
    (obj enabled t
         slots (list
-                (obj id "feed-sponsor-1"
+                (obj id "smalldocs-feed"
                      placement "feed"
                      afterRank 5
+                     sponsor "smalldocs"
+                     market "trader"
                      label "Sponsored"
-                     title "Reach active traders and market-focused readers on Trader News"
-                     body "Clean native placements inside the daily financial news feed and live Markets explorer — zero popups or third-party trackers."
-                     cta "Sponsor Trader News →"
-                     url "/advertise")
-                (obj id "sidebar-sponsor-1"
+                     title "SmallDocs - Stop reading financial models in a cramped chat box"
+                     body "Ask your coding agent to 'sdoc me this analysis' for prose, charts, slide decks, and live-formula spreadsheets in one browser document. Private by default, exportable to Excel, PDF, and PowerPoint."
+                     cta "Try SmallDocs (2 months free) ->"
+                     url "https://smalldocs.org/home?src=tradernews&slot=feed")
+                (obj id "smalldocs-sidebar"
                      placement "sidebar"
+                     sponsor "smalldocs"
+                     market "trader"
                      label "Sponsored"
-                     title "Advertise on Trader News"
-                     body "Put your brokerage, research platform, or financial tool in front of daily market readers."
-                     cta "View sponsorship slots →"
-                     url "/advertise"))))
+                     title "SmallDocs - An office suite for coding agents"
+                     body "Turn research, cash-flow models, and earnings notes into interactive browser docs with live formulas and zero server uploads."
+                     cta "Start 2 months free ->"
+                     url "https://smalldocs.org/home?src=tradernews&slot=sidebar"))))
 
 (def ads-config-path ()
   (let runtime (string newsdir* "ads.json")
@@ -78,18 +82,29 @@
   (and (isa url 'string)
        (or (begins url "https://") (begins url "http://"))))
 
-(def ad-record-click (slot)
+(def ad-safe-kind (k)
+  (if (and (isa k 'string) (~blank k))
+      (let s (cut k 0 (min (len k) 40))
+        (if (all (fn (c) (or (alphadig c) (in c #\- #\_))) s) s "cta"))
+      "cta"))
+
+(def ad-record-click (slot (o kind "cta"))
   (when slot
     (w/lock ads-lock*
       (w/appendfile stream ads-click-ledger*
-        (write (list (seconds) slot!id slot!placement) stream)
+        (write (list (seconds) slot!id slot!placement (ad-safe-kind kind)) stream)
         (disp #\newline stream)))))
 
 (defopr ad-click
   (iflet slot (ad-find-slot arg!id)
-         (do (ad-record-click slot)
+         (do (ad-record-click slot (or arg!kind "cta"))
              (if (ad-safe-url slot!url) slot!url "/advertise"))
          "/advertise"))
+
+(defop ad-ping
+  (whenlet slot (ad-find-slot arg!id)
+    (ad-record-click slot (or arg!kind "interact")))
+  (pr "ok"))
 
 (def render-ad-link (slot class-name text)
   (let ext (ad-external-url? slot!url)
@@ -100,35 +115,48 @@
         (tag (a class class-name href (ad-click-href slot))
           (presc text)))))
 
+(def ad-card-open (id-attr class-name slot)
+  (pr "<div")
+  (when id-attr (pr " id=\"") (presc id-attr) (pr "\""))
+  (pr " class=\"") (presc class-name) (pr "\"")
+  (when (is slot!sponsor "smalldocs")
+    (pr " data-sdoc-ad=\"") (presc (or slot!placement "sidebar")) (pr "\"")
+    (pr " data-sdoc-market=\"") (presc (or slot!market "trader")) (pr "\"")
+    (pr " data-sdoc-slot-id=\"") (presc (string (or slot!id ""))) (pr "\"")
+    (pr " data-sdoc-click=\"") (presc (ad-click-href slot)) (pr "\""))
+  (pr ">"))
+
 (def ad-feed-slot-row (rank)
   (whenlet slot (some (fn (s) (if (is (or s!afterRank 5) rank) s)) (ads-slots "feed"))
     (tag (tr class "ad-feed-row")
       (tag (td colspan 3 class "ad-feed-cell")
-        (tag (div class "ad-card ad-card-feed")
-          (tag (div class "ad-card-top")
-            (tag (span class "ad-badge") (presc (or slot!label "Sponsored")))
-            (tag (a class "ad-why" href "/advertise") (pr "Advertise here")))
-          (tag (div class "ad-card-title")
-            (render-ad-link slot "ad-card-link" (or slot!title "")))
-          (when (and slot!body (~blank slot!body))
-            (tag (p class "ad-card-body") (presc slot!body)))
-          (when (and slot!cta (~blank slot!cta))
-            (tag (div class "ad-card-foot")
-              (render-ad-link slot "ad-card-cta" slot!cta))))))))
+        (ad-card-open nil "ad-card ad-card-feed" slot)
+        (tag (div class "ad-card-top")
+          (tag (span class "ad-badge") (presc (or slot!label "Sponsored")))
+          (tag (a class "ad-why" href "/advertise") (pr "Advertise here")))
+        (tag (div class "ad-card-title")
+          (render-ad-link slot "ad-card-link" (or slot!title "")))
+        (when (and slot!body (~blank slot!body))
+          (tag (p class "ad-card-body") (presc slot!body)))
+        (when (and slot!cta (~blank slot!cta))
+          (tag (div class "ad-card-foot")
+            (render-ad-link slot "ad-card-cta" slot!cta)))
+        (pr "</div>")))))
 
 (def ad-sidebar-card ()
   (whenlet slot (car (ads-slots "sidebar"))
-    (tag (div id "sponsor-sidebar" class "ad-card ad-card-sidebar")
-      (tag (div class "ad-card-top")
-        (tag (span class "ad-badge") (presc (or slot!label "Sponsored")))
-        (tag (a class "ad-why" href "/advertise") (pr "Sponsor slot")))
-      (tag (div class "ad-card-title")
-        (render-ad-link slot "ad-card-link" (or slot!title "")))
-      (when (and slot!body (~blank slot!body))
-        (tag (p class "ad-card-body") (presc slot!body)))
-      (when (and slot!cta (~blank slot!cta))
-        (tag (div class "ad-card-foot")
-          (render-ad-link slot "ad-card-cta" slot!cta))))))
+    (ad-card-open "sponsor-sidebar" "ad-card ad-card-sidebar" slot)
+    (tag (div class "ad-card-top")
+      (tag (span class "ad-badge") (presc (or slot!label "Sponsored")))
+      (tag (a class "ad-why" href "/advertise") (pr "Sponsor slot")))
+    (tag (div class "ad-card-title")
+      (render-ad-link slot "ad-card-link" (or slot!title "")))
+    (when (and slot!body (~blank slot!body))
+      (tag (p class "ad-card-body") (presc slot!body)))
+    (when (and slot!cta (~blank slot!cta))
+      (tag (div class "ad-card-foot")
+        (render-ad-link slot "ad-card-cta" slot!cta)))
+    (pr "</div>")))
 
 (newsop advertise ()
   (longpage (pagems) nil "advertise" "Advertise" "advertise"

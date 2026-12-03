@@ -110,10 +110,15 @@
 (= market-backlog-file* (+ newsdir* "backlog")
    market-backlog-published-file* (+ newsdir* "backlog-published")
    market-backlog-last-file* (+ newsdir* "backlog-last-published")
+   market-backlog-recent-cats-file* (+ newsdir* "backlog-recent-cats")
+   market-backlog-inbox-dir* (+ newsdir* "inbox/")
    market-article-tags-file* (+ newsdir* "article-tags")
    market-backlog-author* "marketbot"
    market-backlog-initial-count* 20
    market-backlog-drip-secs* (* 40 min*)
+   market-backlog-drip-min-secs* (* 15 min*)
+   market-backlog-drip-max-secs* (* 45 min*)
+   market-backlog-day-window-secs* (* (or (errsafe (int (readenv "MARKET_DRIP_WINDOW_HOURS" "16"))) 16) hour*)
    ; Give genuinely new links a meaningful discovery window. The ranked
    ; list still supplies the remaining slots, so voted stories retain their
    ; route to the front page while zero-vote links are not invisible.
@@ -127,6 +132,7 @@
 (disktable market-backlog-published* market-backlog-published-file*)
 (disktable market-article-tags* market-article-tags-file*)
 (diskvar market-backlog-last-published* market-backlog-last-file* 0)
+(diskvar market-backlog-recent-cats* market-backlog-recent-cats-file* nil)
 
 (def backlog-title (entry) (car entry))
 (def backlog-url (entry) (cadr entry))
@@ -136,6 +142,16 @@
   (or (car (market-article-tags* (backlog-key entry))) nil))
 (def backlog-tags (entry)
   (or (cadr (market-article-tags* (backlog-key entry))) nil))
+(def backlog-url-symbols (url)
+  (and url (car (market-article-tags* (canonical-url url)))))
+(def backlog-url-tags (url)
+  (and url (cadr (market-article-tags* (canonical-url url)))))
+(def backlog-url-source (url)
+  (when url
+    (let key (canonical-url url)
+      (aand (find [is (backlog-key _) key] market-backlog*)
+            (let src (backlog-source it)
+              (unless (blank src) src))))))
 (def backlog-company-posted-at (entry)
   (let info (market-article-tags* (backlog-key entry))
     (and info (> (len info) 2) (info 2))))
@@ -165,6 +181,7 @@
              (or (no (acct-exists market-backlog-author*))
                  (no (lookup-uid market-backlog-author*))))
     (err "Start the news server to initialize the publishing account before importing."))
+  (ensure-dir market-backlog-inbox-dir*)
   (unless (file-exists market-backlog-file*)
     (todisk market-backlog*))
   (unless (acct-exists market-backlog-author*)
@@ -180,6 +197,8 @@
              (list (backlog-symbols entry) (backlog-tags entry) (seconds)))
           (= changed t))))
     (when changed (todisk market-article-tags*)))
+  (unless (readenv "MARKET_BACKLOG_IMPORT" nil)
+    (errsafe (backlog-ingest-inbox)))
   market-backlog*)
 
 (def backlog-known-url (url)
@@ -206,47 +225,81 @@
 
 ; Public, read-only coverage for the site and research agents. Counts describe
 ; curated general links in the queue and immediately posted company links.
+(def backlog-entry-category (entry)
+  (let tags (backlog-tags entry)
+    (if (mem "podcast" tags)   "podcast"
+        (mem "technical" tags) "technical"
+        (mem "opinion" tags)   "opinion"
+        (or (backlog-symbols entry) (mem "company" tags)) "company"
+        "macro")))
+
 (def backlog-article-result (entry)
   (let id (market-backlog-published* (backlog-key entry))
     (let story (and id (item id))
       (when (or (no id) (and story (shown story)))
-        (obj id id
-             title (backlog-title entry)
-             url (backlog-url entry)
-             source (backlog-source entry)
-             symbols (or (backlog-symbols entry) 'empty)
-             tags (or (backlog-tags entry) 'empty)
-             status (if (or id (backlog-company-posted-at entry)) "published" "queued")
-             time (or (and story story!time) (backlog-company-posted-at entry)))))))
+        (let is-voted (and story (if (me) (voted story) (anon-voted story)))
+          (obj id id
+               title (backlog-title entry)
+               url (backlog-url entry)
+               source (backlog-source entry)
+               category (backlog-entry-category entry)
+               symbols (or (backlog-symbols entry) 'empty)
+               tags (or (backlog-tags entry) 'empty)
+               score (if story (scoreof story) 1)
+               comments (if story (max 0 (- (visible-family story) 1)) 0)
+               voted (if is-voted t 'false)
+               status (if (or id (backlog-company-posted-at entry)) "published" "queued")
+               time (or (and story story!time) (backlog-company-posted-at entry))))))))
 
 (def backlog-article-matches (entry symbol query (o only nil))
-  (and (or (no symbol) (mem symbol (backlog-symbols entry)))
-       (or (no only)
-           (and (is only "company") (backlog-symbols entry)))
-       (or (no query)
-           (findsubseq query (downcase (backlog-title entry)))
-           (findsubseq query (downcase (backlog-source entry)))
-           (findsubseq query (downcase (backlog-url entry)))
-           (some [findsubseq query (downcase _)] (backlog-symbols entry)))))
+  (let cat (backlog-entry-category entry)
+    (let tags (backlog-tags entry)
+      (and (or (no symbol) (mem symbol (backlog-symbols entry)))
+           (or (no only)
+               (is only "all")
+               (and (is only "company") (or (backlog-symbols entry) (mem "company" tags)))
+               (and (is only "macro") (is cat "macro"))
+               (and (is only "opinion") (mem "opinion" tags))
+               (and (is only "technical") (mem "technical" tags))
+               (and (is only "podcast") (mem "podcast" tags)))
+           (or (no query)
+               (findsubseq query (downcase (backlog-title entry)))
+               (findsubseq query (downcase (backlog-source entry)))
+               (findsubseq query (downcase (backlog-url entry)))
+               (some [findsubseq query (downcase _)] (backlog-symbols entry))
+               (some [findsubseq query (downcase _)] tags))))))
 
-(def article-index-data (symbol query limit (o only nil))
-  (with (articles nil symbol-counts (table) tag-counts (table) company-total 0)
+(def backlog-entry-live? (entry)
+  (or (market-backlog-published* (backlog-key entry))
+      (backlog-company-posted-at entry)))
+
+(def article-index-data (symbol query limit (o only nil) (o include-queued nil))
+  (with (articles nil symbol-counts (table) tag-counts (table) category-counts (table) company-total 0 live-total 0)
     (each entry market-backlog*
-      (when (backlog-symbols entry)
-        (++ company-total))
-      (each s (backlog-symbols entry)
-        (= (symbol-counts s) (+ 1 (or (symbol-counts s) 0))))
-      (each tag (backlog-tags entry)
-        (= (tag-counts tag) (+ 1 (or (tag-counts tag) 0))))
-      (when (and (< (len articles) limit)
-                 (backlog-article-matches entry symbol query only))
-        (whenlet article (backlog-article-result entry)
-          (push article articles))))
-    (obj total (len market-backlog*)
+      (when (or include-queued (backlog-entry-live? entry))
+        (++ live-total)
+        (let cat (backlog-entry-category entry)
+          (= (category-counts cat) (+ 1 (or (category-counts cat) 0))))
+        (when (or (backlog-symbols entry) (mem "company" (backlog-tags entry)))
+          (++ company-total))
+        (each s (backlog-symbols entry)
+          (= (symbol-counts s) (+ 1 (or (symbol-counts s) 0))))
+        (each tag (backlog-tags entry)
+          (= (tag-counts tag) (+ 1 (or (tag-counts tag) 0))))
+        (when (and (< (len articles) limit)
+                   (backlog-article-matches entry symbol query only))
+          (whenlet article (backlog-article-result entry)
+            (push article articles)))))
+    (obj total live-total
          companyTotal company-total
          count (len articles)
+         categoryCounts category-counts
          symbolCounts symbol-counts
          tagCounts tag-counts
+         drip (obj pending (len (backlog-pending))
+                   cadenceSecs (backlog-current-drip-secs)
+                   nextDripSecs (backlog-next-drip-secs)
+                   lastPublished market-backlog-last-published*)
          articles (or (rev articles) 'empty))))
 
 (newsopr articles.json ()
@@ -254,9 +307,54 @@
     (let query (and arg!q (downcase arg!q))
       (let only (and arg!only (downcase arg!only))
         (let limit (min 500 (or (safe-posint arg!limit) 30))
-          (responding type-header*!json
-            (prn)
-            (prjson (article-index-data symbol query limit only))))))))
+          (let include-queued (is arg!queued "1")
+            (responding type-header*!json
+              (prheader "Cache-Control" "no-store")
+              (prn)
+              (prjson (article-index-data symbol query limit only include-queued)))))))))
+
+; Ensure any curated URL (company story, podcast, opinion, technical, macro)
+; has a real Arc story item so upvoting & comments work identically on ALL boards.
+(def ensure-story-for-url (url title (o source "") (o symbols nil) (o tags nil))
+  (when (valid-url url)
+    (w/lock market-backlog-lock*
+      (let key (canonical-url url)
+        (aif (market-backlog-published* key)
+             (item it)
+             (live-story-w/url url)
+             (do (= (market-backlog-published* key) it!id)
+                 (todisk market-backlog-published*)
+                 it)
+             (let entry (or (find [is (backlog-key _) key] market-backlog*)
+                            (do (backlog-save-tags url symbols tags)
+                                (let e (list (if (~blank title) title url) url source)
+                                  (push e market-backlog*)
+                                  (todisk market-backlog*)
+                                  e)))
+               (let story (create-backlog-story entry)
+                 (= (market-backlog-published* key) story!id)
+                 (todisk market-backlog-published*)
+                 story)))))))
+
+(newsopr vote-url (url title source how)
+  (let how-sym (or (saferead how) 'up)
+    (if (no (in how-sym 'up 'un))
+        (responding type-header*!json
+          (prheader "Cache-Control" "no-store")
+          (prn)
+          (prjson (obj ok 'false error "Invalid vote direction")))
+        (let syms (and arg!symbols (keep [~blank _] (map [upcase:trim _] (tokens arg!symbols #\,))))
+          (let tags (and arg!tags (keep [~blank _] (map [downcase:trim _] (tokens arg!tags #\,))))
+            (iflet i (ensure-story-for-url url title (or source "") syms tags)
+              (do (if (no user)
+                      (if (is how-sym 'up) (anon-vote-for i) (anon-unvote-for i))
+                      (if (is how-sym 'un) (unvote-for i) (when (canvote i 'up) (vote-for i 'up))))
+                  (logvote i)
+                  (vote-json-response i (is how-sym 'up)))
+              (responding type-header*!json
+                (prheader "Cache-Control" "no-store")
+                (prn)
+                (prjson (obj ok 'false error "Invalid URL")))))))))
 
 (def random-backlog-entries (n entries)
   (if (or (<= n 0) (no entries))
@@ -283,6 +381,28 @@
     (add-item s stories*)
     (adjust-rank s)
     s))
+
+; Register a human-submitted story with full metadata so it immediately appears
+; on category boards (/articles.json) and matches Universal Filter Bar queries.
+(def backlog-register-submitted-story (story source symbols tags)
+  (when story
+    (w/lock market-backlog-lock*
+      (let clean-src (trim (string (or source "")))
+        (let clean-syms (dedup (keep [~blank _] (map [upcase:trim:string _] (or symbols nil))))
+          (let clean-tags (dedup (keep [~blank _] (map [downcase:trim:string _] (or tags nil))))
+            (when (~blank clean-src) (= story!source clean-src))
+            (when clean-syms (= story!symbols clean-syms))
+            (when clean-tags (= story!tags clean-tags))
+            (save-item story)
+            (when (and story!url (~blank story!url))
+              (let key (canonical-url story!url)
+                (backlog-save-tags story!url clean-syms clean-tags)
+                (unless (some (fn (entry) (is (backlog-key entry) key)) market-backlog*)
+                  (push (list story!title story!url clean-src) market-backlog*)
+                  (todisk market-backlog*))
+                (= (market-backlog-published* key) story!id)
+                (todisk market-backlog-published*)))
+            story))))))
 
 ; Market Bot stories start at 1 point (matching standard user submissions)
 ; while real votes still drive ranking on the front page.
@@ -336,12 +456,87 @@
       (when (and (> missing 0) (backlog-pending))
         (backlog-publish-latest missing)))))
 
-(def backlog-ready-to-drip ()
-  (>= (since market-backlog-last-published*) market-backlog-drip-secs*))
+(def backlog-cat-priority (cat)
+  ; Lower priority number = more recently used. Unseen categories win first.
+  (aif (pos cat market-backlog-recent-cats*)
+       it
+       999))
 
-(defbg market-backlog-drip (* 1 min*)
+(def backlog-pick-balanced-entry (pending)
+  (when pending
+    (with (best (car pending)
+           best-score (backlog-cat-priority (backlog-entry-category (car pending))))
+      (each entry (cdr pending)
+        (let sc (backlog-cat-priority (backlog-entry-category entry))
+          (when (> sc best-score)
+            (= best entry
+               best-score sc))))
+      best)))
+
+(def backlog-note-published-cat (cat)
+  (when cat
+    (= market-backlog-recent-cats*
+       (firstn 6 (cons cat (rem [is _ cat] market-backlog-recent-cats*))))
+    (todisk market-backlog-recent-cats*)))
+
+(def backlog-publish-balanced ((o n 1))
+  (let published nil
+    (repeat n
+      (whenlet entry (backlog-pick-balanced-entry (backlog-pending))
+        (let cat (backlog-entry-category entry)
+          (whenlet id (backlog-publish-entry entry)
+            (backlog-note-published-cat cat)
+            (push id published)))))
+    (when published
+      (= market-backlog-last-published* (seconds))
+      (todisk market-backlog-last-published*))
+    (rev published)))
+
+(def backlog-current-drip-secs ()
+  (let pending (len (backlog-pending))
+    (if (<= pending 0)
+        market-backlog-drip-max-secs*
+        (max market-backlog-drip-min-secs*
+             (min market-backlog-drip-max-secs*
+                  (trunc (/ market-backlog-day-window-secs* pending)))))))
+
+(def backlog-next-drip-secs ()
+  (if (no (backlog-pending))
+      0
+      (max 0 (- (backlog-current-drip-secs) (since market-backlog-last-published*)))))
+
+(def backlog-ready-to-drip ()
+  (>= (since market-backlog-last-published*) (backlog-current-drip-secs)))
+
+(def backlog-ingest-inbox ()
+  (when (dir-exists market-backlog-inbox-dir*)
+    (let files (sort < (keep [endmatch ".json" _] (dir market-backlog-inbox-dir*)))
+      (let ingested 0
+        (each name files
+          (let path (+ market-backlog-inbox-dir* name)
+            (let parsed (errsafe (load-json path))
+              (when parsed
+                (with (items (if (isa parsed 'table) (or parsed!articles parsed!stories nil) parsed)
+                       pub-now (if (isa parsed 'table) (or (safe-posint (string (or parsed!publishNow ""))) 0) 0))
+                  (each item items
+                    (when (isa item 'table)
+                      (with (title  (trim (string (or item!title "")))
+                             url    (trim (string (or item!url "")))
+                             source (trim (string (or item!source "")))
+                             syms   (keep [~blank _] (map [upcase:trim:string _] (or item!symbols nil)))
+                             tags   (keep [~blank _] (map [downcase:trim:string _] (or item!tags nil))))
+                        (when (and (~blank title) (valid-url url))
+                          (backlog-add title url source syms tags)
+                          (++ ingested)))))
+                  (errsafe (rmfile path))
+                  (when (> pub-now 0)
+                    (backlog-publish-balanced pub-now)))))))
+        ingested))))
+
+(defbg market-backlog-drip (* 30 sec*)
+  (errsafe (backlog-ingest-inbox))
   (when (and (backlog-ready-to-drip) (backlog-pending))
-    (backlog-publish-latest 1)))
+    (backlog-publish-balanced 1)))
 
 (def backlog-story (item) (mem 'backlog item!keys))
 
@@ -408,31 +603,52 @@
         (display-item nil story "news" t)
         (spacerow 5 "spacer")))))
 
+(def backlog-pending-summary ()
+  (let counts (table)
+    (each entry (backlog-pending)
+      (let cat (backlog-entry-category entry)
+        (= (counts cat) (+ 1 (or (counts cat) 0)))))
+    (if (empty counts)
+        "none"
+        (apply string (intersperse " · "
+                        (map (fn (k) (string k ": " (counts k)))
+                             (sort < (keys counts))))))))
+
 (def backlog-page ((o msg nil))
-  (pagemessage msg)
-  (para "Queue: @(len:backlog-pending) pending, "
-        "@(len:keys market-backlog-published*) published. "
-        "One queued story is published every 40 minutes.")
-  (urform
-    (if (and (~blank arg!title) (valid-url arg!url))
-        (do (backlog-add arg!title arg!url arg!source)
-            "backlog")
-        (flink {backlog-page "Enter a title and a valid URL."}))
-    (tab
-      (row "title" (input "title" "" 60))
-      (row "url" (input "url" "" 60))
-      (row "source" (input "source" "" 30))
-      (row "" (submit "add to backlog"))))
-  (br)
-  (ulink "publish one at random now"
-    (backlog-publish-random 1)
-    "backlog")
-  (br2)
-  (whenlet pending (firstn 25 (backlog-pending))
-    (tag (table class "backlog-table")
-      (each entry pending
-        (row (link (backlog-title entry) (backlog-url entry))
-             (backlog-source entry))))))
+  (errsafe (backlog-ingest-inbox))
+  (let pending (backlog-pending)
+    (pagemessage msg)
+    (para "Queue: @(len pending) pending (" (backlog-pending-summary) "), "
+          "@(len:keys market-backlog-published*) published. "
+          "Adaptive daytime drip: 1 balanced story every @(trunc (/ (backlog-current-drip-secs) 60)) min "
+          (if pending
+              (string "(next drip in " (trunc (/ (+ (backlog-next-drip-secs) 59) 60)) " min).")
+              "(queue empty — waiting for morning research batch)."))
+    (urform
+      (if (and (~blank arg!title) (valid-url arg!url))
+          (do (backlog-add arg!title arg!url arg!source)
+              "backlog")
+          (flink {backlog-page "Enter a title and a valid URL."}))
+      (tab
+        (row "title" (input "title" "" 60))
+        (row "url" (input "url" "" 60))
+        (row "source" (input "source" "" 30))
+        (row "" (submit "add to backlog"))))
+    (br)
+    (ulink "publish next balanced story now"
+      (backlog-publish-balanced 1)
+      "backlog")
+    (pr " · ")
+    (ulink "publish one at random now"
+      (backlog-publish-random 1)
+      "backlog")
+    (br2)
+    (whenlet upcoming (firstn 30 pending)
+      (tag (table class "backlog-table")
+        (each entry upcoming
+          (row (backlog-entry-category entry)
+               (link (backlog-title entry) (backlog-url entry))
+               (backlog-source entry)))))))
 
 (defopa backlog
   (backlog-page))
