@@ -6827,15 +6827,22 @@ html[data-theme="dark"] .ad-sponsor-copy-btn.is-copied {
 }
 
 .uf-bar {
-  align-items: flex-start;
+  align-items: stretch;
 }
 .uf-search-wrap {
-  min-height: 38px;
+  box-sizing: border-box;
+  min-height: 40px;
   height: auto !important;
   padding: 5px 10px !important;
   flex-wrap: wrap;
   gap: 5px 6px !important;
   cursor: text;
+}
+.uf-toggle-btn {
+  box-sizing: border-box;
+  min-height: 40px;
+  height: auto !important;
+  align-self: stretch;
 }
 .uf-bar-tokens {
   display: inline-flex;
