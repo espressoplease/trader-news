@@ -197,7 +197,7 @@
       "/login?gerr=cancelled"
       (withs (state     (trim (or arg!state ""))
               code      (trim (or arg!code ""))
-              cook-st   (alref (the req)!cooks "oauth_state")
+              cook-st   (alref ((the req) 'cooks) "oauth_state")
               st-rec    nil)
         (w/lock google-oauth-lock*
           (google-oauth-prune!)
