@@ -37,7 +37,8 @@
           google-oauth-config-cache*
           (awhen (errsafe (load-json google-oauth-config-file*))
             (= google-oauth-config-cache* it
-               google-oauth-config-mtime* mt))))))
+               google-oauth-config-mtime* mt)
+            it)))))
 
 (def google-nonblank (x)
   (let s (trim (string (or x "")))
