@@ -1694,14 +1694,39 @@
     void node.offsetWidth;
     node.classList.add('is-ticking');
   }
+  function setExpanded(expanded) {
+    var layout = document.querySelector('.trader-layout');
+    var btn = el('market-expand');
+    var on = !!expanded && window.innerWidth >= 1100;
+    if (on) {
+      var strip = el('market-strip');
+      if (strip && strip.classList.contains('is-collapsed')) setCollapsed(false, false);
+    }
+    if (layout) layout.classList.toggle('is-market-expanded', on);
+    if (btn) {
+      btn.classList.toggle('is-active', on);
+      btn.textContent = on ? '⤡ Split view' : '⤢ Full view';
+      btn.title = on ? 'Return to split view with news feed' : 'Expand market explorer to full width';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (state.viewLevel === 'indexes') renderIndexTileGrid(true);
+    try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+  }
   function setCollapsed(collapsed, persist) {
     var strip = el('market-strip'); if (!strip) return;
-    strip.classList.toggle('is-collapsed', !!collapsed);
+    var on = !!collapsed;
+    if (on) {
+      var layout0 = document.querySelector('.trader-layout');
+      if (layout0 && layout0.classList.contains('is-market-expanded')) setExpanded(false);
+    }
+    strip.classList.toggle('is-collapsed', on);
+    var layout = document.querySelector('.trader-layout');
+    if (layout) layout.classList.toggle('is-market-collapsed', on);
     var toggle = el('market-toggle');
     if (toggle) {
-      toggle.textContent = collapsed ? 'Expand ▾' : 'Collapse ▴';
-      toggle.title = collapsed ? 'Expand market explorer' : 'Collapse market explorer';
-      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggle.textContent = on ? 'Show ▾' : 'Collapse ▴';
+      toggle.title = on ? 'Show market explorer' : 'Collapse market explorer';
+      toggle.setAttribute('aria-expanded', on ? 'false' : 'true');
     }
     if (persist) saveView();
   }
@@ -2930,6 +2955,11 @@
       var strip = el('market-strip');
       setCollapsed(!strip.classList.contains('is-collapsed'), true);
     });
+    var expandBtn = el('market-expand');
+    if (expandBtn) expandBtn.addEventListener('click', function () {
+      var layout = document.querySelector('.trader-layout');
+      setExpanded(!(layout && layout.classList.contains('is-market-expanded')));
+    });
 
     /* Click any ticker pill inside a Blend C5 feed card to open it in Markets */
     document.addEventListener('click', function (ev) {
@@ -2939,13 +2969,17 @@
       }
     });
 
-    /* Keyboard Escape pops up one explorer level */
+    /* Keyboard Escape pops up one explorer level, or exits full-width explorer */
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
       var tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (state.viewLevel === 'detail') stepBackFromDetail();
       else if (state.viewLevel === 'companies') openIndexGrid();
+      else {
+        var layout = document.querySelector('.trader-layout');
+        if (layout && layout.classList.contains('is-market-expanded')) setExpanded(false);
+      }
     });
 
     document.addEventListener('visibilitychange', function () {

@@ -392,6 +392,13 @@ tr.spacer {
 .market-refresh {
   display: none;
 }
+.market-head-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 .market-toggle {
   margin-left: auto;
   flex-shrink: 0;
@@ -403,6 +410,31 @@ tr.spacer {
   font: 600 11px var(--font-sans);
   padding: 3px 8px;
   text-decoration: none;
+  white-space: nowrap;
+}
+.market-head-actions .market-toggle {
+  margin-left: 0;
+}
+.market-expand-btn {
+  display: none;
+}
+.market-expand-btn.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+.market-expand-btn.is-active:hover,
+.market-expand-btn.is-active:focus {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+  opacity: 0.92;
+}
+html[data-theme="dark"] .market-expand-btn.is-active,
+html[data-theme="dark"] .market-expand-btn.is-active:hover {
+  background: #edf0f4;
+  border-color: #edf0f4;
+  color: #111315;
 }
 .market-toggle:hover, .market-toggle:focus {
   background: #ffffff;
@@ -1088,6 +1120,68 @@ tr.spacer {
   .trader-market-pane .market-company-detail,
   .trader-market-pane .market-detail-grid .market-constituents-card { grid-column: 1; grid-row: auto; }
   .trader-market-pane .market-constituent-scroll { max-height: calc(100vh - 480px); min-height: 240px; }
+  .market-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .trader-layout.is-market-expanded {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .trader-layout.is-market-expanded .trader-news-pane {
+    display: none;
+  }
+  .trader-layout.is-market-expanded .trader-market-pane {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 18px 0 36px;
+  }
+  .trader-layout.is-market-expanded .mkt-tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 11px;
+  }
+  .trader-layout.is-market-expanded .mkt-chart-tile {
+    min-height: 140px;
+  }
+  .trader-layout.is-market-expanded .trader-market-pane .market-detail-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  }
+  .trader-layout.is-market-expanded .trader-market-pane .market-detail-grid:not(.company-selected) .market-chart-card {
+    grid-column: 1 / -1;
+  }
+  .trader-layout.is-market-expanded .trader-market-pane .market-detail-grid.company-selected .market-company-detail {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .trader-layout.is-market-expanded .trader-market-pane .market-detail-grid .market-constituents-card {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .trader-layout.is-market-expanded .trader-market-pane .market-constituent-scroll {
+    max-height: 62vh;
+  }
+  .trader-layout.is-market-collapsed {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
+  }
+  .trader-layout.is-market-collapsed .trader-market-pane {
+    width: auto;
+    min-width: 0;
+  }
+  .trader-layout.is-market-collapsed .market-strip.is-collapsed {
+    width: max-content;
+  }
+  .trader-layout.is-market-collapsed .market-strip.is-collapsed .market-strip-head {
+    flex-wrap: nowrap;
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .trader-layout.is-market-collapsed .market-strip.is-collapsed .market-live-age {
+    display: none;
+  }
 }
 
 /* Curated backlog latest-items rail */
