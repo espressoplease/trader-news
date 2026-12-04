@@ -176,13 +176,11 @@
 
 (def cohort-reach-label ()
   (let n (cohort-monthly-visits)
-    (let floor (if (>= n 10000) (* (trunc (/ n 1000)) 1000)
-                   (>= n 1000)  (* (trunc (/ n 100)) 100)
-                   (>= n 100)   (* (trunc (/ n 50)) 50)
-                   (>= n 20)    (* (trunc (/ n 10)) 10)
-                   nil)
-      (when floor
-        (string "Reach over " (cohort-format-commas floor) " visits/mo")))))
+    (if (>= n 2000)
+        (let floor (if (>= n 10000) (* (trunc (/ n 1000)) 1000)
+                       (* (trunc (/ n 500)) 500))
+          (string "Reach over " (cohort-format-commas floor) " traders & investors/mo"))
+        "Reach traders & investors")))
 
 (defopr cohort-visit
   (cohort-record arg!cohort arg!week arg!type)
