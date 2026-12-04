@@ -1163,18 +1163,23 @@ html[data-theme="dark"] .market-expand-btn.is-active:hover {
     max-height: 62vh;
   }
   .trader-layout.is-market-collapsed {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 24px;
   }
   .trader-layout.is-market-collapsed .trader-market-pane {
     width: auto;
     min-width: 0;
+    overflow: hidden;
   }
   .trader-layout.is-market-collapsed .market-strip.is-collapsed {
-    width: max-content;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .trader-layout.is-market-collapsed .market-strip.is-collapsed .market-mobile-preview {
+    display: none !important;
   }
   .trader-layout.is-market-collapsed .market-strip.is-collapsed .market-strip-head {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     border-bottom: none;
     margin-bottom: 0;
     padding-bottom: 0;
