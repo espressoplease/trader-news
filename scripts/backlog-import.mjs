@@ -16,6 +16,7 @@ const cliArgs = process.argv.slice(2);
 let publishAll = false;
 let publishNow = 0;
 let offlineMode = false;
+let skipVerify = false;
 const files = [];
 
 for (let i = 0; i < cliArgs.length; i++) {
@@ -24,6 +25,8 @@ for (let i = 0; i < cliArgs.length; i++) {
     publishAll = true;
   } else if (arg === "--offline") {
     offlineMode = true;
+  } else if (arg === "--no-verify") {
+    skipVerify = true;
   } else if (arg === "--publish-now") {
     const next = Number.parseInt(cliArgs[++i] || "", 10);
     if (!Number.isFinite(next) || next < 0) {
@@ -98,6 +101,112 @@ if (!cleanEntries.length) {
   process.exit(0);
 }
 
+const STOPWORDS = new Set([
+  "about","after","again","against","almost","also","among","another","around","because","before","being","between",
+  "could","during","every","first","found","from","global","great","have","into","just","like","make","many","market",
+  "markets","more","most","much","must","news","next","only","other","over","report","reports","says","should","since",
+  "some","still","stock","stocks","such","than","that","their","them","then","there","these","they","this","those",
+  "through","today","under","update","very","what","when","where","which","while","will","with","would","year","years",
+]);
+const GENERIC_PATHS = new Set(["", "/", "/news", "/blog", "/blogs", "/insights", "/investors", "/investor-relations", "/index.html", "/en", "/en-us", "/us"]);
+
+function isBareHomepageUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    const p = u.pathname.replace(/\/+$/, "").toLowerCase();
+    return GENERIC_PATHS.has(p) && !u.search;
+  } catch {
+    return true;
+  }
+}
+
+function significantWords(text) {
+  return [...new Set(
+    String(text || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter((w) => w.length >= 4 && !STOPWORDS.has(w) && !/^\d{4}$/.test(w))
+  )];
+}
+
+async function verifyEntry(entry) {
+  if (isBareHomepageUrl(entry.url)) {
+    return { ok: false, reason: "bare-homepage" };
+  }
+  if (skipVerify) return { ok: true };
+  try {
+    const res = await fetch(entry.url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8",
+      },
+    });
+    if (res.status === 404 || res.status === 410 || res.status >= 500) {
+      return { ok: false, reason: `http-${res.status}` };
+    }
+    if (res.url && isBareHomepageUrl(res.url)) {
+      return { ok: false, reason: "redirected-to-homepage" };
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 429) {
+      // Allow bot-walled deep article URLs (e.g. SEC/Nasdaq) only if path clearly looks like an article/filing.
+      const u = new URL(entry.url);
+      const segs = u.pathname.split("/").filter(Boolean);
+      const deep = segs.length >= 2 || (segs[0] && segs[0].length >= 14);
+      return deep ? { ok: true } : { ok: false, reason: `http-${res.status}-shallow` };
+    }
+    if (!res.ok) {
+      return { ok: false, reason: `http-${res.status}` };
+    }
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("html")) {
+      const html = (await res.text()).slice(0, 48000);
+      const tMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const ogMatch = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)
+        || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
+      const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+      const pageMeta = [tMatch?.[1] || "", ogMatch?.[1] || "", h1Match?.[1] || ""]
+        .join(" ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&[#a-z0-9]+;/gi, " ")
+        .toLowerCase();
+      if (/\b(page not found|404 not found|error 404|not found\s*\|)\b/i.test(pageMeta)) {
+        return { ok: false, reason: "soft-404" };
+      }
+      const isChallenge = /\b(just a moment|access denied|attention required|verify you are human|robot check)\b/i.test(pageMeta);
+      if (!isChallenge && pageMeta.trim().length > 8) {
+        const wanted = significantWords(entry.title);
+        const hits = wanted.filter((w) => pageMeta.includes(w));
+        if (wanted.length >= 2 && hits.length === 0) {
+          return { ok: false, reason: `title-mismatch (page="${(tMatch?.[1] || "").trim().slice(0, 70)}")` };
+        }
+      }
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: `fetch-error(${err?.name || "err"})` };
+  }
+}
+
+const verifiedEntries = [];
+const rejected = [];
+const checks = await Promise.all(cleanEntries.map(async (entry) => ({ entry, check: await verifyEntry(entry) })));
+for (const { entry, check } of checks) {
+  if (check.ok) {
+    verifiedEntries.push(entry);
+  } else {
+    rejected.push({ entry, reason: check.reason });
+    console.error(`REJECTED [${check.reason}] "${entry.title}" -> ${entry.url}`);
+  }
+}
+
+if (!verifiedEntries.length) {
+  console.log(`No verified entries to import (${rejected.length} rejected).`);
+  process.exit(0);
+}
+
 // Round-robin interleave by category so the queued order itself is balanced.
 function entryCategory(e) {
   if (e.tags.includes("podcast")) return "podcast";
@@ -108,7 +217,7 @@ function entryCategory(e) {
 }
 
 const buckets = new Map();
-for (const entry of cleanEntries) {
+for (const entry of verifiedEntries) {
   const cat = entryCategory(entry);
   if (!buckets.has(cat)) buckets.set(cat, []);
   buckets.get(cat).push(entry);
