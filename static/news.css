@@ -1069,12 +1069,19 @@ tr.spacer {
     gap: 28px;
     grid-template-columns: minmax(0, 1.15fr) minmax(430px, 0.92fr);
     align-items: start;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .trader-news-pane {
+    padding: 18px 0 36px;
   }
   .trader-market-pane {
     position: sticky;
-    top: 68px;
+    top: 55px;
     align-self: start;
-    max-height: calc(100vh - 84px);
+    box-sizing: border-box;
+    max-height: calc(100vh - 55px);
+    padding: 18px 0 20px;
     overflow: auto;
   }
   .trader-market-pane .market-detail-grid { grid-template-columns: minmax(0, 1fr); }
@@ -7366,4 +7373,49 @@ html[data-theme="dark"] .uf-opt-count {
 }
 html[data-theme="dark"] .uf-opt-card.is-active .uf-opt-count {
   color: var(--vote-accent-hover-ink) !important;
+}
+
+/* ── Cross-Site Sister Link in Topbar ("Visit Venture News") ── */
+.topbar-sister-link {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  border: 1px solid #cdd5f8 !important;
+  background: #eef1fd !important;
+  color: #3644a8 !important;
+  font: 600 12.5px/1 var(--font-sans) !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.topbar-sister-link:hover {
+  background: #e2e7fb !important;
+  border-color: #aebaf2 !important;
+  color: #273287 !important;
+  text-decoration: none !important;
+}
+.topbar-sister-link .topbar-sister-ico {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+html[data-theme="dark"] .topbar-sister-link {
+  background: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(129, 140, 248, 0.34) !important;
+  color: #a5b4fc !important;
+}
+html[data-theme="dark"] .topbar-sister-link:hover {
+  background: rgba(99, 102, 241, 0.22) !important;
+  border-color: rgba(165, 180, 252, 0.5) !important;
+  color: #c7d2fe !important;
+}
+@media only screen and (max-width: 760px) {
+  .topbar-sister-link {
+    height: 28px;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
 }
