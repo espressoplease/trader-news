@@ -3114,7 +3114,8 @@
              (submit-item s)
              (when c (submit-item c))
              (maybe-ban-ip s)
-             "newest"))))
+             (gen-topstories)
+             "/"))))
 
 (def submit-item (i)
   (referral-apply-bonus i (me))
