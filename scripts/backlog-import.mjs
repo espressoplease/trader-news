@@ -130,11 +130,23 @@ function significantWords(text) {
   )];
 }
 
+function canonicalizeUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    for (const k of [...u.searchParams.keys()]) {
+      if (/^(utm_|fbclid|gclid|mc_cid|mc_eid|oc|yclid|spm)$/i.test(k)) u.searchParams.delete(k);
+    }
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 async function verifyEntry(entry) {
   if (isBareHomepageUrl(entry.url)) {
     return { ok: false, reason: "bare-homepage" };
   }
-  if (skipVerify) return { ok: true };
+  if (skipVerify) return { ok: true, finalUrl: canonicalizeUrl(entry.url) };
   try {
     const res = await fetch(entry.url, {
       redirect: "follow",
@@ -144,18 +156,19 @@ async function verifyEntry(entry) {
         Accept: "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8",
       },
     });
+    const finalUrl = canonicalizeUrl(res.url || entry.url);
     if (res.status === 404 || res.status === 410 || res.status >= 500) {
       return { ok: false, reason: `http-${res.status}` };
     }
-    if (res.url && isBareHomepageUrl(res.url)) {
+    if (finalUrl && isBareHomepageUrl(finalUrl)) {
       return { ok: false, reason: "redirected-to-homepage" };
     }
     if (res.status === 401 || res.status === 403 || res.status === 429) {
       // Allow bot-walled deep article URLs (e.g. SEC/Nasdaq) only if path clearly looks like an article/filing.
-      const u = new URL(entry.url);
+      const u = new URL(finalUrl);
       const segs = u.pathname.split("/").filter(Boolean);
       const deep = segs.length >= 2 || (segs[0] && segs[0].length >= 14);
-      return deep ? { ok: true } : { ok: false, reason: `http-${res.status}-shallow` };
+      return deep ? { ok: true, finalUrl } : { ok: false, reason: `http-${res.status}-shallow` };
     }
     if (!res.ok) {
       return { ok: false, reason: `http-${res.status}` };
@@ -184,18 +197,23 @@ async function verifyEntry(entry) {
         }
       }
     }
-    return { ok: true };
+    return { ok: true, finalUrl };
   } catch (err) {
     return { ok: false, reason: `fetch-error(${err?.name || "err"})` };
   }
 }
 
 const verifiedEntries = [];
+const verifiedSeen = new Set();
 const rejected = [];
 const checks = await Promise.all(cleanEntries.map(async (entry) => ({ entry, check: await verifyEntry(entry) })));
 for (const { entry, check } of checks) {
   if (check.ok) {
-    verifiedEntries.push(entry);
+    const resolvedUrl = check.finalUrl || entry.url;
+    const canonKey = resolvedUrl.toLowerCase().replace(/\/+$/, "");
+    if (verifiedSeen.has(canonKey)) continue;
+    verifiedSeen.add(canonKey);
+    verifiedEntries.push({ ...entry, url: resolvedUrl });
   } else {
     rejected.push({ entry, reason: check.reason });
     console.error(`REJECTED [${check.reason}] "${entry.title}" -> ${entry.url}`);
