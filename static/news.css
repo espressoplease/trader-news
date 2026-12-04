@@ -251,7 +251,7 @@ body.has-trader-topbar #hnmain > tbody > tr:nth-child(2) {
   font-size: 14px;
   line-height: 1.5;
   color: #52524a;
-  max-width: 68ch;
+  max-width: none;
 }
 .feed-mode-bar {
   display: flex;

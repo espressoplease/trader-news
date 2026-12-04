@@ -1543,9 +1543,7 @@
         (tag (button id "feed-mode-company" class "feed-mode-btn" type "button")
           (pr "Company"))
         (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
-          (pr "Podcasts")))
-      (tag (span id "feed-mode-status" class "feed-mode-status")
-        (pr "All deep market coverage")))
+          (pr "Podcasts"))))
     (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
         "<div class=\"uf-bar\">"
           "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"
