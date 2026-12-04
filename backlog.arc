@@ -126,7 +126,7 @@
    frontpage-max-age-secs* (* 30 day*)
    frontpage-new-story-slots* 12)
 
-(or= market-backlog-lock* (make-lock 9 "market-backlog"))
+(or= market-backlog-lock* (make-lock 11 "market-backlog"))
 
 (diskvar market-backlog* market-backlog-file* market-backlog-seed*)
 (disktable market-backlog-published* market-backlog-published-file*)
