@@ -803,7 +803,7 @@
        (gentag meta name "viewport" content "width=device-width, initial-scale=1.0")
        (gentag meta name "google-adsense-account" content "ca-pub-2870053035926518")
        (pr "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2870053035926518\" crossorigin=\"anonymous\"></script>")
-       (pr "<script>try{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(_){}</script>")
+       (pr "<script>try{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');var _r=localStorage.getItem('trader-news.market-regime.v1');if(_r==='green'||_r==='red'||_r==='flat')document.documentElement.setAttribute('data-market-regime',_r);}catch(_){}</script>")
        (gen-css-url)
        (gentag link rel "shortcut icon" href favicon-url*)
        (tag (script src (static-src "market-data.js")))

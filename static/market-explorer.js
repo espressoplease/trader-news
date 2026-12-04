@@ -47,6 +47,42 @@
     return (location.pathname === '/' || location.pathname === '/news') && !!el('feed-intro');
   }
   var themeStorageKey = 'trader-news.theme.v1';
+  var regimeStorageKey = 'trader-news.market-regime.v1';
+  var REGIME_LOGOS = {
+    green: 'trader-chart.svg',
+    red: 'trader-chart-down.svg',
+    flat: 'trader-chart-flat.svg'
+  };
+  function previewMood() {
+    try {
+      var m = new URLSearchParams(window.location.search).get('mood');
+      return (m === 'green' || m === 'red' || m === 'flat') ? m : null;
+    } catch (_) { return null; }
+  }
+  function syncMarketRegimeVisuals(regime, persist) {
+    var forced = previewMood();
+    if (forced) { regime = forced; persist = false; }
+    if (regime !== 'green' && regime !== 'red' && regime !== 'flat') return;
+    document.documentElement.setAttribute('data-market-regime', regime);
+    var body = document.body, strip = el('market-strip');
+    if (body) {
+      ['green', 'red', 'flat'].forEach(function (name) {
+        body.classList.remove('market-regime-' + name);
+        if (strip) strip.classList.remove('market-regime-' + name);
+      });
+      body.classList.add('market-regime-' + regime);
+      if (strip) strip.classList.add('market-regime-' + regime);
+    }
+    var iconFile = REGIME_LOGOS[regime] || REGIME_LOGOS.green;
+    document.querySelectorAll('img.trader-logo').forEach(function (img) {
+      if (img.getAttribute('src') !== iconFile) img.setAttribute('src', iconFile);
+    });
+    var fav = document.querySelector('link[rel*="icon"]');
+    if (fav && fav.getAttribute('href') !== iconFile) fav.setAttribute('href', iconFile);
+    if (persist) {
+      try { localStorage.setItem(regimeStorageKey, regime); } catch (_) {}
+    }
+  }
   function isDarkTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   }
@@ -190,6 +226,8 @@
     bar.appendChild(inner);
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add('has-trader-topbar');
+    var initialRegime = previewMood() || document.documentElement.getAttribute('data-market-regime');
+    if (initialRegime) syncMarketRegimeVisuals(initialRegime, false);
   }
   function setupNewsLayout() {
     var main = el('hnmain'), strip = el('market-strip');
@@ -1807,13 +1845,11 @@
   }
   function applyRegime(records) {
     var moves = markets.map(function (market) { return records[market.symbol] && records[market.symbol].dayChangePct; }).filter(finite);
-    var body = document.body, strip = el('market-strip');
-    ['green','red','flat'].forEach(function (name) { body.className = body.className.replace(new RegExp('\\bmarket-regime-' + name + '\\b', 'g'), ''); if (strip) strip.className = strip.className.replace(new RegExp('\\bmarket-regime-' + name + '\\b', 'g'), ''); });
     if (!moves.length) return;
     var up = moves.filter(function (m) { return m > 0; }).length;
     var down = moves.filter(function (m) { return m < 0; }).length;
     var average = moves.reduce(function (sum, move) { return sum + move; }, 0) / moves.length, regime = average > .1 ? 'green' : average < -.1 ? 'red' : 'flat';
-    body.className += ' market-regime-' + regime; if (strip) strip.className += ' market-regime-' + regime;
+    syncMarketRegimeVisuals(regime, true);
     var summary = (regime === 'flat' ? 'Mixed' : regime === 'green' ? 'Markets up' : 'Markets down') + ' ' + percent(average);
     text('market-regime', (regime === 'flat' ? 'mixed markets' : regime === 'green' ? 'markets broadly up' : 'markets broadly down') + ' · ' + percent(average));
     var pill = el('market-regime-pill');
