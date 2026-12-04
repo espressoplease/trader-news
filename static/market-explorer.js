@@ -151,7 +151,7 @@
       var fallbackLink = document.createElement('a'); fallbackLink.href = '/'; fallbackLink.textContent = 'Trader News';
       fallbackBrand.appendChild(fallbackLink);
       left.appendChild(fallbackBrand);
-      [['Home', '/'], ['New', 'newest'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
+      [['Home', '/'], ['Chat', 'chat'], ['Submit', 'submit']].forEach(function (pair) {
         var a = document.createElement('a'); a.href = pair[1]; a.textContent = pair[0];
         rawLinks.push(a);
       });
@@ -492,7 +492,8 @@
       },
       {
         id: 'sort', label: 'Sort', tokenLabel: 'Sort', emptyLabel: 'Ranked / Default',
-        value: uf.sort, defaultValue: 'default', displayValue: SORT_LABELS[uf.sort] || uf.sort,
+        value: uf.sort, defaultValue: 'default', omitToken: uf.sort === 'newest',
+        displayValue: SORT_LABELS[uf.sort] || uf.sort,
         options: [
           { value: 'default', label: 'Ranked / Default' },
           { value: 'newest', label: 'Newest first' },
@@ -504,6 +505,12 @@
   }
   function syncUniversalFilterChrome(matchCount) {
     if (ufController) ufController.sync(matchCount, 'stories');
+    var newBtn = el('uf-sort-new');
+    if (newBtn) {
+      var isNew = uf.sort === 'newest';
+      newBtn.classList.toggle('is-active', isNew);
+      newBtn.setAttribute('aria-pressed', isNew ? 'true' : 'false');
+    }
   }
   function renderUniversalFilteredAll() {
     var panel = el('company-articles'), box = el('bigbox'); if (!panel || !box) return;
@@ -522,7 +529,8 @@
     var filtered = sortUniversalArticles(allCorpusCache.articles.filter(articleMatchesUniversalFilters));
     panel.innerHTML = '';
     var head = document.createElement('div'); head.className = 'company-articles-head';
-    var h2 = document.createElement('h2'); h2.textContent = 'Filtered stories (' + filtered.length + ')';
+    var onlyNewest = uf.sort === 'newest' && !uf.q.trim() && uf.date === 'all' && uf.sector === 'all' && !uf.entity.trim() && uf.source === 'all' && uf.tag === 'all';
+    var h2 = document.createElement('h2'); h2.textContent = (onlyNewest ? 'Newest stories (' : 'Filtered stories (') + filtered.length + ')';
     head.appendChild(h2);
     panel.appendChild(head);
     if (!filtered.length) {
@@ -590,6 +598,13 @@
           applyUniversalFiltersToCurrentBoard();
         },
         onReset: resetUniversalFilters
+      });
+    }
+    var sortNewBtn = el('uf-sort-new');
+    if (sortNewBtn) {
+      sortNewBtn.addEventListener('click', function () {
+        uf.sort = (uf.sort === 'newest') ? 'default' : 'newest';
+        applyUniversalFiltersToCurrentBoard();
       });
     }
     document.addEventListener('click', function (ev) {

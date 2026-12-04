@@ -857,7 +857,6 @@
     (spanclass yclinks
       (w/bars
         (link "Home"      "/")
-        (link "New"       "newest")
         (link "Chat"      "chat")
         (link "Submit"    "submit")
         (link "Lists"     "lists")
@@ -1145,7 +1144,6 @@
   (let l (and label (downcase label))
     (w/bars
       (toplink "home" "/" (if (in (op) '|| 'news) "home" l))
-      (toplink "new" "newest" l)
       (if (me) (toplink "threads" (threads-url) l))
       (toplink "chat" "chat" l)
       (hook 'toprow label)
@@ -1565,6 +1563,10 @@
             "<input id=\"uf-search\" type=\"search\" class=\"uf-input\" placeholder=\"Search stories, tickers, companies, sources… (/)\" autocomplete=\"off\">"
             "<button id=\"uf-bar-clear\" type=\"button\" class=\"uf-bar-clear noshow\" title=\"Clear all filters\">Clear</button>"
           "</div>"
+          "<button id=\"uf-sort-new\" type=\"button\" class=\"uf-toggle-btn uf-sort-btn\" aria-pressed=\"false\" title=\"Sort newest first\">"
+            "<svg class=\"uf-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg>"
+            "<span>New</span>"
+          "</button>"
           "<button id=\"uf-toggle\" type=\"button\" class=\"uf-toggle-btn\" aria-expanded=\"false\" aria-controls=\"uf-drawer\">"
             "<svg class=\"uf-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/></svg>"
             "<span>Filters</span>"

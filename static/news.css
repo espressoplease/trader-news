@@ -4708,7 +4708,8 @@ html[data-theme="dark"] .feed-dot { color: #5b6472; }
   border-color: #bbb4a4;
   background: #faf8f2;
 }
-.uf-toggle-btn.has-filters {
+.uf-toggle-btn.has-filters,
+.uf-toggle-btn.is-active {
   border-color: var(--vote-accent, #2f7a44);
   background: var(--vote-accent-hover-bg, #e7f4eb);
   color: var(--vote-accent-hover-ink, #1f5c31);
@@ -4857,7 +4858,8 @@ html[data-theme="dark"] .uf-input {
   border: 0 !important;
   color: #eef1f6 !important;
 }
-html[data-theme="dark"] .uf-toggle-btn.has-filters {
+html[data-theme="dark"] .uf-toggle-btn.has-filters,
+html[data-theme="dark"] .uf-toggle-btn.is-active {
   background: var(--vote-accent-hover-bg) !important;
   border-color: var(--vote-accent) !important;
   color: var(--vote-accent-hover-ink) !important;
