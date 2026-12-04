@@ -2355,7 +2355,7 @@
         '</svg>' +
       '</span>' +
       '<span class="mkt-hint-title">Click an index</span>' +
-      '<span class="mkt-hint-sub">to see its stocks &amp; live charts</span>';
+      '<span class="mkt-hint-sub">to see details on all the companies inside</span>';
     tile.title = firstMarket ? ('Open ' + (firstMarket.display || firstMarket.name) + ' stocks') : 'Click any index to explore its stocks';
     tile.addEventListener('click', function () {
       if (firstMarket) openMarketGrid(firstMarket);
@@ -2492,8 +2492,8 @@
     var filtered = markets.filter(function (m) {
       return state.region === 'all' || normRegion(m) === state.region;
     });
-    filtered.forEach(function (m) { grid.appendChild(makeIndexTile(m, recMap[m.symbol])); });
     if (filtered.length) grid.appendChild(makeIndexHintTile(filtered[0]));
+    filtered.forEach(function (m) { grid.appendChild(makeIndexTile(m, recMap[m.symbol])); });
     if (!skipAnim) animateGrid(grid);
   }
 
