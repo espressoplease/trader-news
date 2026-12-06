@@ -7525,3 +7525,200 @@ html[data-theme="dark"] .topbar-sister-link:hover {
     font-size: 12px !important;
   }
 }
+
+/* =========================================================================
+   SISTER-SITE SLEEK POLISH (Cohesive with Venture News) + MOBILE FIT
+   ========================================================================= */
+.feed-intro.tn-intro-sleek {
+  padding-top: 2px !important;
+  margin-bottom: 10px !important;
+}
+.feed-intro.tn-intro-sleek .feed-intro-desc {
+  margin: 0 0 10px !important;
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  color: #4d4a44 !important;
+  max-width: none !important;
+}
+.feed-intro.tn-intro-sleek .feed-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tn-intro-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--font-sans);
+  color: var(--muted, #7d766b);
+  white-space: nowrap;
+}
+.tn-intro-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--market-accent);
+  flex-shrink: 0;
+}
+html[data-theme="dark"] .feed-intro.tn-intro-sleek .feed-intro-desc {
+  color: #b8c0da !important;
+}
+html[data-theme="dark"] .tn-intro-quiet {
+  color: #8892ad;
+}
+
+.market-strip.tn-sleek {
+  border-radius: 13px !important;
+}
+.tn-slim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+}
+.tn-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Left-aligned Lucide Full Screen button (desktop >= 1100px), themed to live market accent */
+.tn-fullscreen-btn {
+  display: none;
+  appearance: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--market-border);
+  background: var(--market-tint);
+  color: var(--market-accent);
+  cursor: pointer;
+  font: 600 11.5px var(--font-sans);
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.tn-fullscreen-btn:hover {
+  border-color: var(--market-accent);
+}
+.tn-fullscreen-btn.is-active,
+.tn-fullscreen-btn.is-active:hover {
+  background: #1c1a17;
+  border-color: #1c1a17;
+  color: #ffffff;
+}
+.tn-fullscreen-btn svg.noshow,
+.tn-mobile-toggle svg.noshow {
+  display: none !important;
+}
+
+/* Sleek mobile/tablet Hide/Show button (< 1100px), matching Lucide toolbar */
+.tn-mobile-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #e2ddd2);
+  background: #ffffff;
+  color: #4f4a41;
+  cursor: pointer;
+  font: 600 11.5px var(--font-sans);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+.tn-mobile-toggle:hover {
+  background: #f5f2eb;
+  border-color: #cfc8ba;
+  color: #1c1a17;
+}
+@media only screen and (min-width: 1100px) {
+  .tn-fullscreen-btn {
+    display: inline-flex;
+  }
+  .tn-mobile-toggle {
+    display: none !important;
+  }
+}
+
+/* Cohesive segmented pill styling matching Venture News */
+.tn-sleek .mkt-grid-ranges {
+  border-radius: 8px;
+}
+.tn-sleek .mkt-search-input {
+  border-radius: 8px;
+}
+html[data-theme="dark"] .tn-fullscreen-btn.is-active,
+html[data-theme="dark"] .tn-fullscreen-btn.is-active:hover {
+  background: #eef0f8;
+  border-color: #eef0f8;
+  color: #10121a;
+}
+html[data-theme="dark"] .tn-mobile-toggle {
+  background: #1a2030;
+  border-color: #2b3450;
+  color: #b4bdd9;
+}
+html[data-theme="dark"] .tn-mobile-toggle:hover {
+  background: #232b42;
+  border-color: #41507a;
+  color: #ffffff;
+}
+
+/* Mobile & tablet overflow proofing: no menu/toolbar wider than viewport without smooth scroll */
+@media only screen and (max-width: 1099px) {
+  .mkt-nav-row,
+  .mkt-controls-row {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mkt-grid-ranges,
+  .mkt-pill-group,
+  .mkt-view-toggle {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .mkt-grid-ranges::-webkit-scrollbar,
+  .mkt-pill-group::-webkit-scrollbar,
+  .mkt-view-toggle::-webkit-scrollbar,
+  .feed-mode-toggle::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media only screen and (max-width: 640px) {
+  html, body {
+    overflow-x: clip;
+  }
+  .feed-mode-bar {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .feed-mode-toggle {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+  }
+  .mkt-controls-row .mkt-search-input {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+}
+

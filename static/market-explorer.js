@@ -1705,8 +1705,14 @@
     if (layout) layout.classList.toggle('is-market-expanded', on);
     if (btn) {
       btn.classList.toggle('is-active', on);
-      btn.textContent = on ? '⤡ Split view' : '⤢ Full view';
-      btn.title = on ? 'Return to split view with news feed' : 'Expand market explorer to full width';
+      var lbl = btn.querySelector('.tn-fs-label');
+      var icoOpen = btn.querySelector('.tn-fs-ico-open');
+      var icoClose = btn.querySelector('.tn-fs-ico-close');
+      if (lbl) lbl.textContent = on ? 'Exit full screen' : 'Full screen';
+      else btn.textContent = on ? 'Exit full screen' : 'Full screen';
+      if (icoOpen) icoOpen.classList.toggle('noshow', on);
+      if (icoClose) icoClose.classList.toggle('noshow', !on);
+      btn.title = on ? 'Exit full screen view' : 'Expand market explorer to full screen';
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     if (state.viewLevel === 'indexes') renderIndexTileGrid(true);
@@ -1724,8 +1730,14 @@
     if (layout) layout.classList.toggle('is-market-collapsed', on);
     var toggle = el('market-toggle');
     if (toggle) {
-      toggle.textContent = on ? 'Show ▾' : 'Collapse ▴';
-      toggle.title = on ? 'Show market explorer' : 'Collapse market explorer';
+      var tLbl = toggle.querySelector('.tn-toggle-label');
+      var tUp = toggle.querySelector('.tn-toggle-ico-up');
+      var tDown = toggle.querySelector('.tn-toggle-ico-down');
+      if (tLbl) tLbl.textContent = on ? 'Show' : 'Hide';
+      else toggle.textContent = on ? 'Show' : 'Hide';
+      if (tUp) tUp.classList.toggle('noshow', on);
+      if (tDown) tDown.classList.toggle('noshow', !on);
+      toggle.title = on ? 'Show markets' : 'Hide markets';
       toggle.setAttribute('aria-expanded', on ? 'false' : 'true');
     }
     if (persist) saveView();
@@ -3004,7 +3016,7 @@
     });
     updateSortButtons();
     var isCompact = isCompactViewport();
-    var startCollapsed = typeof saved.collapsed === 'boolean' ? saved.collapsed : isCompact;
+    var startCollapsed = isCompact ? (typeof saved.collapsed === 'boolean' ? saved.collapsed : true) : false;
     setCollapsed(startCollapsed, false);
 
     state.market = markets[0];
