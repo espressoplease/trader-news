@@ -564,44 +564,42 @@
                      stories*))))
 
 ; The normal score threshold remains honest. Fresh stories get a meaningful
-; discovery allocation before the ranked list fills the remaining slots. This
-; keeps the front page moving while voted stories still control the balance of
-; the page and are never given fabricated points. Stories older than
-; frontpage-max-age-secs* are flushed off the homepage while remaining in /past.
+; discovery allocation before the ranked list fills the remaining slots, and
+; remaining visible archive stories follow on deeper pages (?p=2, ?p=3, ...).
 (def home-stories ((o n maxend*))
-  (let want (or n perpage*)
-    (let ranked (keep fresh-frontpage-story (topstories want))
-      (let ranked-ids (memtable (map !id ranked))
-        (let fresh (rem (fn (item) (ranked-ids item!id))
-                        (frontpage-new-stories frontpage-new-story-slots*))
-          (let base (firstn (max 0 (- want (len fresh))) ranked)
-            (let ids (memtable (map !id (+ base fresh)))
-              (let combined (+ fresh base
-                               (firstn (max 0 (- want (+ (len base) (len fresh))))
-                                       (rem (fn (item) (ids item!id))
-                                            (latest-backlog-stories want))))
-                (or combined (topstories want))))))))))
+  (let ranked (keep fresh-frontpage-story (topstories nil))
+    (let ranked-ids (memtable (map !id ranked))
+      (let fresh (rem (fn (item) (ranked-ids item!id))
+                      (frontpage-new-stories frontpage-new-story-slots*))
+        (let front-base (+ fresh ranked)
+          (let seen (memtable (map !id front-base))
+            (let rest (rem (fn (item) (seen item!id))
+                           (newstories nil))
+              (let combined (+ front-base rest)
+                (let result (or combined (topstories nil))
+                  (if n (firstn n result) result))))))))))
 
 (def latest-home-stories ()
   (firstn 5 (or (keep fresh-frontpage-story (newstories))
                 (newstories))))
 
 (def latest-home-stories-section ()
-  (whenlet items (latest-home-stories)
-    ; display-items closes its feed table before this footer runs.  Keep these
-    ; rows in a separate, full-width table so browsers do not repair them into
-    ; a narrow, stray column.
-    (tag (table border 0 cellpadding 0 cellspacing 0 width "100%"
-                class "latest-market-table")
-      (spacerow 12 "latest-market-spacer")
-      (tr
-        (tag (td colspan 3 class "latest-market-heading")
-          (prbold "Latest new articles")
-          (tag (span class "latest-market-note")
-            (pr " shown even before they receive votes"))))
-      (each story items
-        (display-item nil story "news" t)
-        (spacerow 5 "spacer")))))
+  (when (is (curpage) 1)
+    (whenlet items (latest-home-stories)
+      ; display-items closes its feed table before this footer runs.  Keep these
+      ; rows in a separate, full-width table so browsers do not repair them into
+      ; a narrow, stray column.
+      (tag (table border 0 cellpadding 0 cellspacing 0 width "100%"
+                  class "latest-market-table")
+        (spacerow 12 "latest-market-spacer")
+        (tr
+          (tag (td colspan 3 class "latest-market-heading")
+            (prbold "Latest new articles")
+            (tag (span class "latest-market-note")
+              (pr " shown even before they receive votes"))))
+        (each story items
+          (display-item nil story "news" t)
+          (spacerow 5 "spacer"))))))
 
 (def backlog-pending-summary ()
   (let counts (table)

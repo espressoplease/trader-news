@@ -7722,3 +7722,100 @@ html[data-theme="dark"] .tn-mobile-toggle:hover {
   }
 }
 
+/* =========================================================================
+   ARTICLE FEED PAGINATION (Server-rendered All + Client Boards)
+   ========================================================================= */
+.feed-pag-cell {
+  padding: 6px 0 4px;
+}
+.feed-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding: 12px 2px 4px;
+  border-top: 1px solid var(--border, #e2ddd2);
+}
+.feed-pag-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.feed-pag-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #dfd9cc);
+  background: #ffffff;
+  color: #4a453d;
+  font: 600 12px/1 var(--font-sans);
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+.feed-pag-btn.is-page {
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.feed-pag-btn:hover:not(.is-disabled):not(.is-active) {
+  background: var(--market-tint, #f5f2eb);
+  border-color: var(--market-border, #cfc8ba);
+  color: var(--market-accent, #1c1a17);
+}
+.feed-pag-btn.is-active {
+  background: #1c1a17;
+  border-color: #1c1a17;
+  color: #ffffff;
+  cursor: default;
+}
+.feed-pag-btn.is-disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+.feed-pag-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  color: var(--muted, #8a8275);
+  font: 600 12px var(--font-mono);
+}
+.feed-pag-meta {
+  font: 500 11.5px var(--font-mono);
+  color: var(--muted, #7d766b);
+  white-space: nowrap;
+}
+html[data-theme="dark"] .feed-pagination {
+  border-top-color: #242b42;
+}
+html[data-theme="dark"] .feed-pag-btn {
+  background: #171c2c;
+  border-color: #2a3350;
+  color: #b4bdd9;
+}
+html[data-theme="dark"] .feed-pag-btn:hover:not(.is-disabled):not(.is-active) {
+  background: #212942;
+  border-color: var(--market-border);
+  color: var(--market-accent);
+}
+html[data-theme="dark"] .feed-pag-btn.is-active {
+  background: #eef0f8;
+  border-color: #eef0f8;
+  color: #10121a;
+}
+html[data-theme="dark"] .feed-pag-meta,
+html[data-theme="dark"] .feed-pag-gap {
+  color: #7d87a8;
+}
+

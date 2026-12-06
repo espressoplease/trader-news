@@ -4,7 +4,7 @@
   var ranges = { '1d':'1D', '5d':'5D', '1mo':'1M', '3mo':'3M', '6mo':'6M', 'ytd':'YTD', '1y':'1Y', '5y':'5Y' };
   var byKey = {}, state = {
     market:null, entity:null, range:'1d', filter:'all', sort:'move', sortDirection:'desc',
-    feedMode:'all', companyScope:'all',
+    feedMode:'all', boardPage:1, companyScope:'all',
     viewLevel:'indexes', region:'all', companyDisplay:'grid', companySort:'move',
     companyLimit:23, globalSearch:'', detailPrevLevel:'indexes',
     token:0, articleToken:0, sparkToken:0,
@@ -517,6 +517,70 @@
       newBtn.setAttribute('aria-pressed', isNew ? 'true' : 'false');
     }
   }
+  var TN_BOARD_PER_PAGE = 30;
+  function createClientPaginationNav(total, page, perPage, onPage) {
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (pages <= 1) return null;
+    var cur = Math.min(pages, Math.max(1, page || 1));
+    var start = (cur - 1) * perPage + 1;
+    var stop = Math.min(total, cur * perPage);
+    var nums = [];
+    if (pages <= 7) {
+      for (var i = 1; i <= pages; i++) nums.push(i);
+    } else {
+      var pts = [1, 2, cur - 1, cur, cur + 1, pages - 1, pages].filter(function (n, idx, arr) {
+        return n >= 1 && n <= pages && arr.indexOf(n) === idx;
+      }).sort(function (a, b) { return a - b; });
+      for (var j = 0; j < pts.length; j++) {
+        if (j > 0 && pts[j] - pts[j - 1] > 1) nums.push('gap');
+        nums.push(pts[j]);
+      }
+    }
+    var prevSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+    var nextSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    var nav = document.createElement('nav');
+    nav.className = 'feed-pagination';
+    nav.setAttribute('aria-label', 'Board pagination');
+    var controls = document.createElement('div');
+    controls.className = 'feed-pag-controls';
+    function addBtn(html, targetPage, cls, disabled, active) {
+      var node = document.createElement(disabled || active ? 'span' : 'button');
+      if (!disabled && !active) {
+        node.type = 'button';
+        node.addEventListener('click', function () {
+          state.boardPage = targetPage;
+          onPage();
+          var intro = el('feed-intro');
+          if (intro && intro.scrollIntoView) intro.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      node.className = 'feed-pag-btn ' + cls + (disabled ? ' is-disabled' : '') + (active ? ' is-active' : '');
+      if (disabled) node.setAttribute('aria-disabled', 'true');
+      if (active) node.setAttribute('aria-current', 'page');
+      node.innerHTML = html;
+      controls.appendChild(node);
+    }
+    addBtn(prevSvg + '<span>Prev</span>', cur - 1, 'is-nav', cur <= 1, false);
+    nums.forEach(function (tok) {
+      if (tok === 'gap') {
+        var gap = document.createElement('span');
+        gap.className = 'feed-pag-gap';
+        gap.setAttribute('aria-hidden', 'true');
+        gap.textContent = '…';
+        controls.appendChild(gap);
+      } else {
+        addBtn(String(tok), tok, 'is-page', false, tok === cur);
+      }
+    });
+    addBtn('<span>Next</span>' + nextSvg, cur + 1, 'is-nav', cur >= pages, false);
+    var meta = document.createElement('span');
+    meta.className = 'feed-pag-meta';
+    meta.textContent = start + '–' + stop + ' of ' + total;
+    nav.appendChild(controls);
+    nav.appendChild(meta);
+    return nav;
+  }
   function renderUniversalFilteredAll() {
     var panel = el('company-articles'), box = el('bigbox'); if (!panel || !box) return;
     if (!hasAnyUniversalFilter()) {
@@ -532,6 +596,9 @@
       return;
     }
     var filtered = sortUniversalArticles(allCorpusCache.articles.filter(articleMatchesUniversalFilters));
+    var totalPages = Math.max(1, Math.ceil(filtered.length / TN_BOARD_PER_PAGE));
+    if (state.boardPage > totalPages) state.boardPage = totalPages;
+    if (state.boardPage < 1) state.boardPage = 1;
     panel.innerHTML = '';
     var head = document.createElement('div'); head.className = 'company-articles-head';
     var onlyNewest = uf.sort === 'newest' && !uf.q.trim() && uf.date === 'all' && uf.sector === 'all' && !uf.entity.trim() && uf.source === 'all' && uf.tag === 'all';
@@ -543,7 +610,7 @@
       empty.textContent = 'No stories match these filters. Try widening the date range or resetting a filter.';
       panel.appendChild(empty);
     } else {
-      var slice = filtered.slice(0, 120);
+      var slice = filtered.slice((state.boardPage - 1) * TN_BOARD_PER_PAGE, state.boardPage * TN_BOARD_PER_PAGE);
       var adAt = slice.length >= 5 ? 4 : (slice.length >= 3 ? 2 : -1);
       slice.forEach(function (a, idx) {
         panel.appendChild(renderArticleRow(a, true));
@@ -553,12 +620,15 @@
           if (adHolder.firstElementChild) panel.appendChild(adHolder.firstElementChild);
         }
       });
+      var pagNav = createClientPaginationNav(filtered.length, state.boardPage, TN_BOARD_PER_PAGE, renderUniversalFilteredAll);
+      if (pagNav) panel.appendChild(pagNav);
       if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
     }
     updateFeedModeUI(filtered.length + ' matching ' + (filtered.length === 1 ? 'story' : 'stories'));
     syncUniversalFilterChrome(filtered.length);
   }
   function applyUniversalFiltersToCurrentBoard() {
+    state.boardPage = 1;
     syncUniversalFilterChrome();
     if (state.feedMode === 'all') renderUniversalFilteredAll();
     else if (state.feedMode === 'company') {
@@ -1444,6 +1514,9 @@
     panel.appendChild(head);
 
     var filtered = sortUniversalArticles((articles || []).filter(articleMatchesUniversalFilters));
+    var totalPages = Math.max(1, Math.ceil(filtered.length / TN_BOARD_PER_PAGE));
+    if (state.boardPage > totalPages) state.boardPage = totalPages;
+    if (state.boardPage < 1) state.boardPage = 1;
     updateFeedModeUI(filtered.length + ' ' + cfg.label.toLowerCase() + ' ' + (filtered.length === 1 ? 'item' : 'items'));
     syncUniversalFilterChrome(filtered.length);
 
@@ -1453,8 +1526,9 @@
       panel.appendChild(empty);
       return;
     }
-    var adAt = filtered.length >= 5 ? 4 : (filtered.length >= 3 ? 2 : -1);
-    filtered.forEach(function (a, idx) {
+    var pageSlice = filtered.slice((state.boardPage - 1) * TN_BOARD_PER_PAGE, state.boardPage * TN_BOARD_PER_PAGE);
+    var adAt = pageSlice.length >= 5 ? 4 : (pageSlice.length >= 3 ? 2 : -1);
+    pageSlice.forEach(function (a, idx) {
       panel.appendChild(renderArticleRow(a, true));
       if (idx === adAt && typeof window.createSmallDocsInlineSlotHtml === 'function') {
         var adHolder = document.createElement('div');
@@ -1462,13 +1536,15 @@
         if (adHolder.firstElementChild) panel.appendChild(adHolder.firstElementChild);
       }
     });
+    var pagNav = createClientPaginationNav(filtered.length, state.boardPage, TN_BOARD_PER_PAGE, function () { renderCategoryBoard(mode, articles); });
+    if (pagNav) panel.appendChild(pagNav);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
   function showCategoryBoard(mode) {
     var panel = el('company-articles'), box = el('bigbox'); if (!panel || !box) return;
     var cfg = BOARD_META[mode]; if (!cfg || !cfg.only) return;
-    state.feedMode = mode; saveView();
+    state.feedMode = mode; state.boardPage = 1; saveView();
     updateFeedModeUI('Loading ' + cfg.label.toLowerCase() + '…');
     syncUniversalFilterChrome();
     box.classList.add('is-company-filtered');
@@ -1478,7 +1554,7 @@
       panel.innerHTML = '<div class="company-articles-loading">Loading ' + cfg.label.toLowerCase() + '…</div>';
     }
     var token = ++state.articleToken;
-    fetch('/articles.json?only=' + encodeURIComponent(cfg.only) + '&limit=250', { credentials: 'same-origin' })
+    fetch('/articles.json?only=' + encodeURIComponent(cfg.only) + '&limit=500', { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw Error(String(r.status)); return r.json(); })
       .then(function (payload) {
         if (token !== state.articleToken) return;

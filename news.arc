@@ -1871,6 +1871,49 @@
 
 ; Story Display
 
+(def page-link-url (base p)
+  (let clean (or (and (pos #\? base) (cut base 0 (pos #\? base))) base)
+    (let root (if (blank clean) "/" clean)
+      (if (<= p 1) root (string root "?p=" p)))))
+
+(def pagination-window (cur total)
+  (if (<= total 7)
+      (range 1 total)
+      (let pts (dedup (sort < (keep [and (>= _ 1) (<= _ total)]
+                                    (list 1 2 (- cur 1) cur (+ cur 1) (- total 1) total))))
+        (let out nil
+          (let prev nil
+            (each p pts
+              (when (and prev (> (- p prev) 1))
+                (push 'gap out))
+              (push p out)
+              (= prev p)))
+          (rev out)))))
+
+(def render-feed-pagination (total per cur base)
+  (let pages (max 1 (trunc (/ (+ total (- per 1)) per)))
+    (when (> pages 1)
+      (let curp (min pages (max 1 cur))
+        (let start (+ 1 (* (- curp 1) per))
+          (let stop (min total (* curp per))
+            (pr "<nav class=\"feed-pagination\" aria-label=\"Article pagination\">")
+            (pr "<div class=\"feed-pag-controls\">")
+            (if (> curp 1)
+                (pr "<a class=\"feed-pag-btn is-nav\" href=\"" (page-link-url base (- curp 1)) "\" rel=\"prev\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"/></svg><span>Prev</span></a>")
+                (pr "<span class=\"feed-pag-btn is-nav is-disabled\" aria-disabled=\"true\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"/></svg><span>Prev</span></span>"))
+            (each tok (pagination-window curp pages)
+              (if (is tok 'gap)
+                  (pr "<span class=\"feed-pag-gap\" aria-hidden=\"true\">…</span>")
+                  (is tok curp)
+                  (pr "<span class=\"feed-pag-btn is-page is-active\" aria-current=\"page\">" tok "</span>")
+                  (pr "<a class=\"feed-pag-btn is-page\" href=\"" (page-link-url base tok) "\">" tok "</a>")))
+            (if (< curp pages)
+                (pr "<a class=\"feed-pag-btn is-nav\" href=\"" (page-link-url base (+ curp 1)) "\" rel=\"next\"><span>Next</span><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>")
+                (pr "<span class=\"feed-pag-btn is-nav is-disabled\" aria-disabled=\"true\"><span>Next</span><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span>"))
+            (pr "</div>")
+            (pr "<span class=\"feed-pag-meta\">" start "–" stop " of " total "</span>")
+            (pr "</nav>")))))))
+
 (def display-page (display items label title whence
                    (o start 0) (o end perpage*) (o number)
                    (o moreurl) (o numstart (+ start 1)) (o colspan 2))
@@ -1881,14 +1924,17 @@
           (display rank i whence)
           (when (and rank (no label) (bound 'ad-feed-slot-row))
             (ad-feed-slot-row rank)))))
-    (when end
-      (when (< end (len items))
-        (spacerow 10 "morespace")
-        (tr (if (> colspan 0) (tag (td colspan colspan)))
-            (tag (td class 'title)
-              (morelink display-page
-                        display items label title end (+ end perpage*)
-                        number moreurl (+ numstart perpage*) colspan)))))))
+    (if (and end (or (no label) (in label "best" "show" "ask")) (> (len items) perpage*))
+        (do (spacerow 10 "morespace")
+            (tr (tag (td colspan (+ colspan 1) class "feed-pag-cell")
+                  (render-feed-pagination (len items) perpage* (curpage) whence))))
+        (when (and end (< end (len items)))
+          (spacerow 10 "morespace")
+          (tr (if (> colspan 0) (tag (td colspan colspan)))
+              (tag (td class 'title)
+                (morelink display-page
+                          display items label title end (+ end perpage*)
+                          number moreurl (+ numstart perpage*) colspan)))))))
 
 ; This code is inevitably complex because the More fn needs to know 
 ; its own fnid in order to supply a correct whence arg to stuff on 
