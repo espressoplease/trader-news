@@ -1881,14 +1881,13 @@
       (range 1 total)
       (let pts (dedup (sort < (keep [and (>= _ 1) (<= _ total)]
                                     (list 1 2 (- cur 1) cur (+ cur 1) (- total 1) total))))
-        (let out nil
+        (accum add-tok
           (let prev nil
             (each p pts
               (when (and prev (> (- p prev) 1))
-                (push 'gap out))
-              (push p out)
-              (= prev p)))
-          (rev out)))))
+                (add-tok 'gap))
+              (add-tok p)
+              (= prev p)))))))
 
 (def render-feed-pagination (total per cur base)
   (let pages (max 1 (trunc (/ (+ total (- per 1)) per)))
