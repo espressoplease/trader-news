@@ -1025,6 +1025,7 @@
         (tag (div id "market-level0-controls" class "mkt-controls-row")
           (tag (div class "mkt-pill-group")
             (tag (button class "market-filter mkt-region-btn is-selected" type "button" data-region "all") (pr "All (14)"))
+            (tag (button id "market-tab-live" class "market-filter mkt-region-btn mkt-live-tab noshow" type "button" data-region "live") (pr "Live"))
             (tag (button class "market-filter mkt-region-btn" type "button" data-region "US") (pr "US"))
             (tag (button class "market-filter mkt-region-btn" type "button" data-region "Europe") (pr "Europe"))
             (tag (button class "market-filter mkt-region-btn" type "button" data-region "Asia") (pr "Asia"))

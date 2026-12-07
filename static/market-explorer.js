@@ -1799,12 +1799,15 @@
   function age(seconds) { if (!finite(seconds)) return 'unknown'; seconds = Math.max(0, Math.round(seconds)); if (seconds < 60) return seconds + 's ago'; if (seconds < 3600) return Math.round(seconds / 60) + 'm ago'; if (seconds < 86400) return Math.round(seconds / 3600) + 'h ago'; return Math.round(seconds / 86400) + 'd ago'; }
   function shortAge(seconds) { if (!finite(seconds)) return ''; seconds = Math.max(0, Math.round(seconds)); if (seconds < 60) return seconds + 's'; if (seconds < 3600) return Math.round(seconds / 60) + 'm'; if (seconds < 86400) return Math.round(seconds / 3600) + 'h'; return Math.round(seconds / 86400) + 'd'; }
   function marketStatusInfo(record) {
-    if (!record || !finite(record.asOf)) return { cls: 'is-warming', glyph: '·', label: record && record.error ? 'Unavailable' : 'Warming' };
+    if (!record || !finite(record.asOf)) return { cls: 'is-warming', glyph: '·', shortLabel: 'Warming', rank: 2, label: record && record.error ? 'Unavailable' : 'Warming' };
     var st = String(record.marketState || '').toUpperCase();
     var extended = extendedQuote(record);
-    if (extended || st === 'PRE' || st === 'POST') return { cls: 'is-ext', glyph: '◐', label: extended ? extended.label : 'Extended hours' };
-    if (st === 'CLOSED' || st === 'POSTPOST' || st === 'PREPRE') return { cls: 'is-closed', glyph: '☾', label: 'Market closed' };
-    return { cls: 'is-live', glyph: '●', label: 'Market open' };
+    if (extended) {
+      var isPre = st === 'PRE' || /pre/i.test(extended.label || '');
+      return { cls: 'is-ext', glyph: '◐', shortLabel: isPre ? 'Pre' : 'After', rank: 1, label: extended.label };
+    }
+    if (st === 'REGULAR') return { cls: 'is-live', glyph: '●', shortLabel: 'Live', rank: 0, label: 'Market open · live trading' };
+    return { cls: 'is-closed', glyph: '☾', shortLabel: 'Closed', rank: 1, label: 'Market closed' };
   }
   function timestamp(seconds) { return finite(seconds) ? new Date(seconds * 1000).toLocaleString() : 'unknown'; }
   function statusLabel(record) { if (!record) return 'warming'; if (record.status === 'warming') return 'warming'; if (record.status === 'unavailable') return 'unavailable'; if (record.status === 'error') return 'unavailable'; if (record.marketState === 'CLOSED') return 'closed'; return record.status || 'cached'; }
@@ -2094,15 +2097,16 @@
     if (value >= 1e6) return Math.round(value / 1e6) + 'M';
     return '';
   }
-  function tileSparkSvg(values, move, uid, w, h) {
+  function tileSparkSvg(values, move, uid, w, h, isLive) {
     var pts = (values || []).filter(finite);
     if (pts.length < 2) return '<span class="mkt-spark-empty"></span>';
     w = w || 150; h = h || 46;
-    var padX = 2, padY = 4;
+    var padX = 2, padY = 5;
+    var padRight = isLive ? 7 : 4;
     var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts);
     var span = hi - lo || Math.max(Math.abs(hi) * 0.005, 1);
     var coords = pts.map(function (v, i) {
-      var x = padX + (i / (pts.length - 1)) * (w - padX * 2 - 2);
+      var x = padX + (i / (pts.length - 1)) * (w - padX - padRight);
       var y = h - padY - ((v - lo) / span) * (h - padY * 2);
       return [x, y];
     });
@@ -2113,14 +2117,18 @@
     var gid = 'tsp-' + String(uid || 'x').replace(/[^a-zA-Z0-9_-]/g, '_');
     var last = coords[coords.length - 1];
     var baseY = coords[0][1].toFixed(1);
-    return '<svg class="mkt-tile-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+    var pulseMarkup = isLive
+      ? '<circle class="mkt-spark-pulse" cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3" fill="none" stroke="' + stroke + '" stroke-width="1.4" />'
+      : '';
+    return '<svg class="mkt-tile-svg' + (isLive ? ' is-live-svg' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="' + stroke + '" stop-opacity="0.22"/>' +
+      '<stop offset="0%" stop-color="' + stroke + '" stop-opacity="' + (isLive ? '0.26' : '0.20') + '"/>' +
       '<stop offset="100%" stop-color="' + stroke + '" stop-opacity="0.01"/></linearGradient></defs>' +
       '<line class="mkt-tile-base" x1="' + padX + '" y1="' + baseY + '" x2="' + (w - padX) + '" y2="' + baseY + '" />' +
       '<polygon points="' + area + '" fill="url(#' + gid + ')" />' +
-      '<polyline points="' + line + '" fill="none" stroke="' + stroke + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />' +
-      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.4" fill="' + stroke + '" />' +
+      '<polyline points="' + line + '" fill="none" stroke="' + stroke + '" stroke-width="' + (isLive ? '2.0' : '1.7') + '" stroke-linecap="round" stroke-linejoin="round" />' +
+      pulseMarkup +
+      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="' + (isLive ? '2.8' : '2.2') + '" fill="' + stroke + '" />' +
       '</svg>';
   }
   function applyRegime(records) {
@@ -2373,6 +2381,9 @@
     saveView();
   }
 
+  var lastIndexPrices = {};
+  var recentIndexTicks = {};
+
   function fetchAllIndexes(range, fresh) {
     var cached = state.indexFeeds[range];
     if (!fresh && cached && cached.records && (Date.now() - cached.savedAt) < 25000) {
@@ -2382,8 +2393,18 @@
       .then(function (r) { if (!r.ok) throw Error(String(r.status)); return r.json(); })
       .then(function (payload) {
         var records = {};
-        (payload.entries || []).forEach(function (entry) { records[entry.symbol] = entry; });
-        state.indexFeeds[range] = { records:records, savedAt:Date.now() };
+        var now = Date.now();
+        (payload.entries || []).forEach(function (entry) {
+          records[entry.symbol] = entry;
+          if (range === '1d' && finite(entry.price)) {
+            var prev = lastIndexPrices[entry.symbol];
+            if (finite(prev) && Math.abs(entry.price - prev) > 1e-9 && marketStatusInfo(entry).cls === 'is-live') {
+              recentIndexTicks[entry.symbol] = { dir: entry.price > prev ? 'up' : 'down', at: now };
+            }
+            lastIndexPrices[entry.symbol] = entry.price;
+          }
+        });
+        state.indexFeeds[range] = { records:records, savedAt:now };
         if (range === '1d') {
           markets.forEach(function (m) { setRail(m, records[m.symbol]); });
           applyRegime(records);
@@ -2395,17 +2416,17 @@
       });
   }
 
-  function tileSparkHtml(record, move, uid, w, h, allowPending) {
+  function tileSparkHtml(record, move, uid, w, h, allowPending, isLive) {
     var rangeLabel = ranges[(record && record.sparkRange && ranges[record.sparkRange]) ? record.sparkRange : state.range] || '1D';
     if (record && Array.isArray(record.spark) && record.spark.length >= 2) {
-      return '<span class="mkt-tile-range">' + rangeLabel + '</span>' + tileSparkSvg(record.spark, move, uid, w, h);
+      return '<span class="mkt-tile-range">' + rangeLabel + '</span>' + tileSparkSvg(record.spark, move, uid, w, h, isLive);
     }
     if (record && record.sparkRange === 'pending' && allowPending !== false) {
       return '<span class="mkt-tile-range">' + ranges[state.range] + '</span><span class="mkt-spark-shimmer" aria-label="Loading chart"></span>';
     }
     // Graceful fallback: draw a clean 2-point directional line from previous close -> price when intraday bars are unavailable
     if (record && finite(record.basePrice) && finite(record.price)) {
-      return '<span class="mkt-tile-range">' + ranges[state.range] + '</span>' + tileSparkSvg([record.basePrice, record.price], move, uid + '-fb', w, h);
+      return '<span class="mkt-tile-range">' + ranges[state.range] + '</span>' + tileSparkSvg([record.basePrice, record.price], move, uid + '-fb', w, h, isLive);
     }
     return '<span class="mkt-tile-range">' + ranges[state.range] + '</span><span class="mkt-spark-empty"></span>';
   }
@@ -2548,18 +2569,19 @@
     var move = record && (state.range === '1d' ? record.dayChangePct : record.periodChangePct);
     var val = record && finite(record.price) ? record.price : null;
     var info = marketStatusInfo(record);
+    var isLive = info.cls === 'is-live';
+    var sessionCls = isLive ? ' is-session-live' : info.cls === 'is-ext' ? ' is-session-ext' : info.cls === 'is-closed' ? ' is-session-closed' : ' is-session-warming';
     var tile = document.createElement('div');
-    tile.className = 'mkt-chart-tile mkt-index-tile' + (finite(move) ? (move > 0 ? ' is-pos' : move < 0 ? ' is-neg' : '') : '');
+    tile.className = 'mkt-chart-tile mkt-index-tile' + sessionCls + (finite(move) ? (move > 0 ? ' is-pos' : move < 0 ? ' is-neg' : '') : '');
     tile.tabIndex = 0;
     tile.setAttribute('role', 'button');
     tile.dataset.market = market.key;
-    tile.title = market.name + ' (' + market.constituents.length + ' companies) — click to explore constituents';
+    tile.title = market.name + ' (' + info.label + ' · ' + market.constituents.length + ' companies) — click to explore constituents';
 
     var top = document.createElement('div'); top.className = 'mkt-tile-top';
     var nameWrap = document.createElement('div'); nameWrap.className = 'mkt-tile-title-wrap';
     var nameEl = document.createElement('span'); nameEl.className = 'mkt-tile-name'; nameEl.textContent = market.display || market.name;
-    var stEl = document.createElement('span'); stEl.className = 'mkt-st ' + info.cls; stEl.textContent = info.glyph; stEl.title = info.label;
-    nameWrap.appendChild(stEl); nameWrap.appendChild(nameEl);
+    nameWrap.appendChild(nameEl);
 
     var openFullBtn = document.createElement('button');
     openFullBtn.type = 'button';
@@ -2576,14 +2598,30 @@
     var countEl = document.createElement('span'); countEl.className = 'mkt-tile-meta'; countEl.textContent = market.constituents.length + ' stocks';
     var ext = extendedQuote(record);
     var ageStr = ext ? shortAge(Date.now() / 1000 - ext.time) : (record && finite(record.asOf) ? shortAge(Date.now() / 1000 - record.asOf) : '');
-    var ageEl = document.createElement('span'); ageEl.className = 'mkt-tile-age'; ageEl.textContent = ageStr;
-    sub.appendChild(countEl); sub.appendChild(ageEl);
+    sub.appendChild(countEl);
+    if (!isLive) {
+      var sessionPill = document.createElement('span');
+      sessionPill.className = 'mkt-session-pill ' + info.cls;
+      sessionPill.title = info.label + (ageStr ? (' · updated ' + ageStr + ' ago') : '');
+      if (info.cls === 'is-ext') {
+        sessionPill.innerHTML = '<span class="mkt-ext-dot" aria-hidden="true"></span><span>' + info.shortLabel + '</span>';
+      } else if (info.cls === 'is-closed') {
+        sessionPill.textContent = 'Closed';
+      } else {
+        sessionPill.textContent = ageStr || 'Warming';
+      }
+      sub.appendChild(sessionPill);
+    }
 
     var spark = document.createElement('div'); spark.className = 'mkt-tile-spark';
-    spark.innerHTML = tileSparkHtml(record, move, 'idx-' + market.key + '-' + state.range, 150, 48);
+    spark.innerHTML = tileSparkHtml(record, move, 'idx-' + market.key + '-' + state.range, 150, 48, true, isLive);
 
     var bot = document.createElement('div'); bot.className = 'mkt-tile-bot';
     var priceEl = document.createElement('span'); priceEl.className = 'mkt-tile-price'; priceEl.textContent = val !== null ? number(val) : '--';
+    var tick = recentIndexTicks[market.symbol];
+    if (tick && (Date.now() - tick.at) < 4000) {
+      priceEl.classList.add(tick.dir === 'up' ? 'is-tick-up' : 'is-tick-down');
+    }
     var chgEl = document.createElement('span'); chgEl.className = 'mkt-tile-chg'; chgEl.textContent = percent(move); changeClass(chgEl, move);
     bot.appendChild(priceEl); bot.appendChild(chgEl);
 
@@ -2749,7 +2787,21 @@
       return;
     }
 
+    var liveCount = markets.filter(function (m) {
+      return marketStatusInfo(recMap[m.symbol]).cls === 'is-live';
+    }).length;
+    var liveTab = el('market-tab-live');
+    if (liveTab) {
+      liveTab.innerHTML = '<span class="mkt-live-tab-dot" aria-hidden="true"></span><span>Live (' + liveCount + ')</span>';
+      liveTab.classList.toggle('noshow', liveCount === 0);
+      if (liveCount === 0 && state.region === 'live') {
+        state.region = 'all';
+        syncControlButtons();
+      }
+    }
+
     var filtered = markets.filter(function (m) {
+      if (state.region === 'live') return marketStatusInfo(recMap[m.symbol]).cls === 'is-live';
       return state.region === 'all' || normRegion(m) === state.region;
     });
     if (filtered.length) grid.appendChild(makeIndexHintTile(filtered[0]));
