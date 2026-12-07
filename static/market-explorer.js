@@ -80,7 +80,7 @@
       .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
       .then(function (data) {
         accountVisitedState.loaded = true;
-        if (!data || !data.ok || !data.signedIn) {
+        if (!data || !data.ok || !(data.signedIn || data.signedin)) {
           accountVisitedState.signedIn = false;
           accountVisitedState.pending = [];
           return;
