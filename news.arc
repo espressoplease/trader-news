@@ -51,6 +51,7 @@
   hidden     nil   ; ids of items this user has hidden from their listings
   favorites  nil   ; ids of items this user has marked as favorite
   collapsed  nil   ; ids of comments this user has collapsed
+  visited    nil   ; normalized URLs this user has clicked/visited
   delay      0
   fetched    nil)  ; for imported profiles, the time we last re-fetched them
 

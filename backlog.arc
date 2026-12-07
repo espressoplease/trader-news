@@ -356,6 +356,58 @@
                 (prn)
                 (prjson (obj ok 'false error "Invalid URL")))))))))
 
+(or= visited-lock* (make-lock 25 "visited-lock*"))
+
+(def norm-visited-url (u)
+  (when (and u (isa u 'string))
+    (let s (downcase (trim u))
+      (while (and (> (len s) 1) (is (s (- (len s) 1)) #\/))
+        (= s (cut s 0 (- (len s) 1))))
+      (when (and (> (len s) 0)
+                 (<= (len s) 500)
+                 (or (headmatch "http://" s)
+                     (headmatch "https://" s)
+                     (headmatch "/" s)))
+        s))))
+
+(def user-record-visited (u urls)
+  (when (and u urls)
+    (ensure-news-user u)
+    (w/lock visited-lock*
+      (let cur (or (uvar u visited) nil)
+        (let changed nil
+          (each raw urls
+            (whenlet k (norm-visited-url raw)
+              (unless (mem k cur)
+                (push k cur)
+                (= changed t))))
+          (when changed
+            (when (> (len cur) 800)
+              (= cur (firstn 800 cur)))
+            (= (uvar u visited) cur)
+            (save-prof u))))
+      (uvar u visited))))
+
+(newsopr visited.json ()
+  (let raw-urls (keep idfn
+                  (+ (if arg!url (list arg!url))
+                     (if arg!urls (tokens arg!urls [in _ #\newline #\return]))))
+    (if (no user)
+        (responding type-header*!json
+          (prheader "Cache-Control" "no-store")
+          (prn)
+          (prjson (obj ok t signedIn 'false urls 'empty)))
+        (let saved (if raw-urls
+                       (user-record-visited user raw-urls)
+                       (or (uvar user visited) nil))
+          (responding type-header*!json
+            (prheader "Cache-Control" "no-store")
+            (prn)
+            (prjson (obj ok t
+                         signedIn t
+                         user user
+                         urls (or saved 'empty))))))))
+
 (def random-backlog-entries (n entries)
   (if (or (<= n 0) (no entries))
       nil
