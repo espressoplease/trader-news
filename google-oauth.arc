@@ -243,7 +243,7 @@
                                                        name name
                                                        goto goto
                                                        suggested (google-suggest-username email name))))
-                                             (string "/oauth-google-complete?t=" (urlencode ptok)))))))))))))))))
+                                             (string "/oauth-google-complete?tok=" (urlencode ptok)))))))))))))))))
 
 (def google-complete-signup (ptok raw-user)
   (let pending (w/lock google-oauth-lock*
@@ -301,7 +301,7 @@
                   (pr "<button class=\"btn-primary is-full\" type=\"submit\">Create account &amp; continue</button>")))))))))
 
 (defop oauth-google-complete
-  (google-complete-page (trim (or arg!t ""))))
+  (google-complete-page (trim (or (arg "tok") (arg "t") ""))))
 
 (defop oauth-google-setup
   (minipage "Google Sign-In Setup"
