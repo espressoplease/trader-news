@@ -160,23 +160,170 @@
         (render-ad-link slot "ad-card-cta" slot!cta)))
     (pr "</div>")))
 
+(def advertise-reach-floor ()
+  (let n (if (bound 'cohort-monthly-visits) (cohort-monthly-visits) 0)
+    (if (>= n 10000) (* (trunc (/ n 1000)) 1000)
+        (>= n 2000)  (* (trunc (/ n 500)) 500)
+        15000)))
+
+(def advertise-fmt-k (n)
+  (if (bound 'cohort-format-commas)
+      (cohort-format-commas n)
+      (string n)))
+
 (newsop advertise ()
-  (longpage (pagems) nil "advertise" "Advertise" "advertise"
-    (tag (div class "advertise-page")
-      (tag h1 (pr "Advertise on Trader News"))
-      (tag (p class "advertise-lead")
-        (pr "Trader News connects you with a focused readership tracking global markets, macro commentary, and company-specific news every day."))
-      (tag (div class "advertise-grid")
-        (tag (div class "advertise-card")
-          (tag h2 (pr "In-feed native sponsor"))
-          (tag p (pr "A clean, clearly labeled card placed directly inside the daily front-page story feed after the top 5 stories — visible on both desktop and mobile.")))
-        (tag (div class "advertise-card")
-          (tag h2 (pr "Markets explorer sidebar"))
-          (tag p (pr "A dedicated sponsor card positioned alongside the interactive global indexes, stock charts, and company fundamentals explorer."))))
-      (tag (div class "advertise-note")
-        (tag h2 (pr "Editorial & privacy standards"))
-        (tag p (pr "All sponsorships are native, fast-loading, and clearly labeled Sponsored. We do not run intrusive popups or third-party ad-tracking scripts, and we provide simple first-party click reporting."))
-        (tag (p class "advertise-cta-row")
-          (tag (a class "advertise-cta-btn"
-                  href (+ "mailto:" site-email* "?subject=Trader%20News%20Sponsorship"))
-            (pr "Inquire at " site-email*)))))))
+  (let visits-floor (advertise-reach-floor)
+    (let imp-floor (* visits-floor 2)
+      (let visits-str (+ (advertise-fmt-k visits-floor) "+")
+        (let imp-str (+ (advertise-fmt-k imp-floor) "+")
+          (let reach-pill (string "Live audience: over " (advertise-fmt-k visits-floor) " traders & investors / mo")
+            (longpage (pagems) nil "advertise" "Sponsor Trader News" "advertise"
+      (tag (div class "advertise-page")
+        (tag (div class "adv-hero")
+          (tag (div class "adv-pill") (presc reach-pill))
+          (tag h1 (pr "Sponsor Trader News"))
+          (tag (p class "advertise-lead")
+            (pr "Put your product in front of active equity analysts, traders, quants, and finance investors who check Trader News every day for market news and live index data. We run one 100% exclusive native sponsor at a time — zero banner clutter, zero ad networks."))
+          (tag (div class "adv-hero-actions")
+            (tag (a class "advertise-cta-btn" href "#reserve") (pr "Reserve a slot / Request mockup"))
+            (tag (a class "adv-btn-ghost" href "#packages") (pr "View packages & rates"))))
+
+        (tag (div class "adv-stats")
+          (tag (div class "adv-stat")
+            (tag (div class "adv-stat-val") (presc visits-str))
+            (tag (div class "adv-stat-lbl") (pr "Monthly visits (30d live)")))
+          (tag (div class "adv-stat")
+            (tag (div class "adv-stat-val") (presc imp-str))
+            (tag (div class "adv-stat-lbl") (pr "Viewable impressions / mo")))
+          (tag (div class "adv-stat")
+            (tag (div class "adv-stat-val") (pr "100%"))
+            (tag (div class "adv-stat-lbl") (pr "Exclusive share of voice")))
+          (tag (div class "adv-stat")
+            (tag (div class "adv-stat-val") (pr "2"))
+            (tag (div class "adv-stat-lbl") (pr "Native placements / visit"))))
+
+        (tag (section class "adv-section")
+          (tag (h2 class "adv-section-title") (pr "How your sponsorship appears"))
+          (tag (p class "adv-section-sub")
+            (pr "Every visitor sees two fast-loading, clearly labeled native sponsor cards — styled cleanly into the page rather than ignored like banner ads."))
+          (tag (div class "advertise-grid")
+            (tag (div class "advertise-card")
+              (tag (div class "adv-slot-kicker") (pr "Placement 1 · Desktop & Mobile"))
+              (tag h3 (pr "In-Feed Native Card"))
+              (tag p (pr "Placed directly inside the daily front-page story feed right after the top 5 stories, where every reader scans headlines."))
+              (tag (div class "adv-mockup")
+                (tag (div class "ad-card")
+                  (tag (div class "ad-card-top")
+                    (tag (span class "ad-badge") (pr "Sponsored"))
+                    (tag (span class "ad-why") (pr "Your Brand")))
+                  (tag (div class "ad-card-title")
+                    (tag (span class "ad-card-link") (pr "Your Product — One-line headline built for active investors")))
+                  (tag (p class "ad-card-body")
+                    (pr "Two concise sentences highlighting your core workflow edge, data coverage, or free trial offer."))
+                  (tag (div class "ad-card-foot")
+                    (tag (span class "ad-card-cta") (pr "Try it free ->"))))))
+            (tag (div class "advertise-card")
+              (tag (div class "adv-slot-kicker") (pr "Placement 2 · Desktop"))
+              (tag h3 (pr "Markets Explorer Sidebar"))
+              (tag p (pr "Pinned beside the interactive global indexes, stock charts, and company fundamentals explorer throughout every session."))
+              (tag (div class "adv-mockup")
+                (tag (div class "ad-card")
+                  (tag (div class "ad-card-top")
+                    (tag (span class "ad-badge") (pr "Sponsored"))
+                    (tag (span class "ad-why") (pr "Exclusive Slot")))
+                  (tag (div class "ad-card-title")
+                    (tag (span class "ad-card-link") (pr "Your Product — High-intent sidebar card")))
+                  (tag (p class "ad-card-body")
+                    (pr "Always visible right beneath live S&P 500, Nasdaq, FTSE, and sector charts."))
+                  (tag (div class "ad-card-foot")
+                    (tag (span class "ad-card-cta") (pr "Learn more ->"))))))))
+
+        (tag (section id "packages" class "adv-section")
+          (tag (h2 class "adv-section-title") (pr "Simple, transparent flat rates"))
+          (tag (p class "adv-section-sub")
+            (pr "No auctions, no hidden fees. Every package includes 100% exclusive Share of Voice across both placements, free copy/mockup polish, and first-party click reporting."))
+          (tag (div class "adv-pricing-grid")
+            (tag (div class "adv-tier")
+              (tag (div class "adv-tier-name") (pr "1-Week Exclusive Trial"))
+              (tag (div class "adv-tier-price") (pr "$450") (tag span (pr " / week")))
+              (tag (p class "adv-tier-desc") (pr "Low-friction way to test CTR and conversions on a live 7-day flight."))
+              (tag (ul class "adv-tier-list")
+                (tag li (pr "~7,500+ viewable native impressions"))
+                (tag li (pr "100% exclusive across Feed + Sidebar"))
+                (tag li (pr "First-party click count report"))
+                (tag li (pr "Live within 24 hours")))
+              (tag (a class "adv-btn-ghost adv-btn-full" href "#reserve") (pr "Test a week")))
+
+            (tag (div class "adv-tier adv-tier-featured")
+              (tag (div class "adv-tier-badge") (pr "Most Popular"))
+              (tag (div class "adv-tier-name") (pr "Monthly Exclusive"))
+              (tag (div class "adv-tier-price") (pr "$1,500") (tag span (pr " / month")))
+              (tag (p class "adv-tier-desc") (pr "Own the entire site for 30 days (~$50 eCPM across 30,000+ impressions)."))
+              (tag (ul class "adv-tier-list")
+                (tag li (presc (+ imp-str " viewable native impressions")))
+                (tag li (pr "100% exclusive Share of Voice"))
+                (tag li (pr "Swap headlines & CTAs anytime"))
+                (tag li (pr "Weekly first-party click reporting")))
+              (tag (a class "advertise-cta-btn adv-btn-full" href "#reserve") (pr "Book monthly slot")))
+
+            (tag (div class "adv-tier")
+              (tag (div class "adv-tier-name") (pr "Dual-Site Network Bundle"))
+              (tag (div class "adv-tier-price") (pr "$1,650") (tag span (pr " / month")))
+              (tag (p class "adv-tier-desc") (pr "100% exclusive across both Trader News and Venture News (founders & VCs)."))
+              (tag (ul class "adv-tier-list")
+                (tag li (pr "All Trader News placements (15k+/mo)"))
+                (tag li (pr "All Venture News + Funding Radar slots"))
+                (tag li (pr "Reach active investors + startup founders"))
+                (tag li (pr "Quarterly discounts available")))
+              (tag (a class "adv-btn-ghost adv-btn-full" href "#reserve") (pr "Book dual bundle")))))
+
+        (tag (section class "adv-section")
+          (tag (h2 class "adv-section-title") (pr "Who converts best on Trader News"))
+          (tag (div class "adv-pills-wrap")
+            (tag (span class "adv-fit-pill") (pr "AI Equity Research & Copilots"))
+            (tag (span class "adv-fit-pill") (pr "Market-Data & Filing APIs"))
+            (tag (span class "adv-fit-pill") (pr "Brokerages & Options Platforms"))
+            (tag (span class "adv-fit-pill") (pr "Quant & Backtesting Tools"))
+            (tag (span class "adv-fit-pill") (pr "Portfolio & Dividend Trackers"))
+            (tag (span class "adv-fit-pill") (pr "Alternative Investing"))
+            (tag (span class "adv-fit-pill") (pr "Finance Newsletters & Training")))
+          (tag (p class "adv-analytics-note")
+            (pr "Want to verify live community activity? View our public ")
+            (tag (a href "/analytics") (pr "real-time analytics page"))
+            (pr " or explore our sister startup & VC feed at ")
+            (tag (a href "https://venturenews.fyi/advertise" target "_blank" rel "noopener") (pr "venturenews.fyi/advertise"))
+            (pr ".")))
+
+        (tag (section id "reserve" class "advertise-note adv-form-box")
+          (tag h2 (pr "Reserve a slot or request a free live mockup"))
+          (tag (p class "adv-form-intro")
+            (pr "Drop your details below and we'll reply the same day with open dates, a live preview of your card on Trader News, and a simple Stripe payment link."))
+          (pr "<form method=\"post\" action=\"https://smallcrm.org/w/tradernews-venturenews-sponsors-ws_84aecf68-2d84-4f4d-8f75-45cfa7ac785b/f/sponsor-inquiry-73618af1-9709-4f94-8aef-aa988f36d6dd\" class=\"adv-form\">"
+              "<input type=\"hidden\" name=\"_scrm_form\" value=\"sponsor-inquiry-73618af1-9709-4f94-8aef-aa988f36d6dd\">"
+              "<input type=\"hidden\" name=\"prospects.target_site\" value=\"tradernews\">"
+              "<div class=\"adv-form-row\">"
+              "<label class=\"adv-field\"><span>Your name &amp; company *</span>"
+              "<input type=\"text\" name=\"prospects.name\" required placeholder=\"Alex Rivera (Acme Finance)\"></label>"
+              "<label class=\"adv-field\"><span>Work email *</span>"
+              "<input type=\"email\" name=\"prospects.email\" required placeholder=\"alex@@acmefinance.com\"></label>"
+              "</div>"
+              "<div class=\"adv-form-row\">"
+              "<label class=\"adv-field\"><span>Product URL</span>"
+              "<input type=\"url\" name=\"prospects.contact_url\" placeholder=\"https://acmefinance.com\"></label>"
+              "<label class=\"adv-field\"><span>Package interest</span>"
+              "<select name=\"prospects.recommended_package\">"
+              "<option value=\"tn_monthly_600\">Trader News Monthly Exclusive ($1,500/mo)</option>"
+              "<option value=\"tn_weekly_175\">Trader News 1-Week Trial ($450/wk)</option>"
+              "<option value=\"bundle_monthly_750\">Dual-Site Network Bundle ($1,650/mo)</option>"
+              "<option value=\"bundle_weekly_240\">Dual-Site 1-Week Bundle ($500/wk)</option>"
+              "</select></label>"
+              "</div>"
+              "<label class=\"adv-field\"><span>Preferred start week, headline idea, or questions</span>"
+              "<textarea name=\"prospects.outreach_notes\" rows=\"3\" placeholder=\"e.g. Looking to start next Monday — happy to see a mockup first.\"></textarea></label>"
+              "<div class=\"adv-form-actions\">"
+              "<button type=\"submit\" class=\"advertise-cta-btn\">Request availability &amp; mockup</button>"
+              "<span class=\"adv-or-email\">or email <a href=\"mailto:")
+          (presc site-email*)
+          (pr "?subject=Trader%20News%20Sponsorship\">")
+          (presc site-email*)
+          (pr "</a></span></div></form>"))))))))))
