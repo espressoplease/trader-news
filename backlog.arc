@@ -584,22 +584,21 @@
                 (newstories))))
 
 (def latest-home-stories-section ()
-  (when (is (curpage) 1)
-    (whenlet items (latest-home-stories)
-      ; display-items closes its feed table before this footer runs.  Keep these
-      ; rows in a separate, full-width table so browsers do not repair them into
-      ; a narrow, stray column.
-      (tag (table border 0 cellpadding 0 cellspacing 0 width "100%"
-                  class "latest-market-table")
-        (spacerow 12 "latest-market-spacer")
-        (tr
-          (tag (td colspan 3 class "latest-market-heading")
-            (prbold "Latest new articles")
-            (tag (span class "latest-market-note")
-              (pr " shown even before they receive votes"))))
-        (each story items
-          (display-item nil story "news" t)
-          (spacerow 5 "spacer"))))))
+  (whenlet items (latest-home-stories)
+    ; display-items closes its feed table before this footer runs.  Keep these
+    ; rows in a separate, full-width table so browsers do not repair them into
+    ; a narrow, stray column.
+    (tag (table border 0 cellpadding 0 cellspacing 0 width "100%"
+                class "latest-market-table")
+      (spacerow 12 "latest-market-spacer")
+      (tr
+        (tag (td colspan 3 class "latest-market-heading")
+          (prbold "Latest new articles")
+          (tag (span class "latest-market-note")
+            (pr " shown even before they receive votes"))))
+      (each story items
+        (display-item nil story "news" t)
+        (spacerow 5 "spacer")))))
 
 (def backlog-pending-summary ()
   (let counts (table)
