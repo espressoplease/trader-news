@@ -7819,3 +7819,21 @@ html[data-theme="dark"] .feed-pag-gap {
   color: #7d87a8;
 }
 
+/* Clearly noticeable visited link color across main story lists & boards */
+.feed-hl a:visited,
+.feed-hl a.is-visited,
+.titleline > a:visited,
+.titleline > a.is-visited,
+.company-article-link:visited,
+.company-article-link.is-visited {
+  color: #8c736b !important;
+}
+html[data-theme="dark"] .feed-hl a:visited,
+html[data-theme="dark"] .feed-hl a.is-visited,
+html[data-theme="dark"] .titleline > a:visited,
+html[data-theme="dark"] .titleline > a.is-visited,
+html[data-theme="dark"] .company-article-link:visited,
+html[data-theme="dark"] .company-article-link.is-visited {
+  color: #808999 !important;
+}
+

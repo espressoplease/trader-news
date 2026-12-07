@@ -13,6 +13,50 @@
   var pollTimer, pendingSparkTimer, visible = !document.hidden;
   markets.forEach(function (market) { byKey[market.key] = market; });
   var viewStorageKey = 'trader-news.market-view.v1';
+  var visitedStorageKey = 'trader-news.visited.v1';
+  var visitedUrlSet = null;
+  function normVisitedUrl(url) {
+    if (!url) return '';
+    try {
+      var u = new URL(url, location.origin);
+      return (u.origin + u.pathname + u.search).replace(/\/+$/, '').toLowerCase();
+    } catch (_) {
+      return String(url).trim().replace(/\/+$/, '').toLowerCase();
+    }
+  }
+  function loadVisitedUrls() {
+    if (visitedUrlSet) return visitedUrlSet;
+    visitedUrlSet = {};
+    try {
+      var arr = JSON.parse(localStorage.getItem(visitedStorageKey) || '[]');
+      if (Array.isArray(arr)) arr.forEach(function (k) { if (typeof k === 'string' && k) visitedUrlSet[k] = true; });
+    } catch (_) {}
+    return visitedUrlSet;
+  }
+  function markVisitedUrl(url) {
+    var k = normVisitedUrl(url);
+    if (!k) return;
+    var map = loadVisitedUrls();
+    if (!map[k]) {
+      map[k] = true;
+      try {
+        var keys = Object.keys(map);
+        if (keys.length > 800) keys = keys.slice(keys.length - 800);
+        localStorage.setItem(visitedStorageKey, JSON.stringify(keys));
+      } catch (_) {}
+    }
+    document.querySelectorAll('.feed-hl a, .titleline > a, a.company-article-link').forEach(function (a) {
+      if (normVisitedUrl(a.getAttribute('href')) === k) a.classList.add('is-visited');
+    });
+  }
+  function applyVisitedClasses(root) {
+    var map = loadVisitedUrls();
+    var scope = root || document;
+    scope.querySelectorAll('.feed-hl a, .titleline > a, a.company-article-link').forEach(function (a) {
+      var k = normVisitedUrl(a.getAttribute('href'));
+      if (k && map[k]) a.classList.add('is-visited');
+    });
+  }
   function savedView() {
     try { var value = JSON.parse(localStorage.getItem(viewStorageKey)); return value && typeof value === 'object' ? value : {}; } catch (_) { return {}; }
   }
@@ -622,6 +666,7 @@
       });
       var pagNav = createClientPaginationNav(filtered.length, state.boardPage, TN_BOARD_PER_PAGE, renderUniversalFilteredAll);
       if (pagNav) panel.appendChild(pagNav);
+      applyVisitedClasses(panel);
       if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
     }
     updateFeedModeUI(filtered.length + ' matching ' + (filtered.length === 1 ? 'story' : 'stories'));
@@ -1174,6 +1219,7 @@
     link.href = article.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    if (loadVisitedUrls()[normVisitedUrl(article.url)]) link.classList.add('is-visited');
     link.textContent = article.title;
     headline.appendChild(link);
 
@@ -1538,6 +1584,7 @@
     });
     var pagNav = createClientPaginationNav(filtered.length, state.boardPage, TN_BOARD_PER_PAGE, function () { renderCategoryBoard(mode, articles); });
     if (pagNav) panel.appendChild(pagNav);
+    applyVisitedClasses(panel);
     if (typeof window.mountSmallDocsAds === 'function') window.mountSmallDocsAds(panel);
   }
 
@@ -3075,6 +3122,16 @@
       window.clearTimeout(pollTimer);
       if (visible) schedulePoll(Math.random() * 3000);
     });
+
+    function onTrackVisited(ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('.feed-hl a, .titleline > a, a.company-article-link') : null;
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (href && href !== '#') markVisitedUrl(href);
+    }
+    document.addEventListener('click', onTrackVisited);
+    document.addEventListener('auxclick', onTrackVisited);
+    applyVisitedClasses(document);
 
     /* Restore preferences, always landing cleanly on Level 0 Global Indexes chart grid */
     var saved = savedView();
