@@ -356,7 +356,7 @@
                 (prn)
                 (prjson (obj ok 'false error "Invalid URL")))))))))
 
-(or= visited-lock* (make-lock 25 "visited-lock*"))
+(or= visited-lock* (make-lock 19 "visited-lock*"))
 
 (def norm-visited-url (u)
   (when (and u (isa u 'string))

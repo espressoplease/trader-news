@@ -146,18 +146,21 @@
                         (throw cand)))))
                 (string "u" (rand-string 6))))))))
 
+(def google-user-disabled? (u)
+  (and u (profile u) (uvar u ignore)))
+
 (def google-find-user-by-email (email)
   (let target (downcase (trim (string (or email ""))))
     (when (~blank target)
       (catch
         (each u (users)
           (when (and (profile u)
-                     (~disabled u)
+                     (~google-user-disabled? u)
                      (is (downcase (trim (string (or (uvar u email) "")))) target))
             (throw u)))))))
 
 (def google-sign-in-existing! (user goto)
-  (when (and user (acct-exists user) (~disabled user))
+  (when (and user (acct-exists user) (~google-user-disabled? user))
     (unless (profile user) (init-user user))
     (let cook (or (user-cookie user) (cook-user! user))
       (prcookie cook)
@@ -221,7 +224,7 @@
                                         goto  (safe-goto st-rec!goto "/")
                                         bound (google-sub->user* sub))
                                   (if bound
-                                      (if (disabled bound)
+                                      (if (google-user-disabled? bound)
                                           "/login?gerr=disabled"
                                           (or (google-sign-in-existing! bound goto)
                                               "/login?gerr=disabled"))
