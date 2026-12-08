@@ -815,6 +815,7 @@
        (tag (script src (static-src "native-filters.js")))
        (tag (script src (static-src "market-explorer.js")))
        (tag (script src (static-src "cohort-analytics.js")))
+       (tag (script src (static-src "pulse.js")))
        (tag (script src (static-src "referral.js")))
        (tag (script src (static-src "smalldocs-ad.js")))
        (tag title (presc ,title)))
@@ -1252,10 +1253,8 @@
 (defop analytics
   (shortpage nil nil "Analytics" "analytics"
     (tag (div class "analytics-page")
-      (tag (h1) (pr "Trader News analytics"))
-      (tag (p class "analytics-page-intro")
-        (pr "A compact view of community activity and returning visits. "
-            "Counts are approximate page-load activity, not unique-user totals."))
+      (pr "<div id=\"live-analytics-root\" class=\"live-analytics-root\" data-site=\"Trader News\"><div class=\"la-loading\">Loading live analytics…</div></div>")
+      (tag (script src (static-src "analytics-dashboard.js")))
       (referral-analytics)
       (tag (section class "analytics-cohorts")
         (tag (h2) (pr "Audience cohorts"))

@@ -717,7 +717,7 @@ def market_memberships(path=UNIVERSE):
     markets,_=json.JSONDecoder().raw_decode(source)
     return {m['key']:tuple(sorted(set(c[0] for c in m['constituents']))) for m in markets}
 
-def make_handler(store, rows, indexes, worker, memberships=None):
+def make_handler(store, rows, indexes, worker, memberships=None, analytics=None):
     memberships=market_memberships() if memberships is None else memberships
     @lru_cache(maxsize=64)
     def cached_quotes(symbols, range_, bucket, fundamentals_revision, spark_revision, include_spark=False):
@@ -768,7 +768,20 @@ def make_handler(store, rows, indexes, worker, memberships=None):
                             for sym in missing:
                                 store.enqueue_chart(sym, '1d', requested_at=batch_ts)
                 return self.respond(resp)
+            if u.path=='/analytics-summary':
+                return self.respond(analytics.summary(q.get('range',['7d'])[0]))
             self.respond({'error':'not found'},404)
+        def do_POST(self):
+            u=urlparse(self.path)
+            if u.path!='/analytics-ingest': return self.respond({'error':'not found'},404)
+            try:
+                length=min(65536,max(0,int(self.headers.get('Content-Length','0') or 0)))
+                raw=self.rfile.read(length).decode('utf-8',errors='ignore')
+                data=json.loads(raw) if raw else {}
+                if not isinstance(data,dict): return self.respond({'ok':False,'error':'invalid_payload'},400)
+                return self.respond(analytics.record(data))
+            except Exception as exc:
+                return self.respond({'ok':False,'error':str(exc)},500)
     return Handler
 
 def main():
@@ -777,7 +790,10 @@ def main():
     DATA.mkdir(parents=True,exist_ok=True); lock=open(DATA/'market.lock','w')
     try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError: raise SystemExit('another market collector holds '+lock.name)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from analytics_store import AnalyticsStore
+    analytics=AnalyticsStore(DATA/'analytics.sqlite3','Trader News',['tradernews.fyi','trader-news.fyi'])
     rows,indexes=load_universe(); store=Store(); store.add_instruments(rows); import_legacy(store,DATA/'market-cache.json'); worker=None
     if not a.no_collector: worker=Collector(store,rows,indexes); worker.start()
-    ThreadingHTTPServer(('127.0.0.1',a.port),make_handler(store,rows,indexes,worker)).serve_forever()
+    ThreadingHTTPServer(('127.0.0.1',a.port),make_handler(store,rows,indexes,worker,analytics=analytics)).serve_forever()
 if __name__=='__main__': main()

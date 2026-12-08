@@ -48,3 +48,44 @@
   (responding type-header*!json
     (prn)
     (prjson (obj ok t))))
+
+; First-party, cookie-free analytics beacon (/p) and summary proxy (/stats-data).
+(defopr p
+  (let endpoint (string "http://127.0.0.1:" (readenv "MARKET_DATA_PORT" 8766) "/analytics-ingest")
+    (let payload
+         (obj event_type (or (arg "ev") (arg "t") "pageview")
+              p          (or (arg "p") "/")
+              tab        (or (arg "tab") "")
+              r          (or (arg "r") "")
+              us         (or (arg "us") "")
+              um         (or (arg "um") "")
+              uc         (or (arg "uc") "")
+              u          (or (arg "u") "")
+              l          (or (arg "l") "")
+              w          (or (arg "w") "0")
+              d          (or (arg "d") "0")
+              wd         (or (arg "wd") "0")
+              si         (if (me) 1 0)
+              ip         (or (the visitor-ip) (ip) "")
+              ua         (or (the visitor-agent) ""))
+      (errsafe
+        (http-response endpoint
+          (obj method "POST"
+               headers (list (list "Content-Type" "application/json"))
+               body (as-json payload)
+               timeout 2
+               maxtime 3)))))
+  (responding type-header*!json
+    (prheader "Cache-Control" "no-store")
+    (prn)
+    (pr "{\"ok\":true}")))
+
+(defopr stats-data
+  (let url (string "http://127.0.0.1:" (readenv "MARKET_DATA_PORT" 8766)
+                   "/analytics-summary?range=" (urlencode (or (arg "range") "7d")))
+    (responding type-header*!json
+      (prheader "Cache-Control" "no-store")
+      (prn)
+      (pr (aif (errsafe (http-response url (obj timeout 4 maxtime 6)))
+               it!body
+               "{\"ok\":false,\"error\":\"Analytics service unavailable\"}")))))
