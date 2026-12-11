@@ -530,7 +530,7 @@ def render_layout(
   <meta name="description" content="{esc(description)}">
   <link rel="canonical" href="{esc(canonical)}">
   <link rel="alternate" type="application/rss+xml" title="Trader News RSS" href="{esc(rss_href)}">
-  <link rel="shortcut icon" href="/tn-logo.svg">
+  <link rel="shortcut icon" href="/trader-chart.svg">
   <meta property="og:site_name" content="{SITE_NAME}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{esc(title)}">
@@ -547,7 +547,7 @@ def render_layout(
 <body>
   <header class="seo-nav">
     <div class="seo-nav-in">
-      <a class="seo-brand" href="/"><img src="/tn-logo.svg" alt="Trader News">{SITE_NAME}</a>
+      <a class="seo-brand" href="/"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1d5c38"/><path d="M5 16l4.5-4.5 3 3L19 8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="8" r="2" fill="#4ade80"/></svg>{SITE_NAME}</a>
       <nav class="seo-nav-links" aria-label="Primary">{nav_html}<a class="seo-cta-btn" href="/submit">+ Submit Link</a></nav>
     </div>
   </header>
