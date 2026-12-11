@@ -799,7 +799,7 @@
 (attribute html lang opstring)
 
 (def seo-esc-attr (s)
-  (eschtml (or s "")))
+  (eschtml (string (or s ""))))
 
 (def seo-canonical-url ()
   (let p (or (op) "")
