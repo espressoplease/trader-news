@@ -831,7 +831,7 @@
         (pr "<meta name=\"twitter:title\" content=\"" (seo-esc-attr tstr) "\">")
         (pr "<meta name=\"twitter:description\" content=\"" (seo-esc-attr desc) "\">")
         (when (in (or (op) "") "" "news" "index.html")
-          (pr "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Trader News\",\"url\":\"" (seo-esc-attr site-url*) "/\",\"description\":\"" (seo-esc-attr desc) "\"}</script>"))))))
+          (pr "<script type=\"application/ld+json\">{\"@" "context\":\"https://schema.org\",\"@" "type\":\"WebSite\",\"name\":\"Trader News\",\"url\":\"" (seo-esc-attr site-url*) "/\",\"description\":\"" (seo-esc-attr desc) "\"}</script>"))))))
 
 (mac npage (title . body)
   `(do (referral-track-page)
