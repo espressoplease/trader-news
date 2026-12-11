@@ -89,3 +89,32 @@
       (pr (aif (errsafe (http-response url (obj timeout 4 maxtime 6)))
                it!body
                "{\"ok\":false,\"error\":\"Analytics service unavailable\"}")))))
+
+; Programmatic SEO, sitemap, robots.txt, RSS, and IndexNow proxy fallback
+; (production nginx routes these directly to Python; this hook keeps local dev identical).
+(def market-seo-path? (p)
+  (or (in p "robots.txt" "sitemap.xml" "rss" "feed" "feed.xml"
+            "stocks" "indexes" "movers")
+      (begins p "rss/")
+      (begins p "stock/")
+      (begins p "index/")
+      (begins p "indexnow-")))
+
+(= seo-proxy-hook*
+   (fn (str path args)
+     (when (market-seo-path? path)
+       (let url (string "http://127.0.0.1:" (readenv "MARKET_DATA_PORT" 8766) "/" path)
+         (aif (errsafe (http-response url (obj timeout 4 maxtime 6)))
+              (let st (or it!status 200)
+                (let ct (or (alref it!headers "content-type")
+                            (alref it!headers "Content-Type")
+                            "text/html; charset=utf-8")
+                  (w/stdout str
+                    (prn "HTTP/1.0 " st (if (is st 200) " OK" (is st 404) " Not Found" " Status"))
+                    (prn "Content-Type: " ct)
+                    (prn "Cache-Control: public, max-age=120")
+                    (prn "Connection: close")
+                    (prn)
+                    (pr (or it!body "")))
+                  t))
+              nil)))))

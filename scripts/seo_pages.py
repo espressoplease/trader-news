@@ -1,0 +1,1234 @@
+#!/usr/bin/env python3
+"""Server-rendered programmatic SEO pages, sitemaps, robots.txt, RSS feeds, and IndexNow
+for Trader News (https://tradernews.fyi).
+
+Dependency-free Python stdlib. Reads live quotes, fundamentals, and historical
+bars directly from market.sqlite3, metadata from static/market-data.js &
+static/company-profiles.js, and curated news from local Arc (127.0.0.1:8080/articles.json).
+"""
+
+from __future__ import annotations
+
+import datetime
+import email.utils
+import html
+import json
+import logging
+import math
+import os
+import re
+import sqlite3
+import threading
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Optional
+from urllib.parse import quote, unquote, urlparse
+
+log = logging.getLogger("trader-seo")
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE_URL = os.environ.get("SITE_URL", "https://tradernews.fyi").rstrip("/")
+SITE_NAME = "Trader News"
+SITE_EMAIL = "hi@tradernews.fyi"
+ARC_PORT = int(os.environ.get("TRADER_ARC_PORT", "8080"))
+INDEXNOW_KEY = "tn83f4b1d92c6a5e0b7f3d1c9a8e4b2f6d"
+INDEXNOW_PATH = f"/indexnow-{INDEXNOW_KEY}.txt"
+
+_ARTICLES_LOCK = threading.Lock()
+_ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
+
+
+def slugify(text: str) -> str:
+    s = (text or "").lower().replace("s&p ", "sp")
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s or "item"
+
+
+def fmt_pe(fund: dict[str, Any]) -> str:
+    v = fund.get("trailingPE")
+    return f"{v:.1f}x" if isinstance(v, (int, float)) and math.isfinite(v) else "—"
+
+
+def esc(val: Any) -> str:
+    return html.escape(str(val or ""), quote=True)
+
+
+def domain_of(url: str) -> str:
+    if not url:
+        return ""
+    try:
+        host = (urlparse(url).netloc or "").lower()
+        return host[4:] if host.startswith("www.") else host
+    except Exception:
+        return ""
+
+
+def _parse_js_assignment(path: Path, var_name: str, fallback: Any) -> Any:
+    try:
+        text = path.read_text(encoding="utf-8")
+        marker = f"window.{var_name}"
+        idx = text.find(marker)
+        if idx < 0:
+            return fallback
+        eq = text.find("=", idx)
+        if eq < 0:
+            return fallback
+        rest = text[eq + 1 :].lstrip()
+        dec = json.JSONDecoder()
+        val, _ = dec.raw_decode(rest)
+        return val
+    except Exception as exc:
+        log.warning("Failed parsing %s (%s): %s", path.name, var_name, exc)
+        return fallback
+
+
+def fmt_price(val: Optional[float], currency: str = "") -> str:
+    if val is None or not math.isfinite(val):
+        return "—"
+    sym = {"USD": "$", "EUR": "€", "GBP": "£", "GBp": "p ", "JPY": "¥", "HKD": "HK$", "INR": "₹", "AUD": "A$", "KRW": "₩", "CHF": "CHF "}.get(currency or "", "")
+    if abs(val) >= 1000:
+        num = f"{val:,.2f}"
+    elif abs(val) >= 10:
+        num = f"{val:,.2f}"
+    else:
+        num = f"{val:,.3f}".rstrip("0").rstrip(".")
+    if sym == "p ":
+        return f"{num}p"
+    return f"{sym}{num}" if sym else num
+
+
+def fmt_pct(val: Optional[float]) -> str:
+    if val is None or not math.isfinite(val):
+        return "—"
+    sign = "+" if val > 0 else ""
+    return f"{sign}{val:.2f}%"
+
+
+def fmt_mcap(val: Optional[float], currency: str = "USD") -> str:
+    if not val or not math.isfinite(val) or val <= 0:
+        return "—"
+    sym = {"USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "HKD": "HK$", "INR": "₹", "AUD": "A$", "KRW": "₩", "CHF": "CHF "}.get(currency or "USD", "$")
+    if val >= 1e12:
+        return f"{sym}{val / 1e12:.2f}T"
+    if val >= 1e9:
+        return f"{sym}{val / 1e9:.1f}B"
+    if val >= 1e6:
+        return f"{sym}{val / 1e6:.0f}M"
+    return f"{sym}{val:,.0f}"
+
+
+def pct_class(val: Optional[float]) -> str:
+    if val is None or not math.isfinite(val):
+        return ""
+    if val > 0.005:
+        return "is-up"
+    if val < -0.005:
+        return "is-down"
+    return ""
+
+
+def render_sparkline_svg(points: list[float], width: int = 340, height: int = 84) -> str:
+    clean = [float(p) for p in points if p is not None and math.isfinite(p)]
+    if len(clean) < 2:
+        return ""
+    lo = min(clean)
+    hi = max(clean)
+    span = (hi - lo) or 1.0
+    pad_x = 4
+    pad_y = 6
+    w = width - pad_x * 2
+    h = height - pad_y * 2
+    coords = []
+    n = len(clean)
+    for i, v in enumerate(clean):
+        x = pad_x + (w * i / (n - 1))
+        y = pad_y + h - ((v - lo) / span) * h
+        coords.append((x, y))
+    poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in coords)
+    area = f"{coords[0][0]:.1f},{height - pad_y:.1f} " + poly + f" {coords[-1][0]:.1f},{height - pad_y:.1f}"
+    up = clean[-1] >= clean[0]
+    stroke = "#15803d" if up else "#b91c1c"
+    fill = "rgba(21,128,61,0.12)" if up else "rgba(185,28,28,0.11)"
+    lx, ly = coords[-1]
+    return (
+        f'<svg class="seo-spark" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="Price trend chart">'
+        f'<polygon points="{area}" fill="{fill}" />'
+        f'<polyline points="{poly}" fill="none" stroke="{stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />'
+        f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="3.2" fill="{stroke}" />'
+        f"</svg>"
+    )
+
+
+def fetch_arc_articles(symbol: Optional[str] = None, force: bool = False) -> list[dict[str, Any]]:
+    if symbol:
+        url = f"http://127.0.0.1:{ARC_PORT}/articles.json?symbol={quote(symbol)}&limit=40"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "TraderNews-SEO/1.0"})
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                items = data.get("articles") or []
+                if isinstance(items, list):
+                    return items
+        except Exception:
+            pass
+    now_t = time.time()
+    with _ARTICLES_LOCK:
+        if not force and (now_t - _ARTICLES_CACHE["ts"]) < 60 and _ARTICLES_CACHE["items"]:
+            all_items = _ARTICLES_CACHE["items"]
+        else:
+            all_items = None
+    if all_items is None:
+        url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=300"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "TraderNews-SEO/1.0"})
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                items = data.get("articles") or []
+                if isinstance(items, list):
+                    with _ARTICLES_LOCK:
+                        _ARTICLES_CACHE["ts"] = now_t
+                        _ARTICLES_CACHE["items"] = items
+                    all_items = items
+        except Exception as exc:
+            log.debug("articles.json loopback fetch skipped: %s", exc)
+    if all_items is None:
+        with _ARTICLES_LOCK:
+            all_items = list(_ARTICLES_CACHE["items"])
+    if symbol:
+        su = symbol.upper()
+        base = su.split(".")[0]
+        return [a for a in all_items if su in [str(s).upper() for s in (a.get("symbols") or [])] or base in [str(s).upper() for s in (a.get("symbols") or [])]]
+    return all_items
+
+
+def submit_indexnow(urls: list[str]) -> bool:
+    clean = []
+    seen = set()
+    for u in urls:
+        if not u:
+            continue
+        full = u if u.startswith("http") else f"{SITE_URL}/{u.lstrip('/')}"
+        if full not in seen:
+            seen.add(full)
+            clean.append(full)
+    if not clean:
+        return False
+    host = urlparse(SITE_URL).netloc
+    if not host or "localhost" in host or "127.0.0.1" in host:
+        return False
+    payload = json.dumps({
+        "host": host,
+        "key": INDEXNOW_KEY,
+        "keyLocation": f"{SITE_URL}{INDEXNOW_PATH}",
+        "urlList": clean[:500],
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.indexnow.org/indexnow",
+        data=payload,
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "TraderNews-IndexNow/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            log.info("IndexNow submitted %d URLs (HTTP %s)", len(clean), resp.status)
+            return 200 <= resp.status < 300
+    except Exception as exc:
+        log.warning("IndexNow submission skipped/failed: %s", exc)
+        return False
+
+
+def _seo_css() -> str:
+    return """
+:root {
+  --seo-bg: #f6f6ef;
+  --seo-card: #ffffff;
+  --seo-border: #e4e1d6;
+  --seo-ink: #1a1a18;
+  --seo-muted: #5d5b52;
+  --seo-accent: #1d5c38;
+  --seo-accent-bg: #eaf5ee;
+  --seo-up: #15803d;
+  --seo-up-bg: #ecfdf5;
+  --seo-down: #b91c1c;
+  --seo-down-bg: #fef2f2;
+  --seo-pill-bg: #f0eee5;
+}
+html[data-theme="dark"] {
+  --seo-bg: #111318;
+  --seo-card: #181c24;
+  --seo-border: #282e3b;
+  --seo-ink: #eceff4;
+  --seo-muted: #98a2b3;
+  --seo-accent: #4ade80;
+  --seo-accent-bg: #12291f;
+  --seo-up: #4ade80;
+  --seo-up-bg: #102a1d;
+  --seo-down: #f87171;
+  --seo-down-bg: #2f1417;
+  --seo-pill-bg: #202532;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--seo-bg);
+  color: var(--seo-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--seo-accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.seo-nav {
+  background: var(--seo-card);
+  border-bottom: 1px solid var(--seo-border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.seo-nav-in {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--seo-ink);
+  text-decoration: none !important;
+}
+.seo-brand img { width: 24px; height: 24px; border-radius: 6px; }
+.seo-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.seo-nav-links a { color: var(--seo-muted); }
+.seo-nav-links a:hover, .seo-nav-links a.is-cur { color: var(--seo-ink); }
+.seo-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--seo-accent);
+  color: #fff !important;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none !important;
+}
+html[data-theme="dark"] .seo-cta-btn { color: #0a1810 !important; }
+.seo-cta-btn:hover { opacity: 0.92; }
+.seo-wrap { max-width: 1100px; margin: 0 auto; padding: 22px 18px 48px; }
+.seo-crumb { font-size: 12.5px; color: var(--seo-muted); margin-bottom: 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+.seo-crumb a { color: var(--seo-muted); }
+.seo-hero {
+  background: var(--seo-card);
+  border: 1px solid var(--seo-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+.seo-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.seo-h1 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+.seo-ticker-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--seo-pill-bg);
+  color: var(--seo-ink);
+  vertical-align: middle;
+}
+.seo-price-row { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.seo-price { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seo-pct {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--seo-pill-bg);
+  color: var(--seo-muted);
+}
+.seo-pct.is-up { background: var(--seo-up-bg); color: var(--seo-up); }
+.seo-pct.is-down { background: var(--seo-down-bg); color: var(--seo-down); }
+.seo-sub { margin: 10px 0 0; font-size: 14.5px; color: var(--seo-muted); max-width: 760px; }
+.seo-spark { display: block; max-width: 100%; height: auto; }
+.seo-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.seo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--seo-pill-bg);
+  color: var(--seo-ink);
+}
+.seo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.seo-stat {
+  background: var(--seo-bg);
+  border: 1px solid var(--seo-border);
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+.seo-stat-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--seo-muted); font-weight: 600; }
+.seo-stat-v { font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.seo-stat-v.is-up { color: var(--seo-up); }
+.seo-stat-v.is-down { color: var(--seo-down); }
+.seo-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 840px) { .seo-grid { grid-template-columns: 1fr; } }
+.seo-card {
+  background: var(--seo-card);
+  border: 1px solid var(--seo-border);
+  border-radius: 13px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.seo-card h2 { margin: 0 0 12px; font-size: 16px; letter-spacing: -0.01em; }
+.seo-table-wrap { overflow-x: auto; }
+.seo-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.seo-table th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--seo-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--seo-border);
+  white-space: nowrap;
+}
+.seo-table td { padding: 9px 10px; border-bottom: 1px solid var(--seo-border); vertical-align: middle; }
+.seo-table tr:last-child td { border-bottom: none; }
+.seo-num { text-align: right; white-space: nowrap; }
+.seo-up { color: var(--seo-up); font-weight: 600; }
+.seo-down { color: var(--seo-down); font-weight: 600; }
+.seo-list { display: flex; flex-direction: column; gap: 10px; }
+.seo-row-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--seo-border);
+  border-radius: 10px;
+  background: var(--seo-bg);
+}
+.seo-row-title { font-weight: 600; font-size: 14.5px; color: var(--seo-ink); }
+.seo-row-meta { font-size: 12px; color: var(--seo-muted); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+.seo-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 12px;
+}
+.seo-hub-card {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--seo-border);
+  border-radius: 11px;
+  background: var(--seo-card);
+  color: var(--seo-ink);
+  text-decoration: none !important;
+}
+.seo-hub-card:hover { border-color: var(--seo-accent); }
+.seo-hub-name { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+.seo-hub-meta { font-size: 12.5px; color: var(--seo-muted); margin-top: 5px; display: flex; justify-content: space-between; }
+.seo-chip-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.seo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--seo-border);
+  background: var(--seo-bg);
+  font-size: 13px;
+  color: var(--seo-ink);
+  font-weight: 500;
+}
+.seo-chip:hover { border-color: var(--seo-accent); text-decoration: none; }
+.seo-foot {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--seo-border);
+  font-size: 12.5px;
+  color: var(--seo-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seo-foot-links { display: flex; gap: 12px; flex-wrap: wrap; }
+.seo-foot-links a { color: var(--seo-muted); }
+"""
+
+
+def render_layout(
+    *,
+    title: str,
+    description: str,
+    canonical_path: str,
+    body_html: str,
+    json_ld: Optional[list[dict[str, Any]]] = None,
+    noindex: bool = False,
+    active_nav: str = "",
+    rss_href: str = "/rss",
+) -> str:
+    canonical = f"{SITE_URL}{canonical_path}"
+    robots_meta = "noindex,follow" if noindex else "index,follow"
+    ld_scripts = ""
+    for obj in (json_ld or []):
+        raw_ld = json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+        ld_scripts += f'<script type="application/ld+json">{raw_ld}</script>'
+    nav_items = [
+        ("/", "Live Markets", "home"),
+        ("/indexes", "Indexes", "indexes"),
+        ("/movers", "Movers", "movers"),
+        ("/stocks", "Stocks", "stocks"),
+        ("/rss", "RSS", "rss"),
+    ]
+    nav_html = "".join(
+        f'<a href="{href}" class="{"is-cur" if key == active_nav else ""}">{label}</a>'
+        for href, label, key in nav_items
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="origin">
+  <meta name="robots" content="{robots_meta}">
+  <title>{esc(title)}</title>
+  <meta name="description" content="{esc(description)}">
+  <link rel="canonical" href="{esc(canonical)}">
+  <link rel="alternate" type="application/rss+xml" title="Trader News RSS" href="{esc(rss_href)}">
+  <link rel="shortcut icon" href="/tn-logo.svg">
+  <meta property="og:site_name" content="{SITE_NAME}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{esc(canonical)}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <script>try{{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
+  <style>{_seo_css()}</style>
+  {ld_scripts}
+  <script defer src="/pulse.js"></script>
+</head>
+<body>
+  <header class="seo-nav">
+    <div class="seo-nav-in">
+      <a class="seo-brand" href="/"><img src="/tn-logo.svg" alt="Trader News">{SITE_NAME}</a>
+      <nav class="seo-nav-links" aria-label="Primary">{nav_html}<a class="seo-cta-btn" href="/submit">+ Submit Link</a></nav>
+    </div>
+  </header>
+  <main class="seo-wrap">
+    {body_html}
+    <footer class="seo-foot">
+      <div><strong>{SITE_NAME}</strong> — Live global market indexes, company stock news, macro &amp; podcasts.</div>
+      <div class="seo-foot-links">
+        <a href="/">Home</a>
+        <a href="/indexes">Indexes</a>
+        <a href="/movers">Movers</a>
+        <a href="/stocks">Stocks</a>
+        <a href="/rss">RSS</a>
+        <a href="/submit">Submit</a>
+        <a href="/advertise">Advertise</a>
+        <a href="mailto:{SITE_EMAIL}">Contact</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>"""
+
+
+class TraderSEO:
+    def __init__(self, connect_fn: Callable[[], sqlite3.Connection]):
+        self.connect = connect_fn
+        self.markets: list[dict[str, Any]] = _parse_js_assignment(ROOT / "static/market-data.js", "FINANCE_MARKETS", [])
+        self.profiles: dict[str, dict[str, Any]] = _parse_js_assignment(ROOT / "static/company-profiles.js", "FINANCE_COMPANY_PROFILES", {})
+        self.index_by_slug: dict[str, dict[str, Any]] = {}
+        self.stock_by_sym: dict[str, dict[str, Any]] = {}
+
+        for m in self.markets:
+            slug = slugify(m.get("name") or m.get("key") or "")
+            m_copy = dict(m)
+            m_copy["slug"] = slug
+            self.index_by_slug[slug] = m_copy
+            # Also alias key (e.g. spx, ftse100, nikkei225)
+            key_s = slugify(m.get("key") or "")
+            if key_s and key_s not in self.index_by_slug:
+                self.index_by_slug[key_s] = m_copy
+            for pair in (m.get("constituents") or []):
+                if not isinstance(pair, list) or len(pair) < 2:
+                    continue
+                sym = str(pair[0]).strip().upper()
+                name = str(pair[1]).strip()
+                if not sym:
+                    continue
+                if sym not in self.stock_by_sym:
+                    self.stock_by_sym[sym] = {
+                        "symbol": sym,
+                        "name": name,
+                        "markets": [],
+                    }
+                if m_copy["slug"] not in [x["slug"] for x in self.stock_by_sym[sym]["markets"]]:
+                    self.stock_by_sym[sym]["markets"].append({
+                        "slug": m_copy["slug"],
+                        "name": m_copy["name"],
+                        "region": m_copy.get("region", ""),
+                        "symbol": m_copy.get("symbol", ""),
+                    })
+
+    def _canonical_markets(self) -> list[dict[str, Any]]:
+        seen = set()
+        out = []
+        for m in self.markets:
+            s = slugify(m.get("name") or m.get("key") or "")
+            if s not in seen:
+                seen.add(s)
+                out.append(self.index_by_slug[s])
+        return out
+
+    def _load_quotes_and_funds(self, symbols: Optional[list[str]] = None) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+        quotes: dict[str, dict[str, Any]] = {}
+        funds: dict[str, dict[str, Any]] = {}
+        with self.connect() as conn:
+            if symbols:
+                placeholders = ",".join("?" for _ in symbols)
+                q_rows = conn.execute(f"SELECT * FROM latest_quotes WHERE symbol IN ({placeholders})", symbols).fetchall()
+                f_rows = conn.execute(f"SELECT symbol, payload FROM fundamentals WHERE symbol IN ({placeholders})", symbols).fetchall()
+            else:
+                q_rows = conn.execute("SELECT * FROM latest_quotes").fetchall()
+                f_rows = conn.execute("SELECT symbol, payload FROM fundamentals WHERE payload IS NOT NULL AND payload != ''").fetchall()
+        for r in q_rows:
+            d = dict(r)
+            p = d.get("price")
+            prev = d.get("previous_close")
+            d["day_pct"] = ((p - prev) / prev * 100.0) if (p is not None and prev not in (None, 0)) else None
+            quotes[d["symbol"]] = d
+        for r in f_rows:
+            try:
+                funds[r["symbol"]] = json.loads(r["payload"]) if r["payload"] else {}
+            except Exception:
+                funds[r["symbol"]] = {}
+        return quotes, funds
+
+    def _load_daily_closes(self, symbol: str, limit: int = 260) -> list[tuple[int, float]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT ts, close FROM bars WHERE symbol = ? AND interval = '1d' AND close IS NOT NULL ORDER BY ts DESC LIMIT ?",
+                (symbol, limit),
+            ).fetchall()
+        return [(int(r["ts"]), float(r["close"])) for r in reversed(rows)]
+
+    def _period_return(self, closes: list[tuple[int, float]], current_price: Optional[float], days: int) -> Optional[float]:
+        if current_price is None or not closes:
+            return None
+        cutoff = int(time.time()) - days * 86400
+        base = None
+        for ts, cl in closes:
+            if ts >= cutoff:
+                base = cl
+                break
+        if base is None:
+            base = closes[0][1]
+        return ((current_price - base) / base * 100.0) if base else None
+
+    def handle(self, path: str, query: dict[str, list[str]]) -> Optional[tuple[int, str, str]]:
+        clean_path = "/" + path.strip("/") if path != "/" else "/"
+
+        if clean_path == "/robots.txt":
+            return 200, "text/plain; charset=utf-8", self.render_robots()
+        if clean_path == INDEXNOW_PATH:
+            return 200, "text/plain; charset=utf-8", INDEXNOW_KEY
+        if clean_path == "/sitemap.xml":
+            return 200, "application/xml; charset=utf-8", self.render_sitemap()
+        if clean_path in ("/rss", "/feed", "/feed.xml"):
+            return 200, "application/rss+xml; charset=utf-8", self.render_rss(None, None)
+        if clean_path.startswith("/rss/stock/"):
+            sym = unquote(clean_path.split("/", 3)[3]).upper()
+            if sym in self.stock_by_sym:
+                return 200, "application/rss+xml; charset=utf-8", self.render_rss(None, sym)
+            return 404, "text/plain; charset=utf-8", "Unknown stock RSS feed"
+        if clean_path.startswith("/rss/"):
+            cat = clean_path.split("/", 2)[2].lower()
+            if cat in ("macro", "company", "technical", "podcasts"):
+                return 200, "application/rss+xml; charset=utf-8", self.render_rss(cat, None)
+            return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
+        if clean_path == "/indexes":
+            return 200, "text/html; charset=utf-8", self.render_indexes_page()
+        if clean_path.startswith("/index/"):
+            slug = clean_path.split("/", 2)[2].lower()
+            return self.render_index_page(slug)
+        if clean_path == "/movers":
+            return 200, "text/html; charset=utf-8", self.render_movers_page()
+        if clean_path == "/stocks":
+            return 200, "text/html; charset=utf-8", self.render_stocks_directory()
+        if clean_path.startswith("/stock/"):
+            raw_sym = unquote(clean_path.split("/", 2)[2]).upper()
+            return self.render_stock_page(raw_sym)
+        return None
+
+    def render_robots(self) -> str:
+        return "\n".join([
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /vote",
+            "Disallow: /vote-url",
+            "Disallow: /login",
+            "Disallow: /oauth-",
+            "Disallow: /p",
+            "Disallow: /stats-data",
+            "Disallow: /cohort-visit",
+            "Disallow: /visited.json",
+            "Disallow: /market-click",
+            "",
+            f"Sitemap: {SITE_URL}/sitemap.xml",
+            "",
+        ])
+
+    def render_sitemap(self) -> str:
+        today = datetime.date.today().isoformat()
+        quotes, funds = self._load_quotes_and_funds()
+        urls: list[tuple[str, str, str, str]] = [
+            ("/", today, "hourly", "1.0"),
+            ("/indexes", today, "hourly", "0.9"),
+            ("/movers", today, "hourly", "0.9"),
+            ("/stocks", today, "daily", "0.85"),
+        ]
+        for m in self._canonical_markets():
+            urls.append((f"/index/{m['slug']}", today, "hourly", "0.85"))
+        # Only index stock pages with genuine data (live price AND either verified profile or fundamentals)
+        for sym, info in sorted(self.stock_by_sym.items()):
+            q = quotes.get(sym)
+            has_price = bool(q and q.get("price") is not None)
+            has_profile = bool((self.profiles.get(sym) or {}).get("description"))
+            has_fund = bool((funds.get(sym) or {}).get("marketCap"))
+            if has_price and (has_profile or has_fund):
+                urls.append((f"/stock/{quote(sym)}", today, "daily", "0.7"))
+
+        lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+        for loc, lastmod, freq, prio in urls:
+            lines.append(
+                f"  <url><loc>{esc(SITE_URL + loc)}</loc><lastmod>{esc(lastmod)}</lastmod>"
+                f"<changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+            )
+        lines.append("</urlset>")
+        return "\n".join(lines)
+
+    def render_rss(self, category: Optional[str], symbol: Optional[str]) -> str:
+        articles = fetch_arc_articles(symbol=symbol)
+        if symbol:
+            info = self.stock_by_sym.get(symbol, {"name": symbol})
+            feed_title = f"{info['name']} ({symbol}) Market News | Trader News"
+            self_url = f"{SITE_URL}/rss/stock/{quote(symbol)}"
+            filtered = articles
+        elif category:
+            cat_map = {
+                "macro": ("macro", "Trader News — Macro & Markets"),
+                "company": ("company", "Trader News — Company & Stock News"),
+                "technical": ("technical", "Trader News — Technical & Quant"),
+                "podcasts": ("podcast", "Trader News — Investing & Markets Podcasts"),
+            }
+            want_cat, feed_title = cat_map[category]
+            filtered = [a for a in articles if (a.get("category") or "").lower() == want_cat]
+            self_url = f"{SITE_URL}/rss/{category}"
+        else:
+            feed_title = "Trader News — Global Markets, Company News & Podcasts"
+            filtered = articles
+            self_url = f"{SITE_URL}/rss"
+
+        items_xml = []
+        for a in filtered[:60]:
+            title = a.get("title") or "Untitled"
+            link = a.get("url") or f"{SITE_URL}/"
+            comments = f"{SITE_URL}/item?id={a['id']}" if a.get("id") else SITE_URL
+            ts = int(a.get("time") or time.time())
+            pub_date = email.utils.formatdate(ts, usegmt=True)
+            src = a.get("source") or domain_of(link)
+            tags = (a.get("tags") or []) + (a.get("symbols") or [])
+            cat_tags = "".join(f"<category>{esc(t)}</category>" for t in tags[:6])
+            desc = f"{src} — Read and discuss on Trader News." if src else "Read and discuss on Trader News."
+            items_xml.append(
+                f"    <item>\n"
+                f"      <title>{esc(title)}</title>\n"
+                f"      <link>{esc(link)}</link>\n"
+                f"      <guid isPermaLink=\"false\">{esc(link)}</guid>\n"
+                f"      <pubDate>{esc(pub_date)}</pubDate>\n"
+                f"      <comments>{esc(comments)}</comments>\n"
+                f"      <description>{esc(desc)}</description>\n"
+                f"      {cat_tags}\n"
+                f"    </item>"
+            )
+        now_rfc = email.utils.formatdate(usegmt=True)
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+            "  <channel>\n"
+            f"    <title>{esc(feed_title)}</title>\n"
+            f"    <link>{esc(SITE_URL)}/</link>\n"
+            f"    <atom:link href=\"{esc(self_url)}\" rel=\"self\" type=\"application/rss+xml\" />\n"
+            "    <description>Live global market indexes, constituent stock news, macro commentary, and podcasts.</description>\n"
+            "    <language>en-us</language>\n"
+            f"    <lastBuildDate>{esc(now_rfc)}</lastBuildDate>\n"
+            + "\n".join(items_xml)
+            + "\n  </channel>\n</rss>\n"
+        )
+
+    def _article_row_html(self, a: dict[str, Any]) -> str:
+        t = a.get("title") or "Untitled"
+        u = a.get("url") or "/"
+        src = a.get("source") or domain_of(u)
+        cat = (a.get("category") or "").title()
+        ts = a.get("time")
+        when = ""
+        if ts:
+            try:
+                when = datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).strftime("%b %d, %Y").replace(" 0", " ")
+            except Exception:
+                pass
+        discuss = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
+        return (
+            '<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)}</a></div>'
+            f'<div class="seo-row-meta"><span>{esc(src)}</span>'
+            + (f"<span>{esc(cat)}</span>" if cat else "")
+            + (f"<span>{esc(when)}</span>" if when else "")
+            + f"{discuss}</div></div></div>"
+        )
+
+    def render_stock_page(self, symbol: str) -> tuple[int, str, str]:
+        info = self.stock_by_sym.get(symbol)
+        if not info:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Stock Not Found | {SITE_NAME}",
+                description="This stock page was not found on Trader News.",
+                canonical_path=f"/stock/{quote(symbol)}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Stock not found</h1><p class="seo-sub">Browse all 14 global indexes and constituents on <a href="/indexes">Trader News</a>.</p></div>',
+                noindex=True,
+            )
+
+        primary_mkt = info["markets"][0] if info["markets"] else None
+        peer_syms: list[str] = []
+        if primary_mkt:
+            mkt_obj = self.index_by_slug.get(primary_mkt["slug"])
+            if mkt_obj:
+                peer_syms = [str(p[0]).upper() for p in (mkt_obj.get("constituents") or []) if str(p[0]).upper() != symbol]
+
+        fetch_syms = [symbol] + peer_syms[:40]
+        quotes, funds = self._load_quotes_and_funds(fetch_syms)
+        q = quotes.get(symbol) or {}
+        f = funds.get(symbol) or {}
+        profile = self.profiles.get(symbol) or {}
+
+        closes = self._load_daily_closes(symbol, limit=260)
+        price = q.get("price")
+        currency = q.get("currency") or f.get("marketCapCurrency") or "USD"
+        day_pct = q.get("day_pct")
+        ret_1m = self._period_return(closes, price, 30)
+        ret_3m = self._period_return(closes, price, 90)
+        ret_1y = self._period_return(closes, price, 365)
+        spark_svg = render_sparkline_svg([cl for _, cl in closes[-65:]], width=320, height=78)
+
+        # Curated articles for this ticker
+        company_articles = fetch_arc_articles(symbol=symbol)
+        # Also match by company name in broader recent articles
+        name_l = info["name"].lower()
+        seen_u = {a.get("url") for a in company_articles if a.get("url")}
+        if len(name_l) >= 4:
+            for a in fetch_arc_articles():
+                u = a.get("url")
+                if u and u not in seen_u and name_l in (a.get("title") or "").lower():
+                    seen_u.add(u)
+                    company_articles.append(a)
+
+        fallback_articles = []
+        if len(company_articles) < 3:
+            for a in fetch_arc_articles():
+                u = a.get("url")
+                if u and u not in seen_u:
+                    seen_u.add(u)
+                    fallback_articles.append(a)
+                if len(fallback_articles) >= 5:
+                    break
+
+        # Rank peers by market cap
+        peer_rows = []
+        for ps in peer_syms:
+            pq = quotes.get(ps) or {}
+            pf = funds.get(ps) or {}
+            pinfo = self.stock_by_sym.get(ps)
+            if pinfo and pq.get("price") is not None:
+                peer_rows.append((float(pf.get("marketCap") or 0), ps, pinfo["name"], pq, pf))
+        peer_rows.sort(key=lambda x: x[0], reverse=True)
+
+        mcap_str = fmt_mcap(f.get("marketCap"), f.get("marketCapCurrency") or currency)
+        pe_val = f.get("trailingPE")
+        pe_str = f"{pe_val:.1f}x" if isinstance(pe_val, (int, float)) and math.isfinite(pe_val) else "—"
+        div_val = f.get("dividendYieldPct")
+        div_str = f"{div_val:.2f}%" if isinstance(div_val, (int, float)) and math.isfinite(div_val) else "—"
+
+        desc_text = profile.get("description") or f"{info['name']} ({symbol}) live stock quote, fundamentals, and curated market news on Trader News."
+        mkt_names = ", ".join(m["name"] for m in info["markets"])
+        meta_desc = f"{info['name']} ({symbol}) stock news, price ({fmt_price(price, currency)}), market cap ({mcap_str}), and analysis"
+        if mkt_names:
+            meta_desc += f" — {mkt_names} constituent"
+        meta_desc += " on Trader News."
+        if len(meta_desc) > 160:
+            meta_desc = meta_desc[:157].rstrip() + "…"
+
+        mkt_pills = "".join(
+            f'<a class="seo-pill" href="/index/{esc(m["slug"])}">{esc(m["name"])}</a>'
+            for m in info["markets"]
+        )
+        site_btn = ""
+        if profile.get("website"):
+            site_btn = f'<a class="seo-pill" href="{esc(profile["website"])}" target="_blank" rel="noopener noreferrer">{esc(domain_of(profile["website"]) or "Official site")} ↗</a>'
+        exch_pill = f'<span class="seo-pill">{esc(q["exchange"])}</span>' if q.get("exchange") else ""
+
+        news_block = ""
+        if company_articles:
+            news_block = (
+                f'<div class="seo-card"><h2>Latest {esc(info["name"])} ({esc(symbol)}) Market News</h2>'
+                f'<div class="seo-list">{"".join(self._article_row_html(a) for a in company_articles[:12])}</div></div>'
+            )
+        else:
+            news_block = (
+                f'<div class="seo-card"><h2>Latest {esc(info["name"])} ({esc(symbol)}) News</h2>'
+                f'<p class="seo-sub" style="margin-top:0">No company-specific articles archived yet for {esc(symbol)}. '
+                f'<a href="/submit">Submit an article or analysis about {esc(info["name"])} →</a></p></div>'
+            )
+
+        broader_block = ""
+        if fallback_articles:
+            broader_block = (
+                '<div class="seo-card"><h2>Latest Market &amp; Macro Reads</h2>'
+                f'<div class="seo-list">{"".join(self._article_row_html(a) for a in fallback_articles)}</div></div>'
+            )
+
+        peers_html = "".join(
+            f'<tr><td><a href="/stock/{esc(quote(ps))}"><strong>{esc(ps)}</strong></a> <span style="color:var(--seo-muted)">{esc(pname)}</span></td>'
+            f'<td class="seo-num">{esc(fmt_price(pq.get("price"), pq.get("currency") or currency))}</td>'
+            f'<td class="seo-num {("seo-up" if (pq.get("day_pct") or 0) > 0 else "seo-down" if (pq.get("day_pct") or 0) < 0 else "")}">{esc(fmt_pct(pq.get("day_pct")))}</td></tr>'
+            for _, ps, pname, pq, _ in peer_rows[:10]
+        )
+
+        body = f"""
+<nav class="seo-crumb" aria-label="Breadcrumb">
+  <a href="/">Trader News</a><span>/</span>
+  <a href="/indexes">Indexes</a><span>/</span>
+  {f'<a href="/index/{esc(primary_mkt["slug"])}">{esc(primary_mkt["name"])}</a><span>/</span>' if primary_mkt else ''}
+  <span>{esc(symbol)}</span>
+</nav>
+<section class="seo-hero">
+  <div class="seo-hero-top">
+    <div>
+      <h1 class="seo-h1">{esc(info['name'])}<span class="seo-ticker-tag">{esc(symbol)}</span></h1>
+      <div class="seo-price-row">
+        <span class="seo-price">{esc(fmt_price(price, currency))}</span>
+        <span class="seo-pct {pct_class(day_pct)}">{esc(fmt_pct(day_pct))} (1D)</span>
+      </div>
+      <p class="seo-sub">{esc(desc_text)}</p>
+      <div class="seo-pills">{mkt_pills}{exch_pill}{site_btn}<a class="seo-pill" href="/rss/stock/{esc(quote(symbol))}">RSS Feed</a></div>
+    </div>
+    <div>{spark_svg}</div>
+  </div>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Market Cap</div><div class="seo-stat-v">{esc(mcap_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Trailing P/E</div><div class="seo-stat-v">{esc(pe_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Dividend Yield</div><div class="seo-stat-v">{esc(div_str)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">1M Return</div><div class="seo-stat-v {pct_class(ret_1m)}">{esc(fmt_pct(ret_1m))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">3M Return</div><div class="seo-stat-v {pct_class(ret_3m)}">{esc(fmt_pct(ret_3m))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">1Y Return</div><div class="seo-stat-v {pct_class(ret_1y)}">{esc(fmt_pct(ret_1y))}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div>
+    {news_block}
+    {broader_block}
+  </div>
+  <aside>
+    <div class="seo-card">
+      <h2>Interactive Chart &amp; Markets</h2>
+      <p class="seo-sub" style="margin:0 0 12px">Explore intraday charts, global index movers, and live community discussion on Trader News.</p>
+      <a class="seo-cta-btn" href="/">Open Live Markets →</a>
+    </div>
+    {f'<div class="seo-card"><h2>Peers in {esc(primary_mkt["name"])}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Stock</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{peers_html}</tbody></table></div></div>' if peers_html and primary_mkt else ''}
+  </aside>
+</div>"""
+
+        corp_ld: dict[str, Any] = {
+            "@context": "https://schema.org",
+            "@type": "Corporation",
+            "name": info["name"],
+            "tickerSymbol": symbol,
+            "description": desc_text,
+        }
+        if profile.get("website"):
+            corp_ld["url"] = profile["website"]
+        crumb_items = [
+            {"@type": "ListItem", "position": 1, "name": "Trader News", "item": f"{SITE_URL}/"},
+            {"@type": "ListItem", "position": 2, "name": "Indexes", "item": f"{SITE_URL}/indexes"},
+        ]
+        if primary_mkt:
+            crumb_items.append({"@type": "ListItem", "position": 3, "name": primary_mkt["name"], "item": f"{SITE_URL}/index/{primary_mkt['slug']}"})
+        crumb_items.append({"@type": "ListItem", "position": len(crumb_items) + 1, "name": f"{info['name']} ({symbol})", "item": f"{SITE_URL}/stock/{quote(symbol)}"})
+        crumb_ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumb_items}
+
+        thin = (price is None) and (not profile.get("description")) and (not company_articles)
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{info['name']} ({symbol}) Stock News, Price & Market Cap | {SITE_NAME}",
+            description=meta_desc,
+            canonical_path=f"/stock/{quote(symbol)}",
+            body_html=body,
+            json_ld=[corp_ld, crumb_ld],
+            noindex=thin,
+            active_nav="stocks",
+            rss_href=f"/rss/stock/{quote(symbol)}",
+        )
+
+    def render_indexes_page(self) -> str:
+        mkts = self._canonical_markets()
+        syms = [m["symbol"] for m in mkts if m.get("symbol")]
+        quotes, _ = self._load_quotes_and_funds(syms)
+        cards = []
+        for m in mkts:
+            q = quotes.get(m.get("symbol", "")) or {}
+            dp = q.get("day_pct")
+            cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            cards.append(
+                f'<a class="seo-hub-card" href="/index/{esc(m["slug"])}">'
+                f'<div class="seo-hub-name"><span>{esc(m["name"])}</span><span class="{cls}">{esc(fmt_pct(dp))}</span></div>'
+                f'<div class="seo-hub-meta"><span>{esc(m.get("region", ""))} · {len(m.get("constituents") or [])} stocks</span>'
+                f'<span>{esc(fmt_price(q.get("price")))}</span></div>'
+                f'</a>'
+            )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Indexes</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Stock Market Indexes</h1>
+  <p class="seo-sub">Live prices, daily movers, constituents, and curated news across 14 major US, European, and Asia-Pacific equity benchmarks.</p>
+</section>
+<div class="seo-hub-grid">{"".join(cards)}</div>"""
+        return render_layout(
+            title=f"Global Stock Market Indexes — Live Constituents & Movers | {SITE_NAME}",
+            description="Track 14 global stock indexes including S&P 500, Nasdaq 100, FTSE 100, DAX, Nikkei 225, Nifty 50, ASX 200, and KOSPI with constituent stock news.",
+            canonical_path="/indexes",
+            body_html=body,
+            active_nav="indexes",
+        )
+
+    def render_index_page(self, slug: str) -> tuple[int, str, str]:
+        m = self.index_by_slug.get(slug)
+        if not m:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Index Not Found | {SITE_NAME}",
+                description="This market index page was not found.",
+                canonical_path=f"/index/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Index not found</h1><p class="seo-sub"><a href="/indexes">View all 14 global indexes →</a></p></div>',
+                noindex=True,
+            )
+        idx_sym = m.get("symbol", "")
+        cons = [(str(p[0]).upper(), str(p[1])) for p in (m.get("constituents") or []) if isinstance(p, list) and len(p) >= 2]
+        all_syms = ([idx_sym] if idx_sym else []) + [s for s, _ in cons]
+        quotes, funds = self._load_quotes_and_funds(all_syms)
+        iq = quotes.get(idx_sym) or {}
+        closes = self._load_daily_closes(idx_sym, limit=260) if idx_sym else []
+        iprice = iq.get("price")
+        iday = iq.get("day_pct")
+        spark = render_sparkline_svg([cl for _, cl in closes[-65:]], width=320, height=78)
+
+        # Build constituent rows sorted by market cap desc
+        rows_data = []
+        for sym, name in cons:
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            rows_data.append((float(f.get("marketCap") or 0), sym, name, q, f))
+        rows_data.sort(key=lambda x: (x[0], 1 if x[3].get("price") is not None else 0), reverse=True)
+
+        movers = [r for r in rows_data if r[3].get("day_pct") is not None]
+        gainers = sorted(movers, key=lambda x: x[3]["day_pct"], reverse=True)[:5]
+        losers = sorted(movers, key=lambda x: x[3]["day_pct"])[:5]
+
+        def mini_list(items):
+            return "".join(
+                f'<a class="seo-chip" href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong> '
+                f'<span class="{("seo-up" if q["day_pct"] > 0 else "seo-down")}">{esc(fmt_pct(q["day_pct"]))}</span></a>'
+                for _, sym, _, q, _ in items
+            )
+
+        table_rows = "".join(
+            f'<tr>'
+            f'<td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+            f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a></td>'
+            f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+            f'<td class="seo-num {("seo-up" if (q.get("day_pct") or 0) > 0 else "seo-down" if (q.get("day_pct") or 0) < 0 else "")}">{esc(fmt_pct(q.get("day_pct")))}</td>'
+            f'<td class="seo-num">{esc(fmt_mcap(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD"))}</td>'
+            f'<td class="seo-num">{esc(fmt_pe(f))}</td>'
+            f'</tr>'
+            for _, sym, name, q, f in rows_data
+        )
+
+        # Match articles mentioning any constituent in this index
+        sym_set = {s for s, _ in cons} | {s.split(".")[0] for s, _ in cons}
+        matched_arts = [
+            a for a in fetch_arc_articles()
+            if any(str(x).upper() in sym_set for x in (a.get("symbols") or []))
+        ][:8]
+        news_html = ""
+        if matched_arts:
+            news_html = (
+                f'<div class="seo-card"><h2>Latest {esc(m["name"])} Company News</h2>'
+                f'<div class="seo-list">{"".join(self._article_row_html(a) for a in matched_arts)}</div></div>'
+            )
+
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/indexes">Indexes</a><span>/</span><span>{esc(m['name'])}</span></nav>
+<section class="seo-hero">
+  <div class="seo-hero-top">
+    <div>
+      <h1 class="seo-h1">{esc(m['name'])} Constituents, Movers &amp; News</h1>
+      <div class="seo-price-row">
+        <span class="seo-price">{esc(fmt_price(iprice))}</span>
+        <span class="seo-pct {pct_class(iday)}">{esc(fmt_pct(iday))} (1D)</span>
+      </div>
+      <p class="seo-sub">Live {esc(m['name'])} ({esc(idx_sym)}) market snapshot, {len(cons)} tracked constituents, daily gainers &amp; losers, and curated company news.</p>
+      <div class="seo-pills">
+        <span class="seo-pill">{esc(m.get('region', 'Global'))}</span>
+        <span class="seo-pill">{len(cons)} constituents</span>
+        <a class="seo-cta-btn" href="/">Open Interactive Chart →</a>
+      </div>
+    </div>
+    <div>{spark}</div>
+  </div>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">1M Return</div><div class="seo-stat-v {pct_class(self._period_return(closes, iprice, 30))}">{esc(fmt_pct(self._period_return(closes, iprice, 30)))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">3M Return</div><div class="seo-stat-v {pct_class(self._period_return(closes, iprice, 90))}">{esc(fmt_pct(self._period_return(closes, iprice, 90)))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">1Y Return</div><div class="seo-stat-v {pct_class(self._period_return(closes, iprice, 365))}">{esc(fmt_pct(self._period_return(closes, iprice, 365)))}</div></div>
+  </div>
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card">
+      <h2>{esc(m['name'])} Constituents ({len(cons)})</h2>
+      <div class="seo-table-wrap">
+        <table class="seo-table">
+          <thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th><th class="seo-num">Mkt Cap</th><th class="seo-num">P/E</th></tr></thead>
+          <tbody>{table_rows}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <aside>
+    {f'<div class="seo-card"><h2>Top Gainers</h2><div class="seo-chip-list">{mini_list(gainers)}</div></div>' if gainers else ''}
+    {f'<div class="seo-card"><h2>Top Losers</h2><div class="seo-chip-list">{mini_list(losers)}</div></div>' if losers else ''}
+    {news_html}
+  </aside>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{m['name']} Live Constituents, Movers & Market News | {SITE_NAME}",
+            description=f"Track {m['name']} ({idx_sym}) live level ({fmt_price(iprice)}, {fmt_pct(iday)}), {len(cons)} constituent stocks, top gainers & losers, and curated news.",
+            canonical_path=f"/index/{m['slug']}",
+            body_html=body,
+            active_nav="indexes",
+        )
+
+    def render_movers_page(self) -> str:
+        quotes, funds = self._load_quotes_and_funds()
+        movers = []
+        for sym, info in self.stock_by_sym.items():
+            q = quotes.get(sym)
+            if q and q.get("price") is not None and q.get("day_pct") is not None and abs(q["day_pct"]) < 80:
+                movers.append((q["day_pct"], sym, info["name"], info["markets"][0]["name"] if info["markets"] else "", q, funds.get(sym) or {}))
+        gainers = sorted(movers, key=lambda x: x[0], reverse=True)[:15]
+        losers = sorted(movers, key=lambda x: x[0])[:15]
+
+        def rows_html(items):
+            return "".join(
+                f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+                f'<td>{esc(name)} <span style="color:var(--seo-muted);font-size:12px">· {esc(mname)}</span></td>'
+                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+                f'<td class="seo-num {("seo-up" if pct > 0 else "seo-down")}">{esc(fmt_pct(pct))}</td></tr>'
+                for pct, sym, name, mname, q, _ in items
+            )
+
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Movers</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Stock Market Movers Today</h1>
+  <p class="seo-sub">Biggest daily gainers and losers across all 14 tracked US, European, and Asia-Pacific equity indexes.</p>
+</section>
+<div class="seo-grid">
+  <div class="seo-card">
+    <h2>Top Global Gainers</h2>
+    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{rows_html(gainers)}</tbody></table></div>
+  </div>
+  <div class="seo-card">
+    <h2>Top Global Losers</h2>
+    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{rows_html(losers)}</tbody></table></div>
+  </div>
+</div>"""
+        return render_layout(
+            title=f"Global Stock Market Movers Today — Top Gainers & Losers | {SITE_NAME}",
+            description="See today's biggest stock market gainers and losers across S&P 500, FTSE 100, DAX, Nikkei 225, Nifty 50, ASX 200, and KOSPI.",
+            canonical_path="/movers",
+            body_html=body,
+            active_nav="movers",
+        )
+
+    def render_stocks_directory(self) -> str:
+        sections = []
+        for m in self._canonical_markets():
+            cons = m.get("constituents") or []
+            chips = "".join(
+                f'<a class="seo-chip" href="/stock/{esc(quote(str(p[0]).upper()))}"><strong>{esc(p[0])}</strong> <span style="color:var(--seo-muted);font-weight:400">{esc(p[1])}</span></a>'
+                for p in cons if isinstance(p, list) and len(p) >= 2
+            )
+            sections.append(
+                f'<div class="seo-card"><h2><a href="/index/{esc(m["slug"])}" style="color:var(--seo-ink)">{esc(m["name"])}</a> ({len(cons)})</h2>'
+                f'<div class="seo-chip-list">{chips}</div></div>'
+            )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Stocks Directory</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Stocks Directory</h1>
+  <p class="seo-sub">Browse all {len(self.stock_by_sym):,} tracked public companies across 14 US, European, and Asia-Pacific market indexes.</p>
+</section>
+{"".join(sections)}"""
+        return render_layout(
+            title=f"Global Stocks Directory ({len(self.stock_by_sym)} Companies) | {SITE_NAME}",
+            description=f"Directory of {len(self.stock_by_sym)} global stocks with live quotes, fundamentals, and curated market news across 14 major world indexes.",
+            canonical_path="/stocks",
+            body_html=body,
+            active_nav="stocks",
+        )

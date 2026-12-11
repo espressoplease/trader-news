@@ -1773,7 +1773,7 @@
     var info = window.FINANCE_COMPANY_INFO ? window.FINANCE_COMPANY_INFO(entity.symbol, entity.companyName || entity.name, entity.marketName || (state.market && state.market.name)) : null;
     if (!info) return;
     description.textContent = info.description;
-    [['Website', info.websiteUrl], ['Yahoo Finance', info.yahooUrl, info.yahooClickUrl], [info.irLabel, info.irUrl, info.irClickUrl], ['Description source', info.profileSourceUrl]].forEach(function (item) {
+    [['Stock page', '/stock/' + encodeURIComponent(entity.symbol)], ['Website', info.websiteUrl], ['Yahoo Finance', info.yahooUrl, info.yahooClickUrl], [info.irLabel, info.irUrl, info.irClickUrl], ['Description source', info.profileSourceUrl]].forEach(function (item) {
       if (!item[1]) return;
       var link = document.createElement('a'); link.href = item[1]; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item[0];
       link.addEventListener('click', function () {

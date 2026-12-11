@@ -717,7 +717,7 @@ def market_memberships(path=UNIVERSE):
     markets,_=json.JSONDecoder().raw_decode(source)
     return {m['key']:tuple(sorted(set(c[0] for c in m['constituents']))) for m in markets}
 
-def make_handler(store, rows, indexes, worker, memberships=None, analytics=None):
+def make_handler(store, rows, indexes, worker, memberships=None, analytics=None, seo=None):
     memberships=market_memberships() if memberships is None else memberships
     @lru_cache(maxsize=64)
     def cached_quotes(symbols, range_, bucket, fundamentals_revision, spark_revision, include_spark=False):
@@ -725,6 +725,14 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a): pass
+        def respond_raw(self, code, content_type, text, cache_sec=120):
+            raw=text.encode('utf-8')
+            self.send_response(code)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Cache-Control', f'public, max-age={cache_sec}' if code==200 else 'no-store')
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            if self.command!='HEAD': self.wfile.write(raw)
         def respond(self,obj,code=200):
             raw=json.dumps(obj,separators=(',',':')).encode()
             cacheable=code==200 and urlparse(self.path).path in ('/market-feed','/market-quotes')
@@ -770,6 +778,15 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None)
                 return self.respond(resp)
             if u.path=='/analytics-summary':
                 return self.respond(analytics.summary(q.get('range',['7d'])[0]))
+            if seo is not None:
+                try:
+                    seo_res=seo.handle(u.path, q)
+                    if seo_res is not None:
+                        st, ct, body = seo_res
+                        return self.respond_raw(st, ct, body, cache_sec=300 if u.path=='/sitemap.xml' else 120)
+                except Exception as exc:
+                    log.exception('SEO route failed path=%s', u.path)
+                    return self.respond_raw(500, 'text/plain; charset=utf-8', str(exc), cache_sec=0)
             self.respond({'error':'not found'},404)
         def do_POST(self):
             u=urlparse(self.path)
@@ -786,14 +803,23 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None)
 
 def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
-    ap=argparse.ArgumentParser(); ap.add_argument('--port',type=int,default=8766); ap.add_argument('--no-collector',action='store_true'); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--port',type=int,default=8766); ap.add_argument('--no-collector',action='store_true'); ap.add_argument('--ping-indexnow',action='store_true'); a=ap.parse_args()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from analytics_store import AnalyticsStore
+    from seo_pages import TraderSEO, submit_indexnow
+    if a.ping_indexnow:
+        store=Store()
+        seo=TraderSEO(store.connect)
+        urls=['/','/indexes','/movers','/stocks']+[f"/index/{m['slug']}" for m in seo._canonical_markets()]
+        ok=submit_indexnow(urls)
+        print(json.dumps({'ok':ok,'submitted':len(urls)}))
+        return
     DATA.mkdir(parents=True,exist_ok=True); lock=open(DATA/'market.lock','w')
     try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError: raise SystemExit('another market collector holds '+lock.name)
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from analytics_store import AnalyticsStore
     analytics=AnalyticsStore(DATA/'analytics.sqlite3','Trader News',['tradernews.fyi','trader-news.fyi'])
     rows,indexes=load_universe(); store=Store(); store.add_instruments(rows); import_legacy(store,DATA/'market-cache.json'); worker=None
+    seo=TraderSEO(store.connect)
     if not a.no_collector: worker=Collector(store,rows,indexes); worker.start()
-    ThreadingHTTPServer(('127.0.0.1',a.port),make_handler(store,rows,indexes,worker,analytics=analytics)).serve_forever()
+    ThreadingHTTPServer(('127.0.0.1',a.port),make_handler(store,rows,indexes,worker,analytics=analytics,seo=seo)).serve_forever()
 if __name__=='__main__': main()

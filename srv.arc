@@ -259,9 +259,11 @@ Connection: close"))
   cooks nil)
 
 (= unknown-msg*    "Unknown."
+   notfound-header* "HTTP/1.0 404 Not Found\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close"
    static-max-age* 86400) ; cache static files in browser for 1 day
 
-(or= max-age*      (table))
+(or= max-age*        (table)
+     seo-proxy-hook* nil)
 
 (def prheader (name . value)
   (w/stdout (the headers)
@@ -314,7 +316,9 @@ Connection: close"))
                       (w/infile i it
                         (whilet b (readb i)
                           (writeb b str))))
-                  (respond-err str unknown-msg*))))))
+                  (unless (and seo-proxy-hook*
+                               (errsafe (seo-proxy-hook* str (string op) args)))
+                    (respond-notfound str)))))))
 
 (def default-loc (loc)
   ; an empty location (e.g. a blank whence) or a
@@ -361,6 +365,12 @@ Connection: close"))
     (prn header*)
     (prn)
     (apply pr msg args)))
+
+(def respond-notfound (str)
+  (w/stdout str
+    (prn notfound-header*)
+    (prn)
+    (pr "<!doctype html><html><head><title>404 Not Found</title></head><body><h1>Not Found</h1><p><a href=\"/\">Return home</a></p></body></html>")))
 
  ; Only a local reverse proxy may supply the visitor address. Nginx overwrites
 ; X-Real-IP with the socket peer; never use a caller-supplied forwarding chain.

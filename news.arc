@@ -796,12 +796,53 @@
 (def gen-css-url ()
   (gentag link rel 'stylesheet type 'text/css href (static-src "news.css")))
 
+(attribute html lang opstring)
+
+(def seo-esc-attr (s)
+  (eschtml (or s "")))
+
+(def seo-canonical-url ()
+  (let p (or (op) "")
+    (if (in p "" "news" "index.html")
+        (string site-url* "/")
+        (is p "item")
+        (aif (arg "id")
+             (string site-url* "/item?id=" (urlencode it))
+             (string site-url* "/item"))
+        (is p "from")
+        (aif (arg "site")
+             (string site-url* "/from?site=" (urlencode it))
+             (string site-url* "/from"))
+        (string site-url* "/" p))))
+
+(def seo-head-tags (title)
+  (let desc "Live global market indexes, constituent stock news, and curated daily macro, company, technical, and podcast links for serious investors and traders."
+    (let canon (seo-canonical-url)
+      (let tstr (or title this-site*)
+        (pr "<meta name=\"description\" content=\"" (seo-esc-attr desc) "\">")
+        (pr "<link rel=\"canonical\" href=\"" (seo-esc-attr canon) "\">")
+        (pr "<link rel=\"alternate\" type=\"application/rss+xml\" title=\"Trader News RSS\" href=\"/rss\">")
+        (pr "<meta property=\"og:site_name\" content=\"Trader News\">")
+        (pr "<meta property=\"og:type\" content=\"website\">")
+        (pr "<meta property=\"og:title\" content=\"" (seo-esc-attr tstr) "\">")
+        (pr "<meta property=\"og:description\" content=\"" (seo-esc-attr desc) "\">")
+        (pr "<meta property=\"og:url\" content=\"" (seo-esc-attr canon) "\">")
+        (pr "<meta name=\"twitter:card\" content=\"summary\">")
+        (pr "<meta name=\"twitter:title\" content=\"" (seo-esc-attr tstr) "\">")
+        (pr "<meta name=\"twitter:description\" content=\"" (seo-esc-attr desc) "\">")
+        (when (in (or (op) "") "" "news" "index.html")
+          (pr "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Trader News\",\"url\":\"" (seo-esc-attr site-url*) "/\",\"description\":\"" (seo-esc-attr desc) "\"}</script>"))))))
+
 (mac npage (title . body)
   `(do (referral-track-page)
-     (tag (html op (op)) ; op lets hn.js know which listing it's on
+     (tag (html lang "en" op (op)) ; op lets hn.js know which listing it's on
      (tag head
+       (pr "<meta charset=\"utf-8\">")
        (gentag meta name "referrer" content "origin")
        (gentag meta name "viewport" content "width=device-width, initial-scale=1.0")
+       (let _seo-title ,title
+         (seo-head-tags _seo-title)
+         (tag title (presc _seo-title)))
        (gentag meta name "google-adsense-account" content "ca-pub-2870053035926518")
        (pr "<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2870053035926518\" crossorigin=\"anonymous\"></script>")
        (pr "<script>try{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');var _r=localStorage.getItem('trader-news.market-regime.v1');if(_r==='green'||_r==='red'||_r==='flat')document.documentElement.setAttribute('data-market-regime',_r);}catch(_){}</script>")
@@ -817,8 +858,7 @@
        (tag (script src (static-src "cohort-analytics.js")))
        (tag (script src (static-src "pulse.js")))
        (tag (script src (static-src "referral.js")))
-       (tag (script src (static-src "smalldocs-ad.js")))
-       (tag title (presc ,title)))
+       (tag (script src (static-src "smalldocs-ad.js"))))
      (tag body 
        (center
          (tag (table id 'hnmain border 0 cellpadding 0 cellspacing 0 width "85%"
@@ -859,6 +899,9 @@
     (spanclass yclinks
       (w/bars
         (link "Home"      "/")
+        (link "Indexes"   "/indexes")
+        (link "Movers"    "/movers")
+        (link "RSS"       "/rss")
         (link "Chat"      "chat")
         (link "Submit"    "submit")
         (link "Lists"     "lists")
