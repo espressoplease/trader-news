@@ -818,13 +818,13 @@
 
 (def seo-item-obj ()
   (when (is (or (op) "") "item")
-    (aand (arg "id") (errsafe (int it)) (errsafe (item it)))))
+    (aand (arg "id") (errsafe (safe-item it)))))
 
 (def seo-head-tags (title)
   (let it (seo-item-obj)
     (let default-desc "Live global market indexes, constituent stock news, and curated daily macro, company, technical, and podcast links for serious investors and traders."
-      (let desc (if (and it it!subject)
-                    (string it!subject
+      (let desc (if (and it it!title)
+                    (string it!title
                             (if (and it!url (~blank it!url))
                                 (string " (" (sitename it!url) ")")
                                 "")
@@ -845,8 +845,8 @@
             (pr "<meta name=\"twitter:description\" content=\"" (seo-esc-attr desc) "\">")
             (when (in (or (op) "") "" "news" "index.html")
               (pr "<script type=\"application/ld+json\">{\"@" "context\":\"https://schema.org\",\"@" "type\":\"WebSite\",\"name\":\"Trader News\",\"url\":\"" (seo-esc-attr site-url*) "/\",\"description\":\"" (seo-esc-attr default-desc) "\"}</script>"))
-            (when (and it it!subject)
-              (pr "<script type=\"application/ld+json\">{\"@" "context\":\"https://schema.org\",\"@" "type\":\"DiscussionForumPosting\",\"headline\":\"" (seo-esc-attr it!subject) "\",\"url\":\"" (seo-esc-attr canon) "\",\"author\":{\"@" "type\":\"Person\",\"name\":\"" (seo-esc-attr (or it!by "Trader News")) "\"},\"interactionStatistic\":{\"@" "type\":\"InteractionCounter\",\"interactionType\":\"https://schema.org/CommentAction\",\"userInteractionCount\":" (len (or it!kids nil)) "}}</script>"))))))))
+            (when (and it it!title)
+              (pr "<script type=\"application/ld+json\">{\"@" "context\":\"https://schema.org\",\"@" "type\":\"DiscussionForumPosting\",\"headline\":\"" (seo-esc-attr it!title) "\",\"url\":\"" (seo-esc-attr canon) "\",\"author\":{\"@" "type\":\"Person\",\"name\":\"" (seo-esc-attr (or it!by "Trader News")) "\"},\"interactionStatistic\":{\"@" "type\":\"InteractionCounter\",\"interactionType\":\"https://schema.org/CommentAction\",\"userInteractionCount\":" (len (or it!kids nil)) "}}</script>"))))))))
 
 (mac npage (title . body)
   `(do (referral-track-page)
