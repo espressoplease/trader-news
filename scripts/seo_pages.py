@@ -238,6 +238,26 @@ def submit_indexnow(urls: list[str]) -> bool:
         return False
 
 
+def render_faq_card_and_ld(qa_pairs: list[tuple[str, str]]) -> tuple[str, dict[str, Any]]:
+    clean = [(q.strip(), a.strip()) for q, a in qa_pairs if q and a]
+    if not clean:
+        return "", {}
+    rows = "".join(
+        f'<div class="seo-faq-item"><dt class="seo-faq-q">{esc(q)}</dt><dd class="seo-faq-a">{esc(a)}</dd></div>'
+        for q, a in clean
+    )
+    card = f'<div class="seo-card"><h2>Quick Answers</h2><dl class="seo-faq">{rows}</dl></div>'
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in clean
+        ],
+    }
+    return card, ld
+
+
 def _seo_css() -> str:
     return """
 :root {
@@ -488,6 +508,11 @@ html[data-theme="dark"] .seo-cta-btn { color: #0a1810 !important; }
 }
 .seo-foot-links { display: flex; gap: 12px; flex-wrap: wrap; }
 .seo-foot-links a { color: var(--seo-muted); }
+.seo-faq { margin: 0; display: flex; flex-direction: column; gap: 11px; }
+.seo-faq-item { padding-bottom: 10px; border-bottom: 1px solid var(--seo-border); }
+.seo-faq-item:last-child { padding-bottom: 0; border-bottom: none; }
+.seo-faq-q { font-weight: 600; font-size: 14px; color: var(--seo-ink); }
+.seo-faq-a { margin: 3px 0 0; font-size: 13.5px; color: var(--seo-muted); }
 """
 
 
@@ -669,6 +694,10 @@ class TraderSEO:
 
         if clean_path == "/robots.txt":
             return 200, "text/plain; charset=utf-8", self.render_robots()
+        if clean_path == "/llms.txt":
+            return 200, "text/plain; charset=utf-8", self.render_llms_txt(full=False)
+        if clean_path == "/llms-full.txt":
+            return 200, "text/plain; charset=utf-8", self.render_llms_txt(full=True)
         if clean_path == INDEXNOW_PATH:
             return 200, "text/plain; charset=utf-8", INDEXNOW_KEY
         if clean_path == "/sitemap.xml":
@@ -714,8 +743,59 @@ class TraderSEO:
             "Disallow: /market-click",
             "",
             f"Sitemap: {SITE_URL}/sitemap.xml",
+            f"# LLMs / AI Answer Engines: {SITE_URL}/llms.txt",
             "",
         ])
+
+    def render_llms_txt(self, full: bool = False) -> str:
+        mkts = self._canonical_markets()
+        quotes, funds = self._load_quotes_and_funds()
+        today = datetime.date.today().isoformat()
+        lines = [
+            f"# {SITE_NAME}",
+            "",
+            "> Free, fast daily markets hub covering 14 global equity indexes, ~900 constituent stock pages with fundamentals & business profiles, daily global movers, and curated macro, company, technical, and podcast links.",
+            "",
+            f"- Site: {SITE_URL}/",
+            f"- Full live market snapshot for AI agents: {SITE_URL}/llms-full.txt",
+            f"- Sitemap: {SITE_URL}/sitemap.xml",
+            f"- RSS Feeds: {SITE_URL}/rss | {SITE_URL}/rss/macro | {SITE_URL}/rss/company | {SITE_URL}/rss/technical | {SITE_URL}/rss/podcasts | {SITE_URL}/rss/stock/<TICKER>",
+            f"- Snapshot Date: {today} ({len(mkts)} global indexes, {len(self.stock_by_sym)} tracked equities)",
+            "",
+            "## Core Pages",
+            f"- [Global Market Indexes]({SITE_URL}/indexes): Live benchmarks across US, Europe, and Asia-Pacific.",
+            f"- [Global Market Movers Today]({SITE_URL}/movers): Top gainers and losers across all 14 indexes.",
+            f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
+            "",
+            "## Live Global Indexes",
+        ]
+        for m in mkts:
+            q = quotes.get(m.get("symbol", "")) or {}
+            lines.append(
+                f"- [{m['name']}]({SITE_URL}/index/{m['slug']}) ({m.get('symbol', '')}, {m.get('region', '')}): "
+                f"{fmt_price(q.get('price'))} ({fmt_pct(q.get('day_pct'))} 1D) — {len(m.get('constituents') or [])} constituents"
+            )
+        movers = []
+        for sym, info in self.stock_by_sym.items():
+            q = quotes.get(sym)
+            if q and q.get("price") is not None and q.get("day_pct") is not None and abs(q["day_pct"]) < 80:
+                movers.append((q["day_pct"], sym, info["name"], q, funds.get(sym) or {}))
+        top_g = sorted(movers, key=lambda x: x[0], reverse=True)[:10]
+        top_l = sorted(movers, key=lambda x: x[0])[:10]
+        lines.extend(["", "## Top Global Gainers (1D)"])
+        for pct, sym, nm, q, f in top_g:
+            lines.append(f"- **{nm} ({sym})**: {fmt_price(q.get('price'), q.get('currency') or '')} ({fmt_pct(pct)}) | Mkt Cap: {fmt_mcap(f.get('marketCap'), f.get('marketCapCurrency') or q.get('currency') or 'USD')} — {SITE_URL}/stock/{quote(sym)}")
+        lines.extend(["", "## Top Global Losers (1D)"])
+        for pct, sym, nm, q, f in top_l:
+            lines.append(f"- **{nm} ({sym})**: {fmt_price(q.get('price'), q.get('currency') or '')} ({fmt_pct(pct)}) | Mkt Cap: {fmt_mcap(f.get('marketCap'), f.get('marketCapCurrency') or q.get('currency') or 'USD')} — {SITE_URL}/stock/{quote(sym)}")
+        if full:
+            arts = fetch_arc_articles()[:35]
+            if arts:
+                lines.extend(["", "## Latest Curated Macro, Company, Technical & Podcast Links"])
+                for a in arts:
+                    lines.append(f"- [{a.get('title', '')}]({a.get('url', '')}) ({a.get('category', '')}, {a.get('source', '')})")
+        lines.append("")
+        return "\n".join(lines)
 
     def render_sitemap(self) -> str:
         today = datetime.date.today().isoformat()
@@ -943,6 +1023,26 @@ class TraderSEO:
             for _, ps, pname, pq, _ in peer_rows[:10]
         )
 
+        stock_faq_pairs = [
+            (
+                f"What is {info['name']} ({symbol}) stock price and market cap?",
+                f"{info['name']} ({symbol}) trades around {fmt_price(price, currency)} ({fmt_pct(day_pct)} 1D) with a market cap of {mcap_str}.",
+            ),
+            (
+                f"What does {info['name']} do?",
+                desc_text,
+            ),
+            (
+                f"Which stock market indexes include {info['name']} ({symbol})?",
+                f"{info['name']} ({symbol}) is a tracked constituent of {mkt_names}." if mkt_names else f"{info['name']} ({symbol}) is tracked on Trader News.",
+            ),
+            (
+                f"What is {info['name']}'s P/E ratio and dividend yield?",
+                f"{info['name']} ({symbol}) has a trailing P/E ratio of {pe_str} and a dividend yield of {div_str} (1Y return: {fmt_pct(ret_1y)}).",
+            ),
+        ]
+        stock_faq_html, stock_faq_ld = render_faq_card_and_ld(stock_faq_pairs)
+
         body = f"""
 <nav class="seo-crumb" aria-label="Breadcrumb">
   <a href="/">Trader News</a><span>/</span>
@@ -975,6 +1075,7 @@ class TraderSEO:
 <div class="seo-grid">
   <div>
     {news_block}
+    {stock_faq_html}
     {broader_block}
   </div>
   <aside>
@@ -1011,7 +1112,7 @@ class TraderSEO:
             description=meta_desc,
             canonical_path=f"/stock/{quote(symbol)}",
             body_html=body,
-            json_ld=[corp_ld, crumb_ld],
+            json_ld=[corp_ld, crumb_ld] + ([stock_faq_ld] if stock_faq_ld else []),
             noindex=thin,
             active_nav="stocks",
             rss_href=f"/rss/stock/{quote(symbol)}",
@@ -1112,6 +1213,29 @@ class TraderSEO:
                 f'<div class="seo-list">{"".join(self._article_row_html(a) for a in matched_arts)}</div></div>'
             )
 
+        top_gainers_txt = ", ".join(f"{sym} ({fmt_pct(q.get('day_pct'))})" for _, sym, _, q, _ in gainers[:3])
+        idx_faq_pairs = [
+            (
+                f"What is the {m['name']} level today?",
+                f"{m['name']} ({idx_sym}) is at {fmt_price(iprice)} ({fmt_pct(iday)} 1D, {fmt_pct(self._period_return(closes, iprice, 365))} 1Y).",
+            ),
+            (
+                f"Which stocks are leading {m['name']} today?",
+                f"Top gainers in {m['name']} include {top_gainers_txt}."
+                if gainers else f"Trader News tracks {len(cons)} major constituents in {m['name']}.",
+            ),
+        ]
+        idx_faq_html, idx_faq_ld = render_faq_card_and_ld(idx_faq_pairs)
+        idx_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"{m['name']} Constituents",
+            "numberOfItems": len(cons),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": f"{name} ({sym})", "url": f"{SITE_URL}/stock/{quote(sym)}"}
+                for i, (_, sym, name, _, _) in enumerate(rows_data[:20])
+            ],
+        }
         body = f"""
 <nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/indexes">Indexes</a><span>/</span><span>{esc(m['name'])}</span></nav>
 <section class="seo-hero">
@@ -1148,6 +1272,7 @@ class TraderSEO:
         </table>
       </div>
     </div>
+    {idx_faq_html}
   </div>
   <aside>
     {f'<div class="seo-card"><h2>Top Gainers</h2><div class="seo-chip-list">{mini_list(gainers)}</div></div>' if gainers else ''}
@@ -1160,6 +1285,7 @@ class TraderSEO:
             description=f"Track {m['name']} ({idx_sym}) live level ({fmt_price(iprice)}, {fmt_pct(iday)}), {len(cons)} constituent stocks, top gainers & losers, and curated news.",
             canonical_path=f"/index/{m['slug']}",
             body_html=body,
+            json_ld=[idx_list_ld] + ([idx_faq_ld] if idx_faq_ld else []),
             active_nav="indexes",
         )
 

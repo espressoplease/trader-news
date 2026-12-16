@@ -8631,3 +8631,46 @@ html[data-theme="dark"] .la-delta.is-down { background: rgba(239, 68, 68, 0.16);
 html[data-theme="dark"] .la-delta.is-flat { background: #1e2430; color: #94a3b8; }
 html[data-theme="dark"] .la-ignore-btn.is-on { background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.36); color: #fbbf24; }
 
+/* Growth Experiment Log on /analytics */
+.gl-section { margin-top: 16px; }
+.gl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.gl-heading { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.gl-sub { margin: 3px 0 0; font-size: 12.5px; color: #646258; }
+.gl-updated { font-size: 11.5px; color: #6e6c62; background: #f0eee5; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+.gl-list { display: flex; flex-direction: column; gap: 12px; }
+.gl-card { border: 1px solid #e4e1d6; border-radius: 11px; padding: 14px 16px; background: #fcfbf7; }
+.gl-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
+.gl-day { font-size: 11.5px; font-weight: 700; color: #1d5c38; background: #eaf5ee; padding: 2px 8px; border-radius: 6px; }
+.gl-cat { font-size: 11px; font-weight: 600; color: #4f4d44; background: #efede4; padding: 2px 8px; border-radius: 6px; }
+.gl-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.gl-status.is-pos { background: #ecfdf5; color: #15803d; }
+.gl-status.is-watch { background: #fffbeb; color: #b45309; }
+.gl-status.is-neg { background: #fef2f2; color: #b91c1c; }
+.gl-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #1a1a18; }
+.gl-thoughts { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: #47463e; }
+.gl-shipped { margin: 0 0 10px; padding-left: 18px; font-size: 13px; color: #36352f; display: flex; flex-direction: column; gap: 3px; }
+.gl-shipped a { color: #1d5c38; text-decoration: none; font-weight: 500; }
+.gl-shipped a:hover { text-decoration: underline; }
+.gl-baseline { font-size: 12px; color: #59574e; background: #f2f0e8; padding: 7px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.5; }
+.gl-label { display: inline-block; font-weight: 700; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.04em; color: #6e6c62; margin-right: 8px; }
+.gl-evals { display: flex; flex-direction: column; gap: 6px; }
+.gl-eval { border-left: 3px solid #22c55e; background: #f0fdf4; padding: 8px 11px; border-radius: 0 8px 8px 0; }
+.gl-eval-head { font-size: 12px; color: #15803d; margin-bottom: 3px; }
+.gl-eval-note { margin: 0; font-size: 12.5px; line-height: 1.45; color: #1e3a2f; }
+.gl-eval-pending { font-size: 12px; color: #78756a; font-style: italic; }
+html[data-theme="dark"] .gl-sub, html[data-theme="dark"] .gl-eval-pending { color: #94a0b2; }
+html[data-theme="dark"] .gl-updated { background: #1e2430; color: #9ea8b8; }
+html[data-theme="dark"] .gl-card { background: #141820; border-color: #262e3c; }
+html[data-theme="dark"] .gl-day { background: #12291f; color: #4ade80; }
+html[data-theme="dark"] .gl-cat { background: #1e2430; color: #b8c2d0; }
+html[data-theme="dark"] .gl-status.is-pos { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+html[data-theme="dark"] .gl-status.is-watch { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+html[data-theme="dark"] .gl-status.is-neg { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+html[data-theme="dark"] .gl-title { color: #eef2f7; }
+html[data-theme="dark"] .gl-thoughts, html[data-theme="dark"] .gl-shipped { color: #b8c2d0; }
+html[data-theme="dark"] .gl-shipped a { color: #4ade80; }
+html[data-theme="dark"] .gl-baseline { background: #1b212d; color: #a8b2c2; }
+html[data-theme="dark"] .gl-eval { background: rgba(34, 197, 94, 0.1); border-left-color: #4ade80; }
+html[data-theme="dark"] .gl-eval-head { color: #4ade80; }
+html[data-theme="dark"] .gl-eval-note { color: #d1fae5; }
+

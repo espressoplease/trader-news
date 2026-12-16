@@ -1,0 +1,65 @@
+{
+  "site": "Trader News",
+  "updatedAt": "2026-12-16",
+  "entries": [
+    {
+      "day": 1,
+      "date": "2026-12-16",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "AEO + SEO",
+      "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
+      "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi — and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
+      "shipped": [
+        { "label": "Live /llms.txt market map", "href": "/llms.txt" },
+        { "label": "Live /llms-full.txt global index & movers snapshot", "href": "/llms-full.txt" },
+        { "label": "Quick Answers + FAQPage JSON-LD on /stock/<TICKER> & /index/<slug>", "href": "/stock/NVDA" },
+        { "label": "ItemList JSON-LD on all 14 global index pages", "href": "/index/ftse-100" },
+        { "label": "Dynamic title/description + DiscussionForumPosting JSON-LD on /item pages", "href": "/" }
+      ],
+      "baseline": {
+        "visitors7d": 377,
+        "pageviews7d": 453,
+        "searchVisitors7d": 15,
+        "aiVisitors7d": 2,
+        "bounceRate": 80.0,
+        "avgDurationSec": 28.3,
+        "outboundClicks7d": 33
+      },
+      "evaluations": []
+    },
+    {
+      "day": 0,
+      "date": "2026-12-11",
+      "status": "early_positive",
+      "statusLabel": "Early Signal (+5d)",
+      "category": "SEO + Feeds",
+      "title": "Programmatic Stock & Global Index Pages (902 Sitemap URLs), RSS & IndexNow",
+      "thoughts": "Trader News already tracked 14 global indexes and ~900 constituents with live quotes, fundamentals, and verified company profiles — all hidden behind JS drill-downs. Exposing dedicated /stock/<TICKER>, /index/<slug>, and /movers pages (especially non-US markets like FTSE 100, DAX, Nifty 50, KOSPI, ASX 200) creates a long-tail organic footprint.",
+      "shipped": [
+        { "label": "Dynamic /sitemap.xml (902 URLs) & /robots.txt", "href": "/sitemap.xml" },
+        { "label": "Dedicated /stock/<TICKER> pages with SVG sparklines & curated news", "href": "/stocks" },
+        { "label": "14 Global Index hubs (/index/<slug>) & /movers", "href": "/indexes" },
+        { "label": "RSS 2.0 feeds including per-stock /rss/stock/<TICKER>", "href": "/rss" },
+        { "label": "IndexNow verification & initial URL submission", "href": "/movers" }
+      ],
+      "baseline": {
+        "visitors7d": 88,
+        "pageviews7d": 109,
+        "searchVisitors7d": 1,
+        "aiVisitors7d": 0,
+        "bounceRate": 78.1,
+        "avgDurationSec": 18.1,
+        "outboundClicks7d": 11
+      },
+      "evaluations": [
+        {
+          "date": "2026-12-16",
+          "daysAfter": 5,
+          "verdict": "Early Signal",
+          "note": "First organic seeds sprouting after 5 days: Google (11 uv), DuckDuckGo (3 uv), ChatGPT (2 uv), Kagi (1 uv), with /index/nifty-50 and /movers already getting first visits. Stock SEO is more competitive than startup dossiers so expect a slower 14–45 day ramp; bounce rate is still high (80%), making engagement/next-read UX a top upcoming priority."
+        }
+      ]
+    }
+  ]
+}

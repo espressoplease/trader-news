@@ -4,7 +4,7 @@
   if (!root) return;
 
   var IGNORE_KEY = 'site_analytics_ignore';
-  var state = { range: '7d', data: null, loading: false, timer: null };
+  var state = { range: '7d', data: null, growthLog: null, loading: false, timer: null };
   var siteName = root.getAttribute('data-site') || document.title || 'Analytics';
 
   function esc(s) {
@@ -241,8 +241,69 @@
         }, function (r) { return r.visitors; }, function (r) { return ' · ' + fmtNum(r.pageviews) + ' pv'; }) + '</div>'
       : '';
 
-    root.innerHTML = headHtml + kpiHtml + chartCard + grid1 + utmBlock + grid2 + grid3;
+    var growthHtml = renderGrowthLog();
+    root.innerHTML = headHtml + kpiHtml + chartCard + grid1 + utmBlock + grid2 + grid3 + growthHtml;
     wireControls();
+  }
+
+  function renderGrowthLog() {
+    var log = state.growthLog;
+    if (!log || !Array.isArray(log.entries) || !log.entries.length) return '';
+    var cards = log.entries.map(function (e) {
+      var stCls = e.status === 'winner' || e.status === 'early_positive' ? 'is-pos'
+        : (e.status === 'reverted' || e.status === 'negative' ? 'is-neg' : 'is-watch');
+      var shippedHtml = (e.shipped || []).length
+        ? '<ul class="gl-shipped">' + e.shipped.map(function (s) {
+            return '<li><a href="' + esc(s.href || '/') + '">' + esc(s.label || s.href || '') + '</a></li>';
+          }).join('') + '</ul>'
+        : '';
+      var base = e.baseline || {};
+      var baseParts = [];
+      if (base.visitors7d != null) baseParts.push('7d visitors: <strong>' + fmtNum(base.visitors7d) + '</strong>');
+      if (base.searchVisitors7d != null) baseParts.push('Search: <strong>' + fmtNum(base.searchVisitors7d) + '</strong>');
+      if (base.aiVisitors7d != null) baseParts.push('AI search: <strong>' + fmtNum(base.aiVisitors7d) + '</strong>');
+      if (base.bounceRate != null) baseParts.push('Bounce: <strong>' + esc(base.bounceRate) + '%</strong>');
+      if (base.avgDurationSec != null) baseParts.push('Avg time: <strong>' + fmtDur(base.avgDurationSec) + '</strong>');
+      if (base.outboundClicks7d != null) baseParts.push('Outbound: <strong>' + fmtNum(base.outboundClicks7d) + '</strong>');
+      var baseHtml = baseParts.length
+        ? '<div class="gl-baseline"><span class="gl-label">Baseline at ship</span>' + baseParts.join(' · ') + '</div>'
+        : '';
+      var evalsHtml = (e.evaluations || []).length
+        ? '<div class="gl-evals">' + e.evaluations.map(function (ev) {
+            return '<div class="gl-eval">' +
+              '<div class="gl-eval-head"><strong>' + esc(ev.verdict || 'Check-in') + '</strong> · ' + esc(ev.date || '') +
+              (ev.daysAfter != null ? ' (+' + esc(ev.daysAfter) + 'd)' : '') + '</div>' +
+              '<p class="gl-eval-note">' + esc(ev.note || '') + '</p>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '<div class="gl-eval-pending">Waiting for data to mature — first check-in at +3d, then +7d / +14d / +30d.</div>';
+
+      return '<article class="gl-card">' +
+        '<div class="gl-card-top">' +
+          '<div class="gl-badges">' +
+            '<span class="gl-day">Day ' + esc(e.day) + ' · ' + esc(e.date || '') + '</span>' +
+            '<span class="gl-cat">' + esc(e.category || 'Growth') + '</span>' +
+            '<span class="gl-status ' + stCls + '">' + esc(e.statusLabel || e.status || 'Shipped') + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<h4 class="gl-title">' + esc(e.title || '') + '</h4>' +
+        '<p class="gl-thoughts">' + esc(e.thoughts || '') + '</p>' +
+        shippedHtml +
+        baseHtml +
+        evalsHtml +
+      '</article>';
+    }).join('');
+
+    return '<section class="la-card gl-section" id="growth-log">' +
+      '<div class="gl-head">' +
+        '<div>' +
+          '<h3 class="gl-heading">Growth Experiment Log</h3>' +
+          '<p class="gl-sub">Daily shipped growth features, hypotheses, and honest multi-week evaluations as results compound.</p>' +
+        '</div>' +
+        (log.updatedAt ? '<span class="gl-updated">Updated ' + esc(log.updatedAt) + '</span>' : '') +
+      '</div>' +
+      '<div class="gl-list">' + cards + '</div>' +
+    '</section>';
   }
 
   function wireControls() {
@@ -257,6 +318,18 @@
     });
     var ig = document.getElementById('la-ignore-toggle');
     if (ig) ig.addEventListener('click', toggleIgnore);
+  }
+
+  function loadGrowthLog() {
+    fetch('/growth-log.json?t=' + Math.floor(Date.now() / 60000), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (log) {
+        if (log && Array.isArray(log.entries)) {
+          state.growthLog = log;
+          if (state.data) render();
+        }
+      })
+      .catch(function () {});
   }
 
   function load(showSpinner) {
@@ -275,6 +348,7 @@
       });
   }
 
+  loadGrowthLog();
   load(true);
   state.timer = window.setInterval(function () {
     if (!document.hidden) load(false);
