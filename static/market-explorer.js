@@ -3317,3 +3317,110 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Podcast quick-jump pills: open any podcast episode on Spotify or Apple Podcasts. */
+(function () {
+  var SPOTIFY_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.58 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.15a.75.75 0 1 1-.33-1.46c4.57-1.05 8.5-.6 11.66 1.33a.75.75 0 0 1 .25 1.03zm1.22-2.72a.94.94 0 0 1-1.29.31c-3.23-1.98-8.15-2.56-11.97-1.4a.94.94 0 1 1-.55-1.8c4.36-1.32 9.79-.68 13.5 1.6a.94.94 0 0 1 .31 1.29zm.1-2.83C14.03 8.57 7.64 8.36 3.94 9.48a1.12 1.12 0 1 1-.65-2.15c4.25-1.29 11.31-1.04 15.77 1.61a1.12 1.12 0 0 1-1.16 1.93z"/></svg>';
+  var APPLE_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="11" r="2.2"/><path d="M12 13.5V21"/><path d="M7.5 16.2a7 7 0 1 1 9 0"/><path d="M9.6 13.8a3.8 3.8 0 1 1 4.8 0"/></svg>';
+  var POD_HOST_RE = /(?:^|\.)(?:podcasts\.apple\.com|open\.spotify\.com|omny\.fm|transistor\.fm|megaphone\.fm|simplecast\.com|overcast\.fm|pocketcasts\.com|acquired\.fm)$/i;
+
+  function cleanPodcastQuery(title, showName) {
+    var t = String(title || '').replace(/\s+/g, ' ').trim();
+    if (t.indexOf(' | ') > 18) t = t.split(' | ')[0].trim();
+    t = t.replace(/\s+[—–-]\s+(?:podcast|episode)$/i, '').replace(/["“”]/g, '').trim();
+    var show = String(showName || '').replace(/\s+/g, ' ').trim();
+    if (show && /^(?:episode|podcast|macro|company|technical|show)$/i.test(show)) show = '';
+    var q = t;
+    if (show && t.toLowerCase().indexOf(show.toLowerCase()) < 0) {
+      q = show + ' ' + t;
+    }
+    if (q.length > 74) {
+      var cut = q.slice(0, 74);
+      var sp = cut.lastIndexOf(' ');
+      q = (sp > 35 ? cut.slice(0, sp) : cut).trim();
+    }
+    return q;
+  }
+
+  function isPodcastUrl(href) {
+    if (!href) return false;
+    try {
+      var u = new URL(href, window.location.origin);
+      if (u.hostname.indexOf('open.spotify.com') >= 0) {
+        return /^\/(?:episode|show)\//i.test(u.pathname);
+      }
+      return POD_HOST_RE.test(u.hostname);
+    } catch (_) { return false; }
+  }
+
+  function buildListenRow(title, showName, href) {
+    var q = cleanPodcastQuery(title, showName);
+    if (!q) return null;
+    var isApple = /podcasts\.apple\.com/i.test(href || '');
+    var isSpotify = /open\.spotify\.com\/(?:episode|show)\//i.test(href || '');
+    var spotifyUrl = isSpotify ? href : ('https://open.spotify.com/search/' + encodeURIComponent(q) + '/episodes');
+    var appleUrl = isApple ? href : ('https://podcasts.apple.com/us/search?term=' + encodeURIComponent(q));
+
+    var row = document.createElement('div');
+    row.className = 'pod-listen-row';
+    row.innerHTML =
+      '<span class="pod-listen-lbl">Listen:</span>' +
+      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Spotify">' +
+        SPOTIFY_SVG + '<span>Spotify</span>' +
+      '</a>' +
+      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Apple Podcasts">' +
+        APPLE_SVG + '<span>Apple Podcasts</span>' +
+      '</a>';
+    return row;
+  }
+
+  function enhancePodcastCards(scope) {
+    var root = scope || document;
+    var cards = root.querySelectorAll ? root.querySelectorAll('.feed-card') : [];
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.dataset.podLinksDone === '1') continue;
+      var hl = card.querySelector('.feed-hl a');
+      if (!hl) continue;
+      var href = hl.getAttribute('href') || '';
+      var isPod = !!card.querySelector('.feed-pill.is-podcast') || isPodcastUrl(href);
+      if (!isPod) continue;
+      card.dataset.podLinksDone = '1';
+      var showEl = card.querySelector('.feed-meta-sub');
+      var showName = showEl ? showEl.textContent : '';
+      var row = buildListenRow(hl.textContent, showName, href);
+      var host = card.querySelector('.feed-content') || card.querySelector('.feed-body');
+      if (row && host) host.appendChild(row);
+    }
+    var fat = root.querySelector ? root.querySelector('table.fatitem') : null;
+    if (fat && fat.dataset.podLinksDone !== '1') {
+      var itemLink = fat.querySelector('.titleline > a');
+      var itemHref = itemLink ? (itemLink.getAttribute('href') || '') : '';
+      if (itemLink && isPodcastUrl(itemHref)) {
+        fat.dataset.podLinksDone = '1';
+        var itemRow = buildListenRow(itemLink.textContent, '', itemHref);
+        var subTd = fat.querySelector('td.subtext');
+        if (itemRow && subTd) subTd.appendChild(itemRow);
+      }
+    }
+  }
+
+  function bootPodcastPills() {
+    enhancePodcastCards(document);
+    var target = document.getElementById('hnmain') || document.body;
+    if (!target || typeof MutationObserver === 'undefined') return;
+    var scheduled = false;
+    var mo = new MutationObserver(function () {
+      if (scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(function () {
+        scheduled = false;
+        enhancePodcastCards(target);
+      });
+    });
+    mo.observe(target, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPodcastPills);
+  else bootPodcastPills();
+})();
