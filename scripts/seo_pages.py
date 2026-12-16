@@ -50,6 +50,41 @@ def fmt_pe(fund: dict[str, Any]) -> str:
     return f"{v:.1f}x" if isinstance(v, (int, float)) and math.isfinite(v) else "—"
 
 
+def fmt_div(fund: dict[str, Any]) -> str:
+    v = fund.get("dividendYieldPct")
+    return f"{v:.2f}%" if isinstance(v, (int, float)) and math.isfinite(v) and v > 0 else "—"
+
+
+FX_TO_USD = {
+    "USD": 1.0,
+    "EUR": 1.08,
+    "GBP": 1.27,
+    "GBp": 0.0127,
+    "JPY": 0.0066,
+    "HKD": 0.128,
+    "INR": 0.0118,
+    "AUD": 0.65,
+    "KRW": 0.00072,
+    "CHF": 1.13,
+    "CAD": 0.72,
+}
+
+
+def mcap_to_usd(val: Optional[float], currency: str = "USD") -> float:
+    if not val or not math.isfinite(val) or val <= 0:
+        return 0.0
+    rate = FX_TO_USD.get(currency or "USD", 1.0)
+    return float(val) * rate
+
+
+MARKET_REGIONS = [
+    ("us", "United States", ("US",), "US equity benchmarks (S&P 500, Nasdaq-100, Dow 30, S&P MidCap 400, Russell 2000), top movers, and mega-cap leaders."),
+    ("europe", "Europe", ("Europe",), "European equity benchmarks (FTSE 100, DAX 40, CAC 40, EURO STOXX 50), top movers, and leading European stocks."),
+    ("asia", "Asia-Pacific", ("Asia", "Asia-Pacific"), "Asia-Pacific equity benchmarks (Nikkei 225, Hang Seng, Nifty 50, ASX 200, KOSPI), daily movers, and regional leaders."),
+]
+MARKET_REGION_MAP = {s: (lbl, regs, desc) for s, lbl, regs, desc in MARKET_REGIONS}
+
+
 def esc(val: Any) -> str:
     return html.escape(str(val or ""), quote=True)
 
@@ -537,7 +572,10 @@ def render_layout(
         ("/", "Live Markets", "home"),
         ("/indexes", "Indexes", "indexes"),
         ("/movers", "Movers", "movers"),
-        ("/stocks", "Stocks", "stocks"),
+        ("/mega-caps", "Mega-Caps", "megacaps"),
+        ("/dividends", "Dividends", "dividends"),
+        ("/value", "Value", "value"),
+        ("/regions", "Regions", "regions"),
         ("/rss", "RSS", "rss"),
     ]
     nav_html = "".join(
@@ -721,6 +759,17 @@ class TraderSEO:
             return self.render_index_page(slug)
         if clean_path == "/movers":
             return 200, "text/html; charset=utf-8", self.render_movers_page()
+        if clean_path == "/mega-caps":
+            return 200, "text/html; charset=utf-8", self.render_screener_page("mega-caps")
+        if clean_path == "/dividends":
+            return 200, "text/html; charset=utf-8", self.render_screener_page("dividends")
+        if clean_path == "/value":
+            return 200, "text/html; charset=utf-8", self.render_screener_page("value")
+        if clean_path == "/regions":
+            return 200, "text/html; charset=utf-8", self.render_regions_page()
+        if clean_path.startswith("/region/"):
+            slug = clean_path.split("/", 2)[2].lower()
+            return self.render_region_page(slug)
         if clean_path == "/stocks":
             return 200, "text/html; charset=utf-8", self.render_stocks_directory()
         if clean_path.startswith("/stock/"):
@@ -765,6 +814,10 @@ class TraderSEO:
             "## Core Pages",
             f"- [Global Market Indexes]({SITE_URL}/indexes): Live benchmarks across US, Europe, and Asia-Pacific.",
             f"- [Global Market Movers Today]({SITE_URL}/movers): Top gainers and losers across all 14 indexes.",
+            f"- [Largest Global Companies (Mega-Caps)]({SITE_URL}/mega-caps): Top 100 public companies ranked by USD market cap.",
+            f"- [Highest Dividend Yield Stocks]({SITE_URL}/dividends): Top dividend-paying companies across US, Europe, and Asia-Pacific.",
+            f"- [Lowest P/E Global Value Stocks]({SITE_URL}/value): Profitable large-cap equities trading at the lowest trailing P/E multiples.",
+            f"- [Regional Markets]({SITE_URL}/regions): Dedicated hubs for US (/region/us), Europe (/region/europe), and Asia-Pacific (/region/asia).",
             f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
             "",
             "## Live Global Indexes",
@@ -804,8 +857,14 @@ class TraderSEO:
             ("/", today, "hourly", "1.0"),
             ("/indexes", today, "hourly", "0.9"),
             ("/movers", today, "hourly", "0.9"),
+            ("/mega-caps", today, "daily", "0.85"),
+            ("/dividends", today, "daily", "0.85"),
+            ("/value", today, "daily", "0.85"),
+            ("/regions", today, "daily", "0.85"),
             ("/stocks", today, "daily", "0.85"),
         ]
+        for r_slug, _, _, _ in MARKET_REGIONS:
+            urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
         for m in self._canonical_markets():
             urls.append((f"/index/{m['slug']}", today, "hourly", "0.85"))
         # Only index stock pages with genuine data (live price AND either verified profile or fundamentals)
@@ -1357,4 +1416,238 @@ class TraderSEO:
             canonical_path="/stocks",
             body_html=body,
             active_nav="stocks",
+        )
+
+    def render_screener_page(self, mode: str) -> str:
+        quotes, funds = self._load_quotes_and_funds()
+        items = []
+        for sym, info in self.stock_by_sym.items():
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            price = q.get("price")
+            if price is None:
+                continue
+            mcap_raw = f.get("marketCap")
+            mcap_curr = f.get("marketCapCurrency") or q.get("currency") or "USD"
+            mcap_usd = mcap_to_usd(mcap_raw, mcap_curr)
+            pe = f.get("trailingPE")
+            div = f.get("dividendYieldPct")
+            mname = info["markets"][0]["name"] if info["markets"] else ""
+            mslug = info["markets"][0]["slug"] if info["markets"] else ""
+            if mode == "mega-caps":
+                if mcap_usd < 1e9:
+                    continue
+                score = mcap_usd
+            elif mode == "dividends":
+                if not isinstance(div, (int, float)) or not math.isfinite(div) or div < 0.5 or div > 15.0 or mcap_usd < 1e9:
+                    continue
+                score = div
+            else:  # value
+                if not isinstance(pe, (int, float)) or not math.isfinite(pe) or pe < 3.0 or pe > 25.0 or mcap_usd < 1e9:
+                    continue
+                score = -pe
+            items.append((score, sym, info["name"], mname, mslug, q, f, mcap_usd))
+        items.sort(key=lambda x: x[0], reverse=True)
+        top = items[:80]
+
+        cfg = {
+            "mega-caps": (
+                "Largest Global Public Companies by Market Cap",
+                f"Largest Public Companies by Market Cap Worldwide | {SITE_NAME}",
+                "Live global leaderboard of the largest public companies by USD-normalized market capitalization across US, European, and Asia-Pacific equity indexes.",
+                "/mega-caps",
+                "megacaps",
+                "What are the largest public companies by market cap worldwide?",
+            ),
+            "dividends": (
+                "Highest Dividend Yield Global Stocks",
+                f"Highest Dividend Yield Global Stocks (US, Europe & Asia) | {SITE_NAME}",
+                "Top dividend-paying large-cap stocks across S&P 500, FTSE 100, DAX, Nikkei 225, Hang Seng, Nifty 50, and ASX 200 — updated daily.",
+                "/dividends",
+                "dividends",
+                "Which global large-cap stocks currently have the highest dividend yields?",
+            ),
+            "value": (
+                "Lowest P/E Global Value Stocks",
+                f"Lowest P/E Value Stocks Across Global Markets | {SITE_NAME}",
+                "Profitable large-cap equities trading at the lowest trailing P/E ratios across 14 global stock indexes, with live prices, market cap, and dividend yields.",
+                "/value",
+                "value",
+                "Which large-cap global stocks trade at the lowest P/E ratios?",
+            ),
+        }[mode]
+        h1, page_title, desc, canon, nav_key, faq_q = cfg
+
+        rows = []
+        for idx, (_, sym, name, mname, mslug, q, f, mcap_usd) in enumerate(top, 1):
+            dp = q.get("day_pct")
+            dp_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            idx_link = f'<a href="/index/{esc(mslug)}" style="color:var(--seo-muted);font-size:12px">{esc(mname)}</a>' if mslug else ""
+            rows.append(
+                f'<tr>'
+                f'<td><strong>#{idx}</strong></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a><div>{idx_link}</div></td>'
+                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+                f'<td class="seo-num {dp_cls}">{esc(fmt_pct(dp))}</td>'
+                f'<td class="seo-num"><strong>{esc(fmt_mcap(mcap_usd, "USD"))}</strong></td>'
+                f'<td class="seo-num">{esc(fmt_pe(f))}</td>'
+                f'<td class="seo-num">{esc(fmt_div(f))}</td>'
+                f'</tr>'
+            )
+
+        top5_txt = ", ".join(
+            f"{name} ({sym})" + (f" at {fmt_div(f)}" if mode == "dividends" else f" at {fmt_pe(f)} P/E" if mode == "value" else f" ({fmt_mcap(mcap_usd, 'USD')})")
+            for _, sym, name, _, _, _, f, mcap_usd in top[:5]
+        )
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (faq_q, f"Current leaders tracked on Trader News include {top5_txt}."),
+            ("Which markets are included in this screen?", "This screen spans all 14 global indexes tracked on Trader News across the US, Europe, and Asia-Pacific, filtering for large-cap companies (≥ $1B USD market cap)."),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": h1,
+            "numberOfItems": len(top),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": f"{name} ({sym})", "url": f"{SITE_URL}/stock/{quote(sym)}"}
+                for i, (_, sym, name, _, _, _, _, _) in enumerate(top[:20])
+            ],
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>{esc(h1)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(h1)}</h1>
+  <p class="seo-sub">{esc(desc)}</p>
+  <div class="seo-pills">
+    <a class="seo-pill" href="/mega-caps">Mega-Caps</a>
+    <a class="seo-pill" href="/dividends">Highest Dividends</a>
+    <a class="seo-pill" href="/value">Lowest P/E Value</a>
+    <a class="seo-pill" href="/movers">Today's Movers</a>
+    <a class="seo-pill" href="/regions">By Region</a>
+  </div>
+</section>
+<div class="seo-card">
+  <h2>Top {len(top)} Global Equities (USD-Normalized Market Cap)</h2>
+  <div class="seo-table-wrap">
+    <table class="seo-table">
+      <thead><tr><th>#</th><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th><th class="seo-num">Mkt Cap (~USD)</th><th class="seo-num">P/E</th><th class="seo-num">Div Yield</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table>
+  </div>
+</div>
+{faq_html}"""
+        return render_layout(
+            title=page_title,
+            description=desc,
+            canonical_path=canon,
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav=nav_key,
+        )
+
+    def render_regions_page(self) -> str:
+        mkts = self._canonical_markets()
+        quotes, _ = self._load_quotes_and_funds([m["symbol"] for m in mkts if m.get("symbol")])
+        cards = []
+        for slug, label, reg_names, desc in MARKET_REGIONS:
+            rm = [m for m in mkts if m.get("region") in reg_names]
+            stock_cnt = sum(len(m.get("constituents") or []) for m in rm)
+            cards.append(
+                f'<a class="seo-hub-card" href="/region/{slug}">'
+                f'<div class="seo-hub-name"><span>{esc(label)} Markets</span><span>{len(rm)} indexes</span></div>'
+                f'<div class="seo-hub-meta"><span>{stock_cnt} tracked stocks</span></div>'
+                f'<p class="seo-sub" style="margin:6px 0 0;font-size:12.5px">{esc(desc)}</p>'
+                f'</a>'
+            )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Regional Markets</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Equity Markets by Region</h1>
+  <p class="seo-sub">Live index performance, daily movers, and top public companies grouped by United States, Europe, and Asia-Pacific.</p>
+</section>
+<div class="seo-hub-grid">{"".join(cards)}</div>"""
+        return render_layout(
+            title=f"Global Stock Markets by Region (US, Europe & Asia-Pacific) | {SITE_NAME}",
+            description="Explore live stock market benchmarks, top gainers & losers, and leading public companies across US, European, and Asia-Pacific equity markets.",
+            canonical_path="/regions",
+            body_html=body,
+            active_nav="regions",
+        )
+
+    def render_region_page(self, slug: str) -> tuple[int, str, str]:
+        if slug not in MARKET_REGION_MAP:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Region Not Found | {SITE_NAME}",
+                description="This regional market page was not found.",
+                canonical_path=f"/region/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Region not found</h1><p class="seo-sub"><a href="/regions">View all regional markets →</a></p></div>',
+                noindex=True,
+            )
+        label, reg_names, desc = MARKET_REGION_MAP[slug]
+        rm = [m for m in self._canonical_markets() if m.get("region") in reg_names]
+        idx_syms = [m["symbol"] for m in rm if m.get("symbol")]
+        reg_stocks = []
+        seen_s = set()
+        for m in rm:
+            for p in (m.get("constituents") or []):
+                if isinstance(p, list) and len(p) >= 2:
+                    s = str(p[0]).upper()
+                    if s not in seen_s:
+                        seen_s.add(s)
+                        reg_stocks.append((s, str(p[1]), m["name"], m["slug"]))
+        quotes, funds = self._load_quotes_and_funds(idx_syms + [s for s, _, _, _ in reg_stocks])
+
+        idx_cards = []
+        for m in rm:
+            q = quotes.get(m.get("symbol", "")) or {}
+            dp = q.get("day_pct")
+            cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            idx_cards.append(
+                f'<a class="seo-hub-card" href="/index/{esc(m["slug"])}">'
+                f'<div class="seo-hub-name"><span>{esc(m["name"])}</span><span class="{cls}">{esc(fmt_pct(dp))}</span></div>'
+                f'<div class="seo-hub-meta"><span>{len(m.get("constituents") or [])} constituents</span><span>{esc(fmt_price(q.get("price")))}</span></div>'
+                f'</a>'
+            )
+
+        ranked = []
+        for sym, name, mname, mslug in reg_stocks:
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            if q.get("price") is not None:
+                mcap_u = mcap_to_usd(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD")
+                ranked.append((mcap_u, sym, name, mname, mslug, q, f))
+        ranked.sort(key=lambda x: x[0], reverse=True)
+        top_table = "".join(
+            f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+            f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a></td>'
+            f'<td><a href="/index/{esc(mslug)}" style="color:var(--seo-muted)">{esc(mname)}</a></td>'
+            f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+            f'<td class="seo-num {("seo-up" if (q.get("day_pct") or 0) > 0 else "seo-down" if (q.get("day_pct") or 0) < 0 else "")}">{esc(fmt_pct(q.get("day_pct")))}</td>'
+            f'<td class="seo-num">{esc(fmt_mcap(mcap_u, "USD"))}</td></tr>'
+            for mcap_u, sym, name, mname, mslug, q, _ in ranked[:30]
+        )
+
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/regions">Regions</a><span>/</span><span>{esc(label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(label)} Stock Markets — Indexes &amp; Leading Equities</h1>
+  <p class="seo-sub">{esc(desc)}</p>
+</section>
+<div class="seo-hub-grid" style="margin-bottom:18px">{"".join(idx_cards)}</div>
+<div class="seo-card">
+  <h2>Largest {esc(label)} Public Companies (by ~USD Market Cap)</h2>
+  <div class="seo-table-wrap">
+    <table class="seo-table">
+      <thead><tr><th>Ticker</th><th>Company</th><th>Index</th><th class="seo-num">Price</th><th class="seo-num">1D</th><th class="seo-num">Mkt Cap (~USD)</th></tr></thead>
+      <tbody>{top_table}</tbody>
+    </table>
+  </div>
+</div>"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{label} Stock Markets — Live Indexes & Top Stocks | {SITE_NAME}",
+            description=desc,
+            canonical_path=f"/region/{slug}",
+            body_html=body,
+            active_nav="regions",
         )

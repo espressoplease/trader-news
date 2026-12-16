@@ -8728,3 +8728,50 @@ html[data-theme="dark"] .pod-listen-pill.is-apple {
 }
 html[data-theme="dark"] .pod-listen-pill.is-apple:hover { background: rgba(168, 85, 247, 0.25); }
 
+/* Keep reading related-stories box on /item pages */
+.item-related-box {
+  margin: 18px 0 8px;
+  padding: 15px 17px;
+  border: 1px solid #e4e1d6;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.item-related-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.item-related-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: #1a1a18; }
+.item-related-links { font-size: 12px; color: #646258; }
+.item-related-links a { color: #1d5c38; text-decoration: none; font-weight: 500; }
+.item-related-links a:hover { text-decoration: underline; }
+.item-related-list { display: flex; flex-direction: column; gap: 7px; }
+.item-related-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid #ece9df;
+  border-radius: 9px;
+  background: #fcfbf7;
+  text-decoration: none !important;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.item-related-row:hover { border-color: #b7d8c2; background: #f3faf5; }
+.item-related-title { font-size: 13.5px; font-weight: 600; color: #1c1c19; line-height: 1.35; }
+.item-related-meta { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; font-size: 11.5px; color: #6e6c62; }
+.item-related-cat { text-transform: uppercase; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; padding: 2px 6px; border-radius: 5px; background: #eaf5ee; color: #1d5c38; }
+html[data-theme="dark"] .item-related-box { background: #141820; border-color: #262e3c; }
+html[data-theme="dark"] .item-related-head h3 { color: #eef2f7; }
+html[data-theme="dark"] .item-related-links { color: #94a0b2; }
+html[data-theme="dark"] .item-related-links a { color: #4ade80; }
+html[data-theme="dark"] .item-related-row { background: #1a202c; border-color: #283142; }
+html[data-theme="dark"] .item-related-row:hover { border-color: #365743; background: #1d2824; }
+html[data-theme="dark"] .item-related-title { color: #eef2f7; }
+html[data-theme="dark"] .item-related-meta { color: #94a0b2; }
+html[data-theme="dark"] .item-related-cat { background: #12291f; color: #4ade80; }
+

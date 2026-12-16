@@ -94,10 +94,11 @@
 ; (production nginx routes these directly to Python; this hook keeps local dev identical).
 (def market-seo-path? (p)
   (or (in p "robots.txt" "sitemap.xml" "llms.txt" "llms-full.txt" "rss" "feed" "feed.xml"
-            "stocks" "indexes" "movers")
+            "stocks" "indexes" "movers" "mega-caps" "dividends" "value" "regions")
       (begins p "rss/")
       (begins p "stock/")
       (begins p "index/")
+      (begins p "region/")
       (begins p "indexnow-")))
 
 (= seo-proxy-hook*

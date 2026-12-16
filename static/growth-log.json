@@ -1,7 +1,33 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-16 10:00 GMT",
   "entries": [
+    {
+      "day": 2,
+      "date": "2026-12-16",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "Sub-Pages + Retention",
+      "title": "Global Stock Screens (/mega-caps, /dividends, /value), Regional Hubs & /item Related Reading",
+      "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 — Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
+      "shipped": [
+        { "label": "Largest Global Public Companies (/mega-caps, USD-normalized)", "href": "/mega-caps" },
+        { "label": "Highest Dividend Yield Global Stocks (/dividends)", "href": "/dividends" },
+        { "label": "Lowest P/E Global Value Stocks (/value)", "href": "/value" },
+        { "label": "Regional Market Hubs (/regions, /region/us, /region/europe, /region/asia)", "href": "/regions" },
+        { "label": "'Keep reading on Trader News' related-stories module on /item pages", "href": "/" }
+      ],
+      "baseline": {
+        "visitors7d": 397,
+        "pageviews7d": 473,
+        "searchVisitors7d": 15,
+        "aiVisitors7d": 2,
+        "bounceRate": 80.9,
+        "avgDurationSec": 32.1,
+        "outboundClicks7d": 30
+      },
+      "evaluations": []
+    },
     {
       "day": 1,
       "date": "2026-12-16",
@@ -26,7 +52,14 @@
         "avgDurationSec": 28.3,
         "outboundClicks7d": 33
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-16",
+          "daysAfter": 0,
+          "verdict": "Too Early (+10h Note)",
+          "note": "Only 10 hours since deploy; 7d visitors ticked up to 397 (avg duration up to 32.1s). First real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
+        }
+      ]
     },
     {
       "day": 0,
@@ -57,7 +90,7 @@
           "date": "2026-12-16",
           "daysAfter": 5,
           "verdict": "Early Signal",
-          "note": "First organic seeds sprouting after 5 days: Google (11 uv), DuckDuckGo (3 uv), ChatGPT (2 uv), Kagi (1 uv), with /index/nifty-50 and /movers already getting first visits. Stock SEO is more competitive than startup dossiers so expect a slower 14–45 day ramp; bounce rate is still high (80%), making engagement/next-read UX a top upcoming priority."
+          "note": "First non-US stock page (/stock/4502 — Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
         }
       ]
     }

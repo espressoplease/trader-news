@@ -3424,3 +3424,71 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPodcastPills);
   else bootPodcastPills();
 })();
+
+/* Related stories & stock ticker links on /item?id=... pages to reduce single-page bounces. */
+(function () {
+  if (window.location.pathname !== '/item') return;
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function tokenize(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function (w) { return w.length >= 4; });
+  }
+  function run() {
+    var fat = document.querySelector('table.fatitem');
+    if (!fat || document.getElementById('tn-item-related')) return;
+    var titleEl = fat.querySelector('.titleline > a');
+    var curTitle = titleEl ? titleEl.textContent.trim() : '';
+    var curHref = titleEl ? (titleEl.getAttribute('href') || '') : '';
+    var params = new URLSearchParams(window.location.search);
+    var curId = params.get('id') || '';
+    var words = tokenize(curTitle);
+
+    fetch('/articles.json?limit=90', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.articles)) return;
+        var scored = data.articles.filter(function (a) {
+          if (!a || !a.title) return false;
+          if (curId && String(a.id) === curId) return false;
+          if (curHref && a.url === curHref) return false;
+          return true;
+        }).map(function (a) {
+          var s = 0;
+          var aWords = tokenize(a.title + ' ' + (a.tags || []).join(' ') + ' ' + (a.symbols || []).join(' ') + ' ' + (a.source || ''));
+          for (var i = 0; i < words.length; i++) {
+            if (aWords.indexOf(words[i]) >= 0) s += 3;
+          }
+          return { item: a, score: s };
+        });
+        scored.sort(function (x, y) { return (y.score - x.score) || ((y.item.time || 0) - (x.item.time || 0)); });
+        var picks = scored.slice(0, 5).map(function (x) { return x.item; });
+        if (!picks.length) return;
+
+        var box = document.createElement('section');
+        box.id = 'tn-item-related';
+        box.className = 'item-related-box';
+        box.innerHTML =
+          '<div class="item-related-head">' +
+            '<h3>Keep reading on Trader News</h3>' +
+            '<div class="item-related-links"><a href="/">Live Markets</a> · <a href="/movers">Movers</a> · <a href="/mega-caps">Mega-Caps</a> · <a href="/dividends">Dividends</a> · <a href="/value">Value</a></div>' +
+          '</div>' +
+          '<div class="item-related-list">' +
+          picks.map(function (a) {
+            var href = a.id ? ('/item?id=' + encodeURIComponent(a.id)) : (a.url || '/');
+            var cat = a.category ? ('<span class="item-related-cat">' + esc(a.category) + '</span>') : '';
+            var src = a.source ? ('<span>' + esc(a.source) + '</span>') : '';
+            return '<a class="item-related-row" href="' + esc(href) + '">' +
+              '<span class="item-related-title">' + esc(a.title) + '</span>' +
+              '<span class="item-related-meta">' + cat + src + '</span>' +
+            '</a>';
+          }).join('') +
+          '</div>';
+        var bigboxTd = document.querySelector('#bigbox > td') || fat.parentNode;
+        if (bigboxTd) bigboxTd.appendChild(box);
+      })
+      .catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
