@@ -1159,7 +1159,12 @@
            '&tags=' + encodeURIComponent((article.tags || []).join(',')) +
            '&how=' + how);
 
-      fetch(reqUrl, { credentials: 'same-origin' })
+      fetch(reqUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'js=t'
+      })
         .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
         .then(function (data) {
           if (data && data.ok) {

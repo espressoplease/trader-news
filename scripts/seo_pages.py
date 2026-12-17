@@ -847,6 +847,7 @@ class TraderSEO:
             "Allow: /",
             "Disallow: /vote",
             "Disallow: /vote-url",
+            "Disallow: /hide",
             "Disallow: /login",
             "Disallow: /oauth-",
             "Disallow: /p",

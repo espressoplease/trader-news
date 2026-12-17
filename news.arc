@@ -2051,6 +2051,7 @@
             (tag (a id    (string 'up_ s!id)
                     class (string "clicky vote-btn feed-stub" (if already " is-voted"))
                     title (if already "Remove upvote" "Upvote")
+                    rel   "nofollow"
                     href  (vote-url s nextdir whence))
               (lucide-triangle-svg)
               (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))))
@@ -2333,6 +2334,23 @@
        (whenlet tok (anon-voter-token)
          (mem i!id (anon-votes* tok)))))
 
+(def vote-bot-ua? (ua)
+  (and (isa ua 'string)
+       (let low (downcase ua)
+         (some [findsubseq _ low]
+               '("bot" "crawler" "spider" "slurp" "curl/" "wget/" "python-"
+                 "headless" "bytespider" "gptbot" "claudebot" "bingpreview"
+                 "facebookexternalhit" "semrush" "ahrefs" "mj12bot" "dotbot"
+                 "yandex" "baidu" "petalbot" "applebot" "duckduckbot")))))
+
+(def anon-vote-allowed? ((o is-js t))
+  (and (is (the request-method) 'post)
+       is-js
+       (no (vote-bot-ua? (the visitor-agent)))))
+
+(def anon-voter-ip ()
+  (or (the visitor-ip) (ip)))
+
 (def anon-vote-for (i)
   (w/lock anon-vote-lock*
     (when (news-type&live i)
@@ -2340,7 +2358,7 @@
                    (let fresh (rand-string 24)
                      (set-anon-voter-cookie fresh)
                      fresh))
-        (let voter-ip (ip)
+        (let voter-ip (anon-voter-ip)
           (unless (or (mem i!id (anon-votes* tok))
                       (and voter-ip (mem i!id (anon-ip-votes* voter-ip))))
             (++ i!score 1)
@@ -2362,7 +2380,7 @@
           (save-item i)
           (pull i!id (anon-votes* tok))
           (todisk anon-votes*)
-          (whenlet voter-ip (ip)
+          (whenlet voter-ip (anon-voter-ip)
             (pull i!id (anon-ip-votes* voter-ip)))
           (uncache-comment i!id))))))
 
@@ -2388,6 +2406,7 @@
                           (if (is dir 'up)
                               (string "clicky vote-btn" (if already " is-voted"))
                               (string 'clicky (if already " nosee"))))
+                rel   "nofollow"
                 href  (vote-url i nextdir whence))
           (if (is dir 'up)
               (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
@@ -2435,13 +2454,17 @@
          (flink {pr "Can't make that vote."})
         (no user)
          (if (is how 'up)
-              (do (anon-vote-for i)
-                  (logvote i)
-                  (if is-js (vote-json-response i t) whence))
+              (if (anon-vote-allowed? is-js)
+                  (do (anon-vote-for i)
+                      (logvote i)
+                      (if is-js (vote-json-response i t) whence))
+                  (if is-js (vote-json-response i (anon-voted i)) whence))
              (is how 'un)
-              (do (anon-unvote-for i)
-                  (logvote i)
-                  (if is-js (vote-json-response i nil) whence))
+              (if (anon-vote-allowed? is-js)
+                  (do (anon-unvote-for i)
+                      (logvote i)
+                      (if is-js (vote-json-response i nil) whence))
+                  (if is-js (vote-json-response i (anon-voted i)) whence))
               (flink
                 {login-page 'both "You have to be logged in to downvote."
                             (list {do (newslog 'vote-login)

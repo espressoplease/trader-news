@@ -343,6 +343,11 @@
           (prheader "Cache-Control" "no-store")
           (prn)
           (prjson (obj ok 'false error "Invalid vote direction")))
+        (and (no user) (no (anon-vote-allowed? t)))
+         (responding type-header*!json
+           (prheader "Cache-Control" "no-store")
+           (prn)
+           (prjson (obj ok 'false error "POST required for anonymous votes")))
         (let syms (and arg!symbols (keep [~blank _] (map [upcase:trim _] (tokens arg!symbols #\,))))
           (let tags (and arg!tags (keep [~blank _] (map [downcase:trim _] (tokens arg!tags #\,))))
             (iflet i (ensure-story-for-url url title (or source "") syms tags)
@@ -506,7 +511,7 @@
   (let fresh-count (count fresh-frontpage-story stories*)
     (let missing (- market-backlog-initial-count* fresh-count)
       (when (and (> missing 0) (backlog-pending))
-        (backlog-publish-latest missing)))))
+        (backlog-publish-balanced missing)))))
 
 (def backlog-cat-priority (cat)
   ; Lower priority number = more recently used. Unseen categories win first.
@@ -533,12 +538,18 @@
 
 (def backlog-publish-balanced ((o n 1))
   (let published nil
-    (repeat n
-      (whenlet entry (backlog-pick-balanced-entry (backlog-pending))
-        (let cat (backlog-entry-category entry)
-          (whenlet id (backlog-publish-entry entry)
-            (backlog-note-published-cat cat)
-            (push id published)))))
+    (let base-time (seconds)
+      (for idx 0 (- n 1)
+        (whenlet entry (backlog-pick-balanced-entry (backlog-pending))
+          (let cat (backlog-entry-category entry)
+            (whenlet id (backlog-publish-entry entry)
+              (when (and (> n 1) (item id))
+                (let s (item id)
+                  (= s!time (- base-time (* idx 120)))
+                  (save-item s)
+                  (adjust-rank s)))
+              (backlog-note-published-cat cat)
+              (push id published))))))
     (when published
       (= market-backlog-last-published* (seconds))
       (todisk market-backlog-last-published*))

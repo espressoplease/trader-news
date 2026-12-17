@@ -99,7 +99,12 @@ function vote (id, how, auth, _goto) {
     else if (how == 'up') stored[id] = { voted: true, at: Date.now() };
     writeAnonVotes(stored);
   }
-  fetch(vurl(id, how, auth, _goto), { credentials: 'same-origin' })
+  fetch(vurl(id, how, auth, _goto), {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'js=t'
+  })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       if (data && typeof data.score === 'number') {

@@ -393,11 +393,11 @@ Connection: close"))
           args
           (and (is type 'post)
                (some (fn (s)
-                       (and (begins s "Content-Length:")
+                       (and (begins (downcase s) "content-length:")
                             (errsafe (as!int:cadr:tokens s))))
                      (cdr lines)))
           (some (fn (s)
-                  (and (begins s "Cookie:")
+                  (and (begins (downcase s) "cookie:")
                        (parsecookies s)))
                 (cdr lines)))))
 
