@@ -67,6 +67,23 @@ def _text_w(draw, text: str, font) -> int:
         return len(text) * 10
 
 
+def _truncate(draw, text: str, font, max_w: int) -> str:
+    raw = (text or "").strip()
+    if not raw or _text_w(draw, raw, font) <= max_w:
+        return raw
+    lo, hi = 1, len(raw)
+    best = raw[:1] + "..."
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        cand = raw[:mid].rstrip(" .,;:-") + "..."
+        if _text_w(draw, cand, font) <= max_w:
+            best = cand
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
 def _wrap(draw, text: str, font, max_w: int, max_lines: int = 2) -> list[str]:
     words = (text or "").split()
     if not words:
@@ -181,9 +198,7 @@ def _draw_stat_strip(draw, stats: list[tuple[str, str]], y: int = 418):
         draw.rounded_rectangle((x0, y, x1, y + 92), radius=14, fill=(22, 34, 29, 255), outline=(40, 62, 53, 255), width=1)
         draw.text((x0 + 20, y + 14), k.upper(), font=_font(15, bold=True), fill=(148, 168, 160, 255))
         vf = _font(27, bold=True)
-        val = v or "—"
-        while _text_w(draw, val, vf) > box_w - 40 and len(val) > 5:
-            val = val[:-2].rstrip() + "..."
+        val = _truncate(draw, v or "—", vf, box_w - 40)
         draw.text((x0 + 20, y + 42), val, font=vf, fill=(248, 250, 249, 255))
 
 
