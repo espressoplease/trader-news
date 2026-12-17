@@ -1727,12 +1727,23 @@ class TraderSEO:
         )
 
     def _load_5d_returns_map(self, quotes: dict[str, dict[str, Any]]) -> dict[str, float]:
-        cutoff = int(time.time()) - 9 * 86400
+        now = int(time.time())
+        cutoff_1d = now - 9 * 86400
+        cutoff_5d = now - 7 * 86400
+        idx_syms = [m["symbol"] for m in self._canonical_markets() if m.get("symbol")]
         with self.connect() as conn:
             rows = conn.execute(
                 "SELECT symbol, ts, close FROM bars WHERE interval = '1d' AND ts >= ? AND close IS NOT NULL ORDER BY symbol, ts ASC",
-                (cutoff,),
+                (cutoff_1d,),
             ).fetchall()
+            idx_base: dict[str, float] = {}
+            for sym in idx_syms:
+                r = conn.execute(
+                    "SELECT close FROM bars WHERE symbol = ? AND interval IN ('2m', '30m', '1d') AND ts >= ? AND close IS NOT NULL ORDER BY ts ASC LIMIT 1",
+                    (sym, cutoff_5d),
+                ).fetchone()
+                if r and r["close"]:
+                    idx_base[sym] = float(r["close"])
         first_by_sym: dict[str, list[float]] = {}
         for r in rows:
             first_by_sym.setdefault(r["symbol"], []).append(float(r["close"]))
@@ -1742,9 +1753,17 @@ class TraderSEO:
             cur = q.get("price")
             if cur is None and vals:
                 cur = vals[-1]
-            # Pick close ~5 trading sessions back
             base = vals[max(0, len(vals) - 6)] if len(vals) >= 2 else None
             if cur is not None and base and base > 0:
+                pct = (float(cur) - base) / base * 100.0
+                if math.isfinite(pct) and abs(pct) < 85.0:
+                    out[sym] = pct
+        for sym, base in idx_base.items():
+            if sym in out:
+                continue
+            q = quotes.get(sym) or {}
+            cur = q.get("price")
+            if cur is not None and base > 0:
                 pct = (float(cur) - base) / base * 100.0
                 if math.isfinite(pct) and abs(pct) < 85.0:
                     out[sym] = pct
