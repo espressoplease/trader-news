@@ -332,8 +332,13 @@
     var sisterLink = document.createElement('a');
     sisterLink.href = 'https://venturenews.fyi';
     sisterLink.className = 'topbar-sister-link is-venture';
-    sisterLink.innerHTML = '<span>Visit Venture News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
+    sisterLink.innerHTML = '<span>Venture News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(sisterLink);
+    var mlLink = document.createElement('a');
+    mlLink.href = 'https://mlnews.fyi';
+    mlLink.className = 'topbar-sister-link is-ml';
+    mlLink.innerHTML = '<span>ML News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
+    right.appendChild(mlLink);
     if (accountSpan) {
       var acctWrap = document.createElement('div'); acctWrap.className = 'trader-topbar-account';
       var meLink = accountSpan.querySelector('#me');

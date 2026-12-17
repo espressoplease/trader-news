@@ -7769,6 +7769,26 @@ html[data-theme="dark"] .topbar-sister-link:hover {
   border-color: rgba(165, 180, 252, 0.5) !important;
   color: #c7d2fe !important;
 }
+.topbar-sister-link.is-ml {
+  background: #f3eefa !important;
+  border-color: #d8cbf6 !important;
+  color: #6d28d9 !important;
+}
+.topbar-sister-link.is-ml:hover {
+  background: #eae1f8 !important;
+  border-color: #c0aaf0 !important;
+  color: #5b21b6 !important;
+}
+html[data-theme="dark"] .topbar-sister-link.is-ml {
+  background: rgba(167, 139, 250, 0.14) !important;
+  border-color: rgba(196, 181, 253, 0.34) !important;
+  color: #c4b5fd !important;
+}
+html[data-theme="dark"] .topbar-sister-link.is-ml:hover {
+  background: rgba(167, 139, 250, 0.22) !important;
+  border-color: rgba(196, 181, 253, 0.5) !important;
+  color: #ddd6fe !important;
+}
 @media only screen and (max-width: 760px) {
   .topbar-sister-link {
     height: 28px;
