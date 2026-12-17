@@ -25,7 +25,15 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import quote, unquote, urlparse
 
+try:
+    import og_cards
+except Exception:
+    og_cards = None  # type: ignore
+
 log = logging.getLogger("trader-seo")
+
+# Exclude non-public placeholders & secondary share classes from global cap leaderboards
+SCREENER_EXCLUDE_SYMS = {"SPCX", "ANT", "GOOG", "FOX", "NWS"}
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = os.environ.get("SITE_URL", "https://tradernews.fyi").rstrip("/")
@@ -548,7 +556,44 @@ html[data-theme="dark"] .seo-cta-btn { color: #0a1810 !important; }
 .seo-faq-item:last-child { padding-bottom: 0; border-bottom: none; }
 .seo-faq-q { font-weight: 600; font-size: 14px; color: var(--seo-ink); }
 .seo-faq-a { margin: 3px 0 0; font-size: 13.5px; color: var(--seo-muted); }
+.seo-share-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--seo-border);
+}
+.seo-share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--seo-border);
+  background: var(--seo-bg);
+  color: var(--seo-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none !important;
+  font-family: inherit;
+}
+.seo-share-btn:hover { border-color: var(--seo-accent); color: var(--seo-accent); }
+.seo-share-btn.is-done { border-color: #16a34a; color: #16a34a; }
 """
+
+
+def render_share_bar(share_url: str, tweet_text: str, markdown_summary: str) -> str:
+    x_href = f"https://x.com/intent/tweet?text={quote(tweet_text)}&url={quote(share_url)}"
+    return (
+        '<div class="seo-share-bar">'
+        f'<button type="button" class="seo-share-btn" data-copy-text="{esc(markdown_summary)}">Copy brief (Markdown)</button>'
+        f'<button type="button" class="seo-share-btn" data-copy-text="{esc(share_url)}">Copy link</button>'
+        f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener noreferrer">Share on X ↗</a>'
+        '</div>'
+    )
 
 
 def render_layout(
@@ -561,8 +606,10 @@ def render_layout(
     noindex: bool = False,
     active_nav: str = "",
     rss_href: str = "/rss",
+    og_image: Optional[str] = None,
 ) -> str:
     canonical = f"{SITE_URL}{canonical_path}"
+    og_img_url = og_image if (og_image and og_image.startswith("http")) else f"{SITE_URL}{og_image or '/og/default.png'}"
     robots_meta = "noindex,follow" if noindex else "index,follow"
     ld_scripts = ""
     for obj in (json_ld or []):
@@ -570,6 +617,7 @@ def render_layout(
         ld_scripts += f'<script type="application/ld+json">{raw_ld}</script>'
     nav_items = [
         ("/", "Live Markets", "home"),
+        ("/this-week", "This Week", "this-week"),
         ("/indexes", "Indexes", "indexes"),
         ("/movers", "Movers", "movers"),
         ("/mega-caps", "Mega-Caps", "megacaps"),
@@ -599,9 +647,13 @@ def render_layout(
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:url" content="{esc(canonical)}">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{esc(og_img_url)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
+  <meta name="twitter:image" content="{esc(og_img_url)}">
   <script>try{{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
   <style>{_seo_css()}</style>
   {ld_scripts}
@@ -620,8 +672,13 @@ def render_layout(
       <div><strong>{SITE_NAME}</strong> — Live global market indexes, company stock news, macro &amp; podcasts.</div>
       <div class="seo-foot-links">
         <a href="/">Home</a>
+        <a href="/this-week">This Week</a>
         <a href="/indexes">Indexes</a>
         <a href="/movers">Movers</a>
+        <a href="/mega-caps">Mega-Caps</a>
+        <a href="/dividends">Dividends</a>
+        <a href="/value">Value</a>
+        <a href="/regions">Regions</a>
         <a href="/stocks">Stocks</a>
         <a href="/rss">RSS</a>
         <a href="/submit">Submit</a>
@@ -630,6 +687,7 @@ def render_layout(
       </div>
     </footer>
   </main>
+  <script>document.addEventListener('click',function(e){{var b=e.target&&e.target.closest?e.target.closest('[data-copy-text]'):null;if(!b)return;var txt=b.getAttribute('data-copy-text')||'';var orig=b.textContent;var done=function(){{b.classList.add('is-done');b.textContent='Copied ✓';setTimeout(function(){{b.classList.remove('is-done');b.textContent=orig;}},1800);}};if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(txt).then(done).catch(function(){{}});}}}});</script>
 </body>
 </html>"""
 
@@ -765,6 +823,10 @@ class TraderSEO:
             return 200, "text/html; charset=utf-8", self.render_screener_page("dividends")
         if clean_path == "/value":
             return 200, "text/html; charset=utf-8", self.render_screener_page("value")
+        if clean_path == "/this-week":
+            return 200, "text/html; charset=utf-8", self.render_this_week_page()
+        if clean_path.startswith("/og/") and clean_path.endswith(".png"):
+            return self.render_og_image(clean_path[4:-4])
         if clean_path == "/regions":
             return 200, "text/html; charset=utf-8", self.render_regions_page()
         if clean_path.startswith("/region/"):
@@ -812,6 +874,7 @@ class TraderSEO:
             f"- Snapshot Date: {today} ({len(mkts)} global indexes, {len(self.stock_by_sym)} tracked equities)",
             "",
             "## Core Pages",
+            f"- [Global Markets This Week]({SITE_URL}/this-week): Live 5-day global index scorecard and top weekly gainers & losers across 14 markets.",
             f"- [Global Market Indexes]({SITE_URL}/indexes): Live benchmarks across US, Europe, and Asia-Pacific.",
             f"- [Global Market Movers Today]({SITE_URL}/movers): Top gainers and losers across all 14 indexes.",
             f"- [Largest Global Companies (Mega-Caps)]({SITE_URL}/mega-caps): Top 100 public companies ranked by USD market cap.",
@@ -855,6 +918,7 @@ class TraderSEO:
         quotes, funds = self._load_quotes_and_funds()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/this-week", today, "hourly", "0.95"),
             ("/indexes", today, "hourly", "0.9"),
             ("/movers", today, "hourly", "0.9"),
             ("/mega-caps", today, "daily", "0.85"),
@@ -1130,6 +1194,11 @@ class TraderSEO:
     <div class="seo-stat"><div class="seo-stat-k">3M Return</div><div class="seo-stat-v {pct_class(ret_3m)}">{esc(fmt_pct(ret_3m))}</div></div>
     <div class="seo-stat"><div class="seo-stat-k">1Y Return</div><div class="seo-stat-v {pct_class(ret_1y)}">{esc(fmt_pct(ret_1y))}</div></div>
   </div>
+  {render_share_bar(
+      f"{SITE_URL}/stock/{quote(symbol)}",
+      f"{info['name']} ({symbol}): {fmt_price(price, currency)} ({fmt_pct(day_pct)} 1D) · Mkt Cap {mcap_str} · P/E {pe_str}",
+      f"**{info['name']} ({symbol})** — {fmt_price(price, currency)} ({fmt_pct(day_pct)} 1D) | Mkt Cap: {mcap_str} | P/E: {pe_str}\nLive chart & curated news: {SITE_URL}/stock/{quote(symbol)}",
+  )}
 </section>
 <div class="seo-grid">
   <div>
@@ -1141,7 +1210,7 @@ class TraderSEO:
     <div class="seo-card">
       <h2>Interactive Chart &amp; Markets</h2>
       <p class="seo-sub" style="margin:0 0 12px">Explore intraday charts, global index movers, and live community discussion on Trader News.</p>
-      <a class="seo-cta-btn" href="/">Open Live Markets →</a>
+      <a class="seo-cta-btn" href="/?stock={esc(quote(symbol))}">Open Interactive Chart →</a>
     </div>
     {f'<div class="seo-card"><h2>Peers in {esc(primary_mkt["name"])}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Stock</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{peers_html}</tbody></table></div></div>' if peers_html and primary_mkt else ''}
   </aside>
@@ -1175,6 +1244,7 @@ class TraderSEO:
             noindex=thin,
             active_nav="stocks",
             rss_href=f"/rss/stock/{quote(symbol)}",
+            og_image=f"/og/stock/{quote(symbol)}.png",
         )
 
     def render_indexes_page(self) -> str:
@@ -1309,7 +1379,7 @@ class TraderSEO:
       <div class="seo-pills">
         <span class="seo-pill">{esc(m.get('region', 'Global'))}</span>
         <span class="seo-pill">{len(cons)} constituents</span>
-        <a class="seo-cta-btn" href="/">Open Interactive Chart →</a>
+        <a class="seo-cta-btn" href="/?index={esc(m.get('key', ''))}">Open Interactive Chart →</a>
       </div>
     </div>
     <div>{spark}</div>
@@ -1346,6 +1416,7 @@ class TraderSEO:
             body_html=body,
             json_ld=[idx_list_ld] + ([idx_faq_ld] if idx_faq_ld else []),
             active_nav="indexes",
+            og_image=f"/og/index/{m['slug']}.png",
         )
 
     def render_movers_page(self) -> str:
@@ -1422,6 +1493,8 @@ class TraderSEO:
         quotes, funds = self._load_quotes_and_funds()
         items = []
         for sym, info in self.stock_by_sym.items():
+            if sym in SCREENER_EXCLUDE_SYMS:
+                continue
             q = quotes.get(sym) or {}
             f = funds.get(sym) or {}
             price = q.get("price")
@@ -1544,6 +1617,7 @@ class TraderSEO:
             body_html=body,
             json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
             active_nav=nav_key,
+            og_image=f"/og/{mode}.png",
         )
 
     def render_regions_page(self) -> str:
@@ -1651,3 +1725,273 @@ class TraderSEO:
             body_html=body,
             active_nav="regions",
         )
+
+    def _load_5d_returns_map(self, quotes: dict[str, dict[str, Any]]) -> dict[str, float]:
+        cutoff = int(time.time()) - 9 * 86400
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT symbol, ts, close FROM bars WHERE interval = '1d' AND ts >= ? AND close IS NOT NULL ORDER BY symbol, ts ASC",
+                (cutoff,),
+            ).fetchall()
+        first_by_sym: dict[str, list[float]] = {}
+        for r in rows:
+            first_by_sym.setdefault(r["symbol"], []).append(float(r["close"]))
+        out: dict[str, float] = {}
+        for sym, vals in first_by_sym.items():
+            q = quotes.get(sym) or {}
+            cur = q.get("price")
+            if cur is None and vals:
+                cur = vals[-1]
+            # Pick close ~5 trading sessions back
+            base = vals[max(0, len(vals) - 6)] if len(vals) >= 2 else None
+            if cur is not None and base and base > 0:
+                pct = (float(cur) - base) / base * 100.0
+                if math.isfinite(pct) and abs(pct) < 85.0:
+                    out[sym] = pct
+        return out
+
+    def render_this_week_page(self) -> str:
+        mkts = self._canonical_markets()
+        quotes, funds = self._load_quotes_and_funds()
+        ret5_map = self._load_5d_returns_map(quotes)
+
+        idx_rows = []
+        up_idx = 0
+        down_idx = 0
+        scorecard_lines = []
+        for m in mkts:
+            sym = m.get("symbol", "")
+            q = quotes.get(sym) or {}
+            p = q.get("price")
+            dp = q.get("day_pct")
+            w5 = ret5_map.get(sym)
+            if w5 is not None:
+                if w5 >= 0:
+                    up_idx += 1
+                else:
+                    down_idx += 1
+            scorecard_lines.append(f"- {m['name']} ({m.get('region', '')}): {fmt_price(p)} ({fmt_pct(w5)} 5D · {fmt_pct(dp)} 1D)")
+            w_cls = "seo-up" if (w5 or 0) > 0 else ("seo-down" if (w5 or 0) < 0 else "")
+            d_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            idx_rows.append(
+                f'<tr>'
+                f'<td><a href="/index/{esc(m["slug"])}"><strong>{esc(m["name"])}</strong></a>'
+                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(m.get("region", ""))}</span></td>'
+                f'<td class="seo-num">{esc(fmt_price(p))}</td>'
+                f'<td class="seo-num {d_cls}">{esc(fmt_pct(dp))}</td>'
+                f'<td class="seo-num {w_cls}"><strong>{esc(fmt_pct(w5))}</strong></td>'
+                f'</tr>'
+            )
+
+        stock_moves = []
+        for sym, info in self.stock_by_sym.items():
+            if sym in SCREENER_EXCLUDE_SYMS:
+                continue
+            w5 = ret5_map.get(sym)
+            q = quotes.get(sym) or {}
+            if w5 is not None and q.get("price") is not None:
+                mname = info["markets"][0]["name"] if info["markets"] else ""
+                stock_moves.append((w5, sym, info["name"], mname, q))
+        gainers = sorted(stock_moves, key=lambda x: x[0], reverse=True)[:15]
+        losers = sorted(stock_moves, key=lambda x: x[0])[:15]
+
+        def mrows(items):
+            return "".join(
+                f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a>'
+                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(mname)}</span></td>'
+                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+                f'<td class="seo-num {("seo-up" if pct > 0 else "seo-down")}"><strong>{esc(fmt_pct(pct))}</strong></td></tr>'
+                for pct, sym, name, mname, q in items
+            )
+
+        best_idx = max(mkts, key=lambda m: ret5_map.get(m.get("symbol", ""), -999.0)) if mkts else None
+        worst_idx = min(mkts, key=lambda m: ret5_map.get(m.get("symbol", ""), 999.0)) if mkts else None
+        best_lbl = f"{best_idx['name']} ({fmt_pct(ret5_map.get(best_idx.get('symbol', '')))})" if best_idx else "—"
+        worst_lbl = f"{worst_idx['name']} ({fmt_pct(ret5_map.get(worst_idx.get('symbol', '')))})" if worst_idx else "—"
+
+        md_brief = (
+            f"Global Markets This Week ({datetime.date.today().isoformat()}) — {up_idx} indexes up / {down_idx} down (5D):\n"
+            + "\n".join(scorecard_lines[:8])
+            + f"\nFull live scorecard: {SITE_URL}/this-week"
+        )
+        tweet_txt = f"Global Markets This Week: {up_idx}/{len(mkts)} major indexes green (5D). Best: {best_lbl} · Lagging: {worst_lbl}."
+        top_g_txt = ", ".join(f"{nm} ({sym}, {fmt_pct(pct)})" for pct, sym, nm, _, _ in gainers[:5])
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "How are global stock markets performing this week?",
+                f"Across the 14 global benchmarks tracked by Trader News, {up_idx} are up and {down_idx} are down over the past 5 trading sessions. Strongest index: {best_lbl}; lagging: {worst_lbl}.",
+            ),
+            (
+                "Which global stocks are the biggest gainers this week?",
+                f"Top 5-day global gainers include {top_g_txt}.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "Global Stock Indexes Weekly Performance",
+            "numberOfItems": len(mkts),
+            "itemListElement": [
+                {"@type": "ListItem", "position": idx + 1, "name": m["name"], "url": f"{SITE_URL}/index/{m['slug']}"}
+                for idx, m in enumerate(mkts)
+            ],
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Global Markets This Week</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Markets This Week — Live 5-Day Scorecard</h1>
+  <p class="seo-sub">Weekly 5-day performance across all 14 US, European, and Asia-Pacific equity benchmarks plus top global gainers and losers.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Indexes Green (5D)</div><div class="seo-stat-v seo-up">{up_idx} / {len(mkts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Strongest Index</div><div class="seo-stat-v" style="font-size:15px">{esc(best_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Lagging Index</div><div class="seo-stat-v" style="font-size:15px">{esc(worst_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Stocks Tracked</div><div class="seo-stat-v">{len(stock_moves)}</div></div>
+  </div>
+  {render_share_bar(f"{SITE_URL}/this-week", tweet_txt, md_brief)}
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>14 Global Equity Indexes — 1D &amp; 5D Performance</h2>
+  <div class="seo-table-wrap">
+    <table class="seo-table">
+      <thead><tr><th>Index</th><th class="seo-num">Level</th><th class="seo-num">1D</th><th class="seo-num">5D</th></tr></thead>
+      <tbody>{"".join(idx_rows)}</tbody>
+    </table>
+  </div>
+</div>
+<div class="seo-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+  <div class="seo-card">
+    <h2>Top 15 Global Gainers (5D)</h2>
+    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">5D</th></tr></thead><tbody>{mrows(gainers)}</tbody></table></div>
+  </div>
+  <div class="seo-card">
+    <h2>Top 15 Global Losers (5D)</h2>
+    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">5D</th></tr></thead><tbody>{mrows(losers)}</tbody></table></div>
+  </div>
+</div>
+{faq_html}"""
+        return render_layout(
+            title=f"Global Markets This Week — 14 Indexes & Top 5-Day Movers | {SITE_NAME}",
+            description=f"Live weekly global market scorecard: {up_idx}/{len(mkts)} major indexes up (5D). Best: {best_lbl}. Top gainers & losers across US, Europe & Asia.",
+            canonical_path="/this-week",
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="this-week",
+            og_image="/og/this-week.png",
+        )
+
+    def render_og_image(self, subpath: str) -> tuple[int, str, Any]:
+        if not og_cards or not og_cards.HAS_PIL:
+            return 404, "text/plain; charset=utf-8", "OG image renderer unavailable"
+        bucket = int(time.time() // 1200)
+
+        if subpath in ("default", "this-week"):
+            mkts = self._canonical_markets()
+            quotes, _ = self._load_quotes_and_funds([m["symbol"] for m in mkts if m.get("symbol")])
+            ret5 = self._load_5d_returns_map(quotes) if subpath == "this-week" else {}
+            featured_keys = ("spx", "nasdaq100", "ftse100", "dax", "nikkei225", "nifty50")
+            by_k = {m.get("key"): m for m in mkts}
+            tiles = []
+            for k in featured_keys:
+                m = by_k.get(k)
+                if not m:
+                    continue
+                q = quotes.get(m.get("symbol", "")) or {}
+                pct = ret5.get(m.get("symbol", "")) if subpath == "this-week" else q.get("day_pct")
+                tiles.append((m.get("display") or m["name"], fmt_price(q.get("price")), fmt_pct(pct), (pct or 0) >= 0))
+            title = "Global Markets This Week" if subpath == "this-week" else "Trader News"
+            sub = "Live 5-day global index scorecard & top movers" if subpath == "this-week" else "Live 14 global equity indexes, company stock news, macro & podcasts"
+            badge = "5-Day Scorecard" if subpath == "this-week" else "Live Global Markets"
+            png = og_cards.render_market_board_card(f"tn:{subpath}:{bucket}", badge=badge, title=title, subtitle=sub, tiles=tiles)
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath in ("mega-caps", "dividends", "value"):
+            quotes, funds = self._load_quotes_and_funds()
+            items = []
+            for sym, info in self.stock_by_sym.items():
+                if sym in SCREENER_EXCLUDE_SYMS:
+                    continue
+                q = quotes.get(sym) or {}
+                f = funds.get(sym) or {}
+                if q.get("price") is None:
+                    continue
+                mu = mcap_to_usd(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD")
+                pe = f.get("trailingPE")
+                div = f.get("dividendYieldPct")
+                if subpath == "mega-caps" and mu >= 1e9:
+                    items.append((mu, sym, fmt_mcap(mu, "USD"), fmt_pct(q.get("day_pct")), (q.get("day_pct") or 0) >= 0))
+                elif subpath == "dividends" and isinstance(div, (int, float)) and 0.5 <= div <= 15.0 and mu >= 1e9:
+                    items.append((div, sym, f"{div:.2f}% yield", fmt_pct(q.get("day_pct")), (q.get("day_pct") or 0) >= 0))
+                elif subpath == "value" and isinstance(pe, (int, float)) and 3.0 <= pe <= 25.0 and mu >= 1e9:
+                    items.append((-pe, sym, f"{pe:.1f}x P/E", fmt_pct(q.get("day_pct")), (q.get("day_pct") or 0) >= 0))
+            items.sort(key=lambda x: x[0], reverse=True)
+            tiles = [(sym, val, pct, pos) for _, sym, val, pct, pos in items[:6]]
+            titles = {
+                "mega-caps": ("Largest Global Companies", "Top public companies ranked by USD-normalized market cap"),
+                "dividends": ("Highest Dividend Global Stocks", "Top large-cap dividend yields across US, Europe & Asia"),
+                "value": ("Lowest P/E Global Value Stocks", "Profitable large-caps at the lowest trailing P/E multiples"),
+            }
+            t, s = titles[subpath]
+            png = og_cards.render_market_board_card(f"tn:{subpath}:{bucket}", badge="Global Stock Screen", title=t, subtitle=s, tiles=tiles)
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath.startswith("stock/"):
+            sym = unquote(subpath.split("/", 1)[1]).upper()
+            info = self.stock_by_sym.get(sym)
+            if not info:
+                return 404, "text/plain; charset=utf-8", "Not found"
+            quotes, funds = self._load_quotes_and_funds([sym])
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            closes = [c for _, c in self._load_daily_closes(sym, limit=65)]
+            dp = q.get("day_pct")
+            mkt = info["markets"][0] if info.get("markets") else {}
+            badge = f"{mkt.get('name', 'Equity')} · {mkt.get('region', 'Global')}"
+            png = og_cards.render_instrument_card(
+                f"tn:stock:{sym}:{bucket}",
+                badge=badge,
+                symbol=sym,
+                name=info["name"],
+                price_text=fmt_price(q.get("price"), q.get("currency") or ""),
+                pct_text=fmt_pct(dp),
+                positive=(dp or 0) >= 0,
+                closes=closes,
+                stats=[
+                    ("Market Cap", fmt_mcap(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD")),
+                    ("Trailing P/E", fmt_pe(f)),
+                    ("Dividend Yield", fmt_div(f)),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        if subpath.startswith("index/"):
+            slug = subpath.split("/", 1)[1].lower()
+            m = self.index_by_slug.get(slug)
+            if not m:
+                return 404, "text/plain; charset=utf-8", "Not found"
+            isym = m.get("symbol", "")
+            quotes, _ = self._load_quotes_and_funds([isym])
+            q = quotes.get(isym) or {}
+            closes_pairs = self._load_daily_closes(isym, limit=260)
+            closes = [c for _, c in closes_pairs[-65:]]
+            dp = q.get("day_pct")
+            r1m = self._period_return(closes_pairs, q.get("price"), 30)
+            r1y = self._period_return(closes_pairs, q.get("price"), 365)
+            png = og_cards.render_instrument_card(
+                f"tn:index:{slug}:{bucket}",
+                badge=f"{m.get('region', 'Global')} Benchmark",
+                symbol=m.get("display") or m["name"],
+                name=f"{m['name']} ({isym})",
+                price_text=fmt_price(q.get("price")),
+                pct_text=fmt_pct(dp),
+                positive=(dp or 0) >= 0,
+                closes=closes,
+                stats=[
+                    ("Constituents", str(len(m.get("constituents") or []))),
+                    ("1M Return", fmt_pct(r1m)),
+                    ("1Y Return", fmt_pct(r1y)),
+                ],
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
+
+        return 404, "text/plain; charset=utf-8", "Not found"

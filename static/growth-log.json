@@ -1,7 +1,33 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-16 10:00 GMT",
+  "updatedAt": "2026-12-17 10:40 GMT",
   "entries": [
+    {
+      "day": 3,
+      "date": "2026-12-17",
+      "status": "watching",
+      "statusLabel": "Shipped · Watching",
+      "category": "Shareability + Weekly Hub",
+      "title": "Live /this-week Global Scorecard, Dynamic Sparkline PNG OG Cards & 1-Click Copy Brief",
+      "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents — /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
+      "shipped": [
+        { "label": "Live /this-week Global Markets 5-Day Scorecard & Top 5D Movers", "href": "/this-week" },
+        { "label": "Dynamic 1200x630 PNG OG Sparkline Cards (/og/stock/NVDA.png, /og/this-week.png, /og/default.png)", "href": "/og/stock/NVDA.png" },
+        { "label": "1-Click Copy Brief (Markdown), Copy Link & Share on X bar on /stock/* & /this-week", "href": "/stock/NVDA" },
+        { "label": "Deep-link bridge from /stock/<SYM> & /index/<slug> straight into interactive charts", "href": "/?stock=NVDA" },
+        { "label": "Cleaned dual-class & placeholder tickers in /mega-caps + pinged IndexNow", "href": "/mega-caps" }
+      ],
+      "baseline": {
+        "visitors7d": 372,
+        "pageviews7d": 450,
+        "searchVisitors7d": 17,
+        "aiVisitors7d": 2,
+        "bounceRate": 80.2,
+        "avgDurationSec": 38.2,
+        "outboundClicks7d": 27
+      },
+      "evaluations": []
+    },
     {
       "day": 2,
       "date": "2026-12-16",
@@ -26,7 +52,14 @@
         "avgDurationSec": 32.1,
         "outboundClicks7d": 30
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-17",
+          "daysAfter": 1,
+          "verdict": "Too Early (+1d Note)",
+          "note": "Bounce rate nudged down 80.9% -> 80.2% (77.8% in last 24h) and 7d avg duration climbed 32.1s -> 38.2s (56.1s in 24h). New screeners/regions still ramping in Google index — formal +3d evaluation on Dec 19."
+        }
+      ]
     },
     {
       "day": 1,
@@ -91,6 +124,12 @@
           "daysAfter": 5,
           "verdict": "Early Signal",
           "note": "First non-US stock page (/stock/4502 — Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
+        },
+        {
+          "date": "2026-12-17",
+          "daysAfter": 6,
+          "verdict": "Growing Multi-Market Signal",
+          "note": "Google referrals climbed 11 -> 14 (+3 in 24h) and 3 new stock pages got hits across 3 continents: /stock/BHARTIARTL (India), /stock/INGA.AS (Netherlands), and /stock/LULU (US). Strong early validation of the global multi-market stock strategy."
         }
       ]
     }

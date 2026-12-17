@@ -726,7 +726,7 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None,
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a): pass
         def respond_raw(self, code, content_type, text, cache_sec=120):
-            raw=text.encode('utf-8')
+            raw=text if isinstance(text,(bytes,bytearray)) else str(text).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', content_type)
             self.send_header('Cache-Control', f'public, max-age={cache_sec}' if code==200 else 'no-store')
@@ -783,7 +783,8 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None,
                     seo_res=seo.handle(u.path, q)
                     if seo_res is not None:
                         st, ct, body = seo_res
-                        return self.respond_raw(st, ct, body, cache_sec=300 if u.path=='/sitemap.xml' else 120)
+                        csec=1800 if u.path.startswith('/og/') else (300 if u.path=='/sitemap.xml' else 120)
+                        return self.respond_raw(st, ct, body, cache_sec=csec)
                 except Exception as exc:
                     log.exception('SEO route failed path=%s', u.path)
                     return self.respond_raw(500, 'text/plain; charset=utf-8', str(exc), cache_sec=0)
