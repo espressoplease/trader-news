@@ -886,6 +886,7 @@ class TraderSEO:
             "Disallow: /stats-data",
             "Disallow: /cohort-visit",
             "Disallow: /visited.json",
+            "Disallow: /saved.json",
             "Disallow: /market-click",
             "",
             f"Sitemap: {SITE_URL}/sitemap.xml",

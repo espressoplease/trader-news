@@ -423,6 +423,63 @@
                          user user
                          urls (or saved 'empty))))))))
 
+(or= saved-lock* (make-lock 20 "saved-lock*"))
+
+(def saved-record-url (rec)
+  (when (and rec (isa rec 'string))
+    (let tpos (pos #\tab rec)
+      (norm-visited-url (if tpos (cut rec 0 tpos) rec)))))
+
+(def user-update-saved (u action raw-lines (o remove-url nil))
+  (when u
+    (ensure-news-user u)
+    (w/lock saved-lock*
+      (let cur (or (uvar u saved) nil)
+        (let changed nil
+          (if (is action "clear")
+               (when cur
+                 (= cur nil)
+                 (= changed t))
+              (is action "remove")
+               (whenlet rk (norm-visited-url remove-url)
+                 (let nxt (rem [is (saved-record-url _) rk] cur)
+                   (when (~is (len nxt) (len cur))
+                     (= cur nxt)
+                     (= changed t))))
+              (each rec raw-lines
+                (when (and (isa rec 'string) (<= (len rec) 900))
+                  (whenlet rk (saved-record-url rec)
+                    (unless (some [is (saved-record-url _) rk] cur)
+                      (push rec cur)
+                      (= changed t))))))
+          (when changed
+            (when (> (len cur) 250)
+              (= cur (firstn 250 cur)))
+            (= (uvar u saved) cur)
+            (save-prof u))))
+      (uvar u saved))))
+
+(newsopr saved.json ()
+  (let action (downcase (or arg!action ""))
+    (let raw-lines (keep idfn
+                     (+ (if arg!item (list arg!item))
+                        (if arg!items (tokens arg!items [in _ #\newline #\return]))))
+      (if (no user)
+          (responding type-header*!json
+            (prheader "Cache-Control" "no-store")
+            (prn)
+            (prjson (obj ok t signedIn 'false items 'empty)))
+          (let saved (if (or raw-lines (is action "remove") (is action "clear"))
+                         (user-update-saved user action raw-lines arg!url)
+                         (or (uvar user saved) nil))
+            (responding type-header*!json
+              (prheader "Cache-Control" "no-store")
+              (prn)
+              (prjson (obj ok t
+                           signedIn t
+                           user user
+                           items (or saved 'empty)))))))))
+
 (def random-backlog-entries (n entries)
   (if (or (<= n 0) (no entries))
       nil

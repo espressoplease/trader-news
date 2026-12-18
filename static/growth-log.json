@@ -1,21 +1,73 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-17 10:40 GMT",
+  "updatedAt": "2026-12-18 18:10 GMT",
   "entries": [
+    {
+      "day": 4,
+      "date": "2026-12-18",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention + Distribution",
+      "title": "Saved Reading List (Account-Synced), Keyboard Reader Kit & Universal Outbound ?utm_source Attribution",
+      "thoughts": "Trader News crossed 408 weekly visitors (+9.7% in 24h) and bounce improved sharply to 78.1% (64.2% in the last 24h), with our first 2 tracked referrals arriving from sister site venturenews.fyi. However, signed-in weekly visitors sit at 0 \u2014 readers currently have no personal workspace reason to create an account or come back to saved research. Today we ship (1) 1-click Save bookmarking on every story + a Saved tab synced via /saved.json (with Copy Markdown export and a gentle sign-in sync nudge) plus j/k/o/c/s/? terminal-style keyboard shortcuts, and (2) universal ?utm_source=tradernews.fyi + preserved HTTP Referer on all external links so finance writers, newsletters, and IR teams see Trader News in their analytics.",
+      "shipped": [
+        {
+          "label": "1-Click Save Bookmarking & Account-Synced 'Saved' Reading List Tab (/saved.json)",
+          "href": "/"
+        },
+        {
+          "label": "Power-Reader Keyboard Navigation (j/k step, o open, s save, c discuss, / search, ? help)",
+          "href": "/"
+        },
+        {
+          "label": "Universal ?utm_source=tradernews.fyi & HTTP Referer Attribution on all outbound links",
+          "href": "/stock/NVDA"
+        },
+        {
+          "label": "Sister network synced: ML News launched /explainers, /this-week & dynamic PNG OG cards",
+          "href": "https://mlnews.fyi/this-week"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 408,
+        "pageviews7d": 484,
+        "searchVisitors7d": 16,
+        "aiVisitors7d": 1,
+        "bounceRate": 78.1,
+        "avgDurationSec": 35.9,
+        "outboundClicks7d": 31
+      },
+      "evaluations": []
+    },
     {
       "day": 3,
       "date": "2026-12-17",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Shareability + Weekly Hub",
       "title": "Live /this-week Global Scorecard, Dynamic Sparkline PNG OG Cards & 1-Click Copy Brief",
-      "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents — /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
+      "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents \u2014 /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
       "shipped": [
-        { "label": "Live /this-week Global Markets 5-Day Scorecard & Top 5D Movers", "href": "/this-week" },
-        { "label": "Dynamic 1200x630 PNG OG Sparkline Cards (/og/stock/NVDA.png, /og/this-week.png, /og/default.png)", "href": "/og/stock/NVDA.png" },
-        { "label": "1-Click Copy Brief (Markdown), Copy Link & Share on X bar on /stock/* & /this-week", "href": "/stock/NVDA" },
-        { "label": "Deep-link bridge from /stock/<SYM> & /index/<slug> straight into interactive charts", "href": "/?stock=NVDA" },
-        { "label": "Cleaned dual-class & placeholder tickers in /mega-caps + pinged IndexNow", "href": "/mega-caps" }
+        {
+          "label": "Live /this-week Global Markets 5-Day Scorecard & Top 5D Movers",
+          "href": "/this-week"
+        },
+        {
+          "label": "Dynamic 1200x630 PNG OG Sparkline Cards (/og/stock/NVDA.png, /og/this-week.png, /og/default.png)",
+          "href": "/og/stock/NVDA.png"
+        },
+        {
+          "label": "1-Click Copy Brief (Markdown), Copy Link & Share on X bar on /stock/* & /this-week",
+          "href": "/stock/NVDA"
+        },
+        {
+          "label": "Deep-link bridge from /stock/<SYM> & /index/<slug> straight into interactive charts",
+          "href": "/?stock=NVDA"
+        },
+        {
+          "label": "Cleaned dual-class & placeholder tickers in /mega-caps + pinged IndexNow",
+          "href": "/mega-caps"
+        }
       ],
       "baseline": {
         "visitors7d": 372,
@@ -26,22 +78,44 @@
         "avgDurationSec": 38.2,
         "outboundClicks7d": 27
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-18",
+          "daysAfter": 1,
+          "verdict": "Too Early (+1d Note)",
+          "note": "Only 24h since /this-week and sparkline PNG OG cards shipped. Formal +3d evaluation on Dec 20."
+        }
+      ]
     },
     {
       "day": 2,
       "date": "2026-12-16",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Sub-Pages + Retention",
       "title": "Global Stock Screens (/mega-caps, /dividends, /value), Regional Hubs & /item Related Reading",
-      "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 — Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
+      "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 \u2014 Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
       "shipped": [
-        { "label": "Largest Global Public Companies (/mega-caps, USD-normalized)", "href": "/mega-caps" },
-        { "label": "Highest Dividend Yield Global Stocks (/dividends)", "href": "/dividends" },
-        { "label": "Lowest P/E Global Value Stocks (/value)", "href": "/value" },
-        { "label": "Regional Market Hubs (/regions, /region/us, /region/europe, /region/asia)", "href": "/regions" },
-        { "label": "'Keep reading on Trader News' related-stories module on /item pages", "href": "/" }
+        {
+          "label": "Largest Global Public Companies (/mega-caps, USD-normalized)",
+          "href": "/mega-caps"
+        },
+        {
+          "label": "Highest Dividend Yield Global Stocks (/dividends)",
+          "href": "/dividends"
+        },
+        {
+          "label": "Lowest P/E Global Value Stocks (/value)",
+          "href": "/value"
+        },
+        {
+          "label": "Regional Market Hubs (/regions, /region/us, /region/europe, /region/asia)",
+          "href": "/regions"
+        },
+        {
+          "label": "'Keep reading on Trader News' related-stories module on /item pages",
+          "href": "/"
+        }
       ],
       "baseline": {
         "visitors7d": 397,
@@ -57,7 +131,13 @@
           "date": "2026-12-17",
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
-          "note": "Bounce rate nudged down 80.9% -> 80.2% (77.8% in last 24h) and 7d avg duration climbed 32.1s -> 38.2s (56.1s in 24h). New screeners/regions still ramping in Google index — formal +3d evaluation on Dec 19."
+          "note": "Bounce rate nudged down 80.9% -> 80.2% (77.8% in last 24h) and 7d avg duration climbed 32.1s -> 38.2s (56.1s in 24h). New screeners/regions still ramping in Google index \u2014 formal +3d evaluation on Dec 19."
+        },
+        {
+          "date": "2026-12-18",
+          "daysAfter": 2,
+          "verdict": "Early Signal (+2d Note)",
+          "note": "7d bounce dropped -2.1pp in 24h (80.2% -> 78.1%; 64.2% in last 24h!) and visitors rose 372 -> 408. Formal +3d evaluation tomorrow (Dec 19)."
         }
       ]
     },
@@ -65,16 +145,31 @@
       "day": 1,
       "date": "2026-12-16",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
-      "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi — and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
+      "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi \u2014 and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
       "shipped": [
-        { "label": "Live /llms.txt market map", "href": "/llms.txt" },
-        { "label": "Live /llms-full.txt global index & movers snapshot", "href": "/llms-full.txt" },
-        { "label": "Quick Answers + FAQPage JSON-LD on /stock/<TICKER> & /index/<slug>", "href": "/stock/NVDA" },
-        { "label": "ItemList JSON-LD on all 14 global index pages", "href": "/index/ftse-100" },
-        { "label": "Dynamic title/description + DiscussionForumPosting JSON-LD on /item pages", "href": "/" }
+        {
+          "label": "Live /llms.txt market map",
+          "href": "/llms.txt"
+        },
+        {
+          "label": "Live /llms-full.txt global index & movers snapshot",
+          "href": "/llms-full.txt"
+        },
+        {
+          "label": "Quick Answers + FAQPage JSON-LD on /stock/<TICKER> & /index/<slug>",
+          "href": "/stock/NVDA"
+        },
+        {
+          "label": "ItemList JSON-LD on all 14 global index pages",
+          "href": "/index/ftse-100"
+        },
+        {
+          "label": "Dynamic title/description + DiscussionForumPosting JSON-LD on /item pages",
+          "href": "/"
+        }
       ],
       "baseline": {
         "visitors7d": 377,
@@ -98,16 +193,31 @@
       "day": 0,
       "date": "2026-12-11",
       "status": "early_positive",
-      "statusLabel": "Early Signal (+5d)",
+      "statusLabel": "Early Positive (+7d)",
       "category": "SEO + Feeds",
       "title": "Programmatic Stock & Global Index Pages (902 Sitemap URLs), RSS & IndexNow",
-      "thoughts": "Trader News already tracked 14 global indexes and ~900 constituents with live quotes, fundamentals, and verified company profiles — all hidden behind JS drill-downs. Exposing dedicated /stock/<TICKER>, /index/<slug>, and /movers pages (especially non-US markets like FTSE 100, DAX, Nifty 50, KOSPI, ASX 200) creates a long-tail organic footprint.",
+      "thoughts": "Trader News already tracked 14 global indexes and ~900 constituents with live quotes, fundamentals, and verified company profiles \u2014 all hidden behind JS drill-downs. Exposing dedicated /stock/<TICKER>, /index/<slug>, and /movers pages (especially non-US markets like FTSE 100, DAX, Nifty 50, KOSPI, ASX 200) creates a long-tail organic footprint.",
       "shipped": [
-        { "label": "Dynamic /sitemap.xml (902 URLs) & /robots.txt", "href": "/sitemap.xml" },
-        { "label": "Dedicated /stock/<TICKER> pages with SVG sparklines & curated news", "href": "/stocks" },
-        { "label": "14 Global Index hubs (/index/<slug>) & /movers", "href": "/indexes" },
-        { "label": "RSS 2.0 feeds including per-stock /rss/stock/<TICKER>", "href": "/rss" },
-        { "label": "IndexNow verification & initial URL submission", "href": "/movers" }
+        {
+          "label": "Dynamic /sitemap.xml (902 URLs) & /robots.txt",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "Dedicated /stock/<TICKER> pages with SVG sparklines & curated news",
+          "href": "/stocks"
+        },
+        {
+          "label": "14 Global Index hubs (/index/<slug>) & /movers",
+          "href": "/indexes"
+        },
+        {
+          "label": "RSS 2.0 feeds including per-stock /rss/stock/<TICKER>",
+          "href": "/rss"
+        },
+        {
+          "label": "IndexNow verification & initial URL submission",
+          "href": "/movers"
+        }
       ],
       "baseline": {
         "visitors7d": 88,
@@ -123,13 +233,19 @@
           "date": "2026-12-16",
           "daysAfter": 5,
           "verdict": "Early Signal",
-          "note": "First non-US stock page (/stock/4502 — Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
+          "note": "First non-US stock page (/stock/4502 \u2014 Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
         },
         {
           "date": "2026-12-17",
           "daysAfter": 6,
           "verdict": "Growing Multi-Market Signal",
           "note": "Google referrals climbed 11 -> 14 (+3 in 24h) and 3 new stock pages got hits across 3 continents: /stock/BHARTIARTL (India), /stock/INGA.AS (Netherlands), and /stock/LULU (US). Strong early validation of the global multi-market stock strategy."
+        },
+        {
+          "date": "2026-12-18",
+          "daysAfter": 7,
+          "verdict": "Early Positive (+7d)",
+          "note": "Formal +7d milestone: 7d visitors grew 88 -> 408 (4.6x, +9.7% in last 24h), pageviews 109 -> 484 (4.4x), search referrals 1 -> 16/wk (14 Google, 1 Kagi, 1 DDG) + 1 chatgpt.com + 2 venturenews.fyi cross-site referrals. Avg duration doubled (18.1s -> 35.9s) and outbound clicks nearly tripled (11 -> 31). Honest caveat: stock SERPs remain far more competitive than startup dossiers; global non-US markets remain our best SEO wedge."
         }
       ]
     }
