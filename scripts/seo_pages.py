@@ -679,13 +679,16 @@ def render_layout(
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:url" content="{esc(canonical)}">
-  <meta property="og:image" content="{esc(og_img_url)}">
+  <meta property="og:image" content="{esc(og_img_url)}?v=2">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{esc(title)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
-  <meta name="twitter:image" content="{esc(og_img_url)}">
+  <meta name="twitter:image" content="{esc(og_img_url)}?v=2">
+  <meta name="twitter:image:alt" content="{esc(title)}">
   <script>try{{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
   <style>{_seo_css()}</style>
   {ld_scripts}

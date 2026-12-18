@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Dynamic 1200x630 PNG OpenGraph social card renderer for Trader News.
+"""Bold light-mode 1200x630 PNG OpenGraph social card renderer for Trader News.
 
-Uses Pillow (PIL) with system TrueType fonts, live sparkline rendering, and a
-thread-safe 20-minute TTL in-memory LRU cache.
+Rendered at 2x supersampling (2400x1260 -> 1200x630 LANCZOS) for razor-sharp
+logos, sparklines, and typography on X, LinkedIn, Slack, and iMessage.
+Uses O(log n) binary-search truncation (guaranteed terminating) + 20-min LRU cache.
 """
 
 from __future__ import annotations
 
 import io
-import math
 import os
 import threading
 import time
@@ -21,7 +21,9 @@ try:
 except Exception:
     HAS_PIL = False
 
-W, H = 1200, 630
+S = 2
+W, H = 1200 * S, 630 * S
+OUT_W, OUT_H = 1200, 630
 CACHE_TTL = 1200.0
 CACHE_MAX = 128
 
@@ -42,14 +44,15 @@ _FONT_CACHE: dict[tuple[bool, int], Any] = {}
 
 
 def _font(size: int, bold: bool = False):
-    key = (bold, size)
+    px = size * S
+    key = (bold, px)
     if key in _FONT_CACHE:
         return _FONT_CACHE[key]
     paths = _BOLD_PATHS if bold else _REG_PATHS
     for p in paths:
         if os.path.exists(p):
             try:
-                f = ImageFont.truetype(p, size)
+                f = ImageFont.truetype(p, px)
                 _FONT_CACHE[key] = f
                 return f
             except Exception:
@@ -64,30 +67,31 @@ def _text_w(draw, text: str, font) -> int:
         box = draw.textbbox((0, 0), text, font=font)
         return int(box[2] - box[0])
     except Exception:
-        return len(text) * 10
+        return len(text) * 10 * S
 
 
 def _truncate(draw, text: str, font, max_w: int) -> str:
-    raw = (text or "").strip()
-    if not raw or _text_w(draw, raw, font) <= max_w:
-        return raw
-    lo, hi = 1, len(raw)
-    best = raw[:1] + "..."
+    s = (text or "").strip()
+    if not s or max_w <= 24 * S:
+        return ""
+    if _text_w(draw, s, font) <= max_w:
+        return s
+    ell = "..."
+    lo, hi = 0, len(s)
+    best = ""
     while lo <= hi:
         mid = (lo + hi) // 2
-        cand = raw[:mid].rstrip(" .,;:-") + "..."
+        cand = s[:mid].rstrip() + ell
         if _text_w(draw, cand, font) <= max_w:
             best = cand
             lo = mid + 1
         else:
             hi = mid - 1
-    return best
+    return best or ell
 
 
 def _wrap(draw, text: str, font, max_w: int, max_lines: int = 2) -> list[str]:
     words = (text or "").split()
-    if not words:
-        return []
     lines: list[str] = []
     cur = ""
     for w in words:
@@ -97,11 +101,12 @@ def _wrap(draw, text: str, font, max_w: int, max_lines: int = 2) -> list[str]:
         else:
             if cur:
                 lines.append(cur)
+                if len(lines) >= max_lines:
+                    lines[-1] = _truncate(draw, lines[-1] + " " + w, font, max_w)
+                    return lines
             cur = w
-            if len(lines) >= max_lines:
-                break
     if cur and len(lines) < max_lines:
-        lines.append(cur)
+        lines.append(_truncate(draw, cur, font, max_w))
     return lines
 
 
@@ -115,97 +120,116 @@ def _cached(key: str, builder) -> Optional[bytes]:
             _CACHE.move_to_end(key)
             return hit[1]
     data = builder()
-    with _CACHE_LOCK:
-        _CACHE[key] = (now, data)
-        _CACHE.move_to_end(key)
-        while len(_CACHE) > CACHE_MAX:
-            _CACHE.popitem(last=False)
+    if data:
+        with _CACHE_LOCK:
+            _CACHE[key] = (now, data)
+            _CACHE.move_to_end(key)
+            while len(_CACHE) > CACHE_MAX:
+                _CACHE.popitem(last=False)
     return data
 
 
-def _draw_base_canvas(badge_right: str = "", accent: tuple[int, int, int] = (29, 138, 78)):
-    img = Image.new("RGBA", (W, H), (10, 16, 14, 255))
+def _to_png(img: "Image.Image") -> bytes:
+    out = img.convert("RGB").resize((OUT_W, OUT_H), Image.LANCZOS)
+    buf = io.BytesIO()
+    out.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _draw_tn_logo(draw, x: int, y: int, size: int) -> None:
+    """Draw Trader News forest-green rounded-square logo with crisp trendline + green dot."""
+    rx = int(size * 0.25)
+    draw.rounded_rectangle((x, y, x + size, y + size), radius=rx, fill=(29, 92, 56))
+    u = size / 24.0
+    pts = [
+        (x + int(5.0 * u), y + int(16.0 * u)),
+        (x + int(9.5 * u), y + int(11.5 * u)),
+        (x + int(12.5 * u), y + int(14.5 * u)),
+        (x + int(19.0 * u), y + int(8.0 * u)),
+    ]
+    lw = max(4, int(2.35 * u))
+    draw.line(pts, fill=(255, 255, 255), width=lw, joint="curve")
+    jr = lw // 2
+    for px, py in pts:
+        draw.ellipse((px - jr, py - jr, px + jr, py + jr), fill=(255, 255, 255))
+    gx, gy = x + int(19.0 * u), y + int(8.0 * u)
+    gr = max(4, int(2.3 * u))
+    draw.ellipse((gx - gr, gy - gr, gx + gr, gy + gr), fill=(74, 222, 128))
+
+
+def _light_frame(badge: str, *, accent: tuple[int, int, int] = (29, 92, 56), is_hero: bool = False):
+    cream = (246, 246, 239)
+    white = (255, 255, 255)
+    border = (224, 219, 206)
+    brand = (29, 92, 56)
+    pill_bg = (236, 248, 241)
+    pill_border = (178, 224, 198)
+
+    img = Image.new("RGBA", (W, H), cream + (255,))
     draw = ImageDraw.Draw(img)
 
-    draw.rounded_rectangle((32, 32, W - 32, H - 32), radius=24, fill=(16, 24, 21, 255), outline=(36, 56, 48, 255), width=2)
-    draw.rounded_rectangle((32, 32, W - 32, 42), radius=6, fill=(*accent, 255))
+    pad = 26 * S
+    draw.rounded_rectangle((pad, pad, W - pad, H - pad), radius=26 * S, fill=white, outline=border, width=2 * S)
+    draw.rounded_rectangle((pad, pad, W - pad, pad + 26 * S), radius=26 * S, fill=accent)
+    draw.rectangle((pad, pad + 14 * S, W - pad, pad + 32 * S), fill=white)
 
-    # Top-left brand mark + Trader News wordmark
-    bx, by = 72, 74
-    draw.rounded_rectangle((bx, by, bx + 44, by + 44), radius=11, fill=(29, 92, 56, 255))
-    draw.line([(bx + 9, by + 30), (bx + 18, by + 21), (bx + 24, by + 26), (bx + 35, by + 13)], fill=(255, 255, 255, 255), width=4)
-    draw.ellipse((bx + 31, by + 9, bx + 39, by + 17), fill=(74, 222, 128, 255))
-    draw.text((bx + 58, by + 7), "TRADER NEWS", font=_font(24, bold=True), fill=(241, 245, 244, 255))
+    if badge:
+        bf = _font(19 if is_hero else 17, bold=True)
+        btxt = _truncate(draw, badge.upper(), bf, 400 * S)
+        bw = _text_w(draw, btxt, bf)
+        bx1 = W - 64 * S
+        bx0 = bx1 - bw - 36 * S
+        by0 = (74 if is_hero else 66) * S
+        by1 = by0 + (44 if is_hero else 38) * S
+        draw.rounded_rectangle((bx0, by0, bx1, by1), radius=22 * S, fill=pill_bg, outline=pill_border, width=2 * S)
+        draw.text((bx0 + 18 * S, by0 + (10 if is_hero else 8) * S), btxt, font=bf, fill=brand)
 
-    if badge_right:
-        bf = _font(18, bold=True)
-        bt = badge_right.upper()
-        bw = _text_w(draw, bt, bf) + 32
-        rx = W - 72 - bw
-        draw.rounded_rectangle((rx, by + 4, rx + bw, by + 40), radius=18, fill=(24, 40, 34, 255), outline=(*accent, 255), width=1)
-        draw.text((rx + 16, by + 11), bt, font=bf, fill=(167, 243, 208, 255))
+    fy = H - 96 * S
+    draw.line((64 * S, fy, W - 64 * S, fy), fill=(235, 231, 222), width=2 * S)
+    draw.text((64 * S, fy + 16 * S), "tradernews.fyi", font=_font(26, bold=True), fill=brand)
+    rf = _font(21, bold=False)
+    rtxt = "Free · Updated daily · 14 global equity markets"
+    rw = _text_w(draw, rtxt, rf)
+    draw.text((W - 64 * S - rw, fy + 20 * S), rtxt, font=rf, fill=(104, 100, 90))
 
-    draw.line([(72, H - 96), (W - 72, H - 96)], fill=(31, 46, 40, 255), width=2)
-    draw.text((72, H - 76), "tradernews.fyi", font=_font(22, bold=True), fill=(74, 222, 128, 255))
-    rt = "14 Global Equity Indexes · Live Quotes & News"
-    draw.text((W - 72 - _text_w(draw, rt, _font(20)), H - 75), rt, font=_font(20), fill=(148, 168, 160, 255))
     return img, draw
 
 
-def _draw_sparkline(img, box: tuple[int, int, int, int], closes: list[float], positive: bool):
+def _draw_sparkline(img: "Image.Image", box: tuple[int, int, int, int], closes: list[float], positive: bool) -> None:
     x0, y0, x1, y1 = box
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(box, radius=18, fill=(21, 32, 28, 255), outline=(38, 58, 50, 255), width=1)
-    pts = [float(c) for c in (closes or []) if isinstance(c, (int, float)) and math.isfinite(c)]
-    if len(pts) < 2:
-        draw.text((x0 + 30, (y0 + y1) // 2 - 12), "Live price history", font=_font(20), fill=(120, 145, 135, 255))
+    bg = (244, 250, 246) if positive else (253, 245, 245)
+    bd = (198, 230, 211) if positive else (243, 206, 206)
+    draw.rounded_rectangle(box, radius=18 * S, fill=bg, outline=bd, width=2 * S)
+    if not closes or len(closes) < 2:
+        draw.text((x0 + 36 * S, (y0 + y1) // 2 - 14 * S), "Live chart", font=_font(22), fill=(120, 120, 114))
         return
-    lo, hi = min(pts), max(pts)
-    span = hi - lo or max(abs(hi) * 0.01, 1.0)
-    pad_x, pad_y = 22, 26
-    w_in = (x1 - x0) - pad_x * 2
-    h_in = (y1 - y0) - pad_y * 2
-    coords = [
-        (x0 + pad_x + (i / (len(pts) - 1)) * w_in, y1 - pad_y - ((v - lo) / span) * h_in)
-        for i, v in enumerate(pts)
-    ]
-    stroke = (52, 211, 153, 255) if positive else (248, 113, 113, 255)
-    fill = (52, 211, 153, 45) if positive else (248, 113, 113, 45)
+    mn, mx = min(closes), max(closes)
+    span = (mx - mn) or 1.0
+    pad_x, pad_y = 22 * S, 24 * S
+    cw = (x1 - x0) - 2 * pad_x
+    ch = (y1 - y0) - 2 * pad_y
+    pts = []
+    n = len(closes)
+    for i, val in enumerate(closes):
+        px = x0 + pad_x + int(cw * (i / max(n - 1, 1)))
+        py = y0 + pad_y + int(ch * (1.0 - (val - mn) / span))
+        pts.append((px, py))
 
-    # Translucent area under curve
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # Subtle shaded fill under sparkline
+    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    poly = [(coords[0][0], y1 - pad_y + 6)] + coords + [(coords[-1][0], y1 - pad_y + 6)]
-    od.polygon(poly, fill=fill)
+    fill_col = (22, 163, 74, 34) if positive else (220, 38, 38, 34)
+    poly = pts + [(pts[-1][0], y1 - 8 * S), (pts[0][0], y1 - 8 * S)]
+    od.polygon(poly, fill=fill_col)
     img.alpha_composite(overlay)
 
     draw = ImageDraw.Draw(img)
-    draw.line(coords, fill=stroke, width=4, joint="curve")
-    lx, ly = coords[-1]
-    draw.ellipse((lx - 6, ly - 6, lx + 6, ly + 6), fill=stroke)
-
-
-def _draw_stat_strip(draw, stats: list[tuple[str, str]], y: int = 418):
-    if not stats:
-        return
-    n = min(len(stats), 3)
-    gap = 20
-    total_w = W - 144
-    box_w = (total_w - gap * (n - 1)) // n
-    for i, (k, v) in enumerate(stats[:n]):
-        x0 = 72 + i * (box_w + gap)
-        x1 = x0 + box_w
-        draw.rounded_rectangle((x0, y, x1, y + 92), radius=14, fill=(22, 34, 29, 255), outline=(40, 62, 53, 255), width=1)
-        draw.text((x0 + 20, y + 14), k.upper(), font=_font(15, bold=True), fill=(148, 168, 160, 255))
-        vf = _font(27, bold=True)
-        val = _truncate(draw, v or "—", vf, box_w - 40)
-        draw.text((x0 + 20, y + 42), val, font=vf, fill=(248, 250, 249, 255))
-
-
-def _to_png(img) -> bytes:
-    buf = io.BytesIO()
-    img.convert("RGB").save(buf, format="PNG", optimize=True)
-    return buf.getvalue()
+    line_col = (21, 128, 61) if positive else (220, 38, 38)
+    draw.line(pts, fill=line_col, width=4 * S, joint="curve")
+    lx, ly = pts[-1]
+    r = 7 * S
+    draw.ellipse((lx - r, ly - r, lx + r, ly + r), fill=line_col, outline=(255, 255, 255), width=2 * S)
 
 
 def render_instrument_card(
@@ -221,37 +245,54 @@ def render_instrument_card(
     stats: list[tuple[str, str]],
 ) -> Optional[bytes]:
     def _build() -> bytes:
-        accent = (34, 197, 94) if positive else (239, 68, 68)
-        img, draw = _draw_base_canvas(badge, accent=accent)
+        accent = (22, 163, 74) if positive else (220, 38, 38)
+        img, draw = _light_frame(badge, accent=accent, is_hero=False)
+        ink = (20, 20, 19)
+
+        _draw_tn_logo(draw, 64 * S, 60 * S, 54 * S)
+        draw.text((132 * S, 68 * S), "Trader News", font=_font(32, bold=True), fill=ink)
 
         # Left hero column
-        sym_f = _font(64 if len(symbol) <= 7 else 50, bold=True)
-        draw.text((72, 148), symbol, font=sym_f, fill=(255, 255, 255, 255))
+        sym_f = _font(68 if len(symbol) <= 7 else 52, bold=True)
+        draw.text((64 * S, 140 * S), _truncate(draw, symbol, sym_f, 540 * S), font=sym_f, fill=ink)
 
-        nf = _font(28)
-        name_lines = _wrap(draw, name, nf, 560, max_lines=2)
-        ny = 228
-        for line in name_lines:
-            draw.text((72, ny), line, font=nf, fill=(195, 212, 205, 255))
-            ny += 34
+        nf = _font(28, bold=False)
+        ny = 224 * S
+        for ln in _wrap(draw, name, nf, 540 * S, max_lines=2):
+            draw.text((64 * S, ny), ln, font=nf, fill=(84, 80, 72))
+            ny += 36 * S
 
-        py = max(ny + 14, 304)
-        pf = _font(48, bold=True)
-        draw.text((72, py), price_text, font=pf, fill=(255, 255, 255, 255))
+        py = max(ny + 14 * S, 298 * S)
+        pf = _font(50, bold=True)
+        draw.text((64 * S, py), price_text, font=pf, fill=ink)
         pw = _text_w(draw, price_text, pf)
 
         pct_f = _font(28, bold=True)
-        pct_col = (74, 222, 128, 255) if positive else (248, 113, 113, 255)
-        pill_bg = (20, 62, 42, 255) if positive else (72, 24, 28, 255)
-        pct_w = _text_w(draw, pct_text, pct_f) + 28
-        px = 72 + pw + 20
-        if px + pct_w < 640:
-            draw.rounded_rectangle((px, py + 8, px + pct_w, py + 50), radius=12, fill=pill_bg)
-            draw.text((px + 14, py + 13), pct_text, font=pct_f, fill=pct_col)
+        pct_col = (21, 128, 61) if positive else (185, 28, 28)
+        pill_bg = (220, 252, 231) if positive else (254, 226, 226)
+        pct_w = _text_w(draw, pct_text, pct_f) + 28 * S
+        px = 64 * S + pw + 18 * S
+        if px + pct_w < 630 * S:
+            draw.rounded_rectangle((px, py + 8 * S, px + pct_w, py + 52 * S), radius=12 * S, fill=pill_bg)
+            draw.text((px + 14 * S, py + 13 * S), pct_text, font=pct_f, fill=pct_col)
 
-        # Right live sparkline chart
-        _draw_sparkline(img, (660, 152, W - 72, 388), closes, positive)
-        _draw_stat_strip(draw, stats, y=418)
+        # Right live light-mode sparkline
+        _draw_sparkline(img, (648 * S, 146 * S, W - 64 * S, 368 * S), closes, positive)
+
+        # Stat strip
+        draw = ImageDraw.Draw(img)
+        n = min(len(stats), 4)
+        if n > 0:
+            gap = 18 * S
+            tile_w = (W - 128 * S - gap * (n - 1)) // n
+            ty0, ty1 = 396 * S, 502 * S
+            for i, (lbl, val) in enumerate(stats[:n]):
+                x0 = 64 * S + i * (tile_w + gap)
+                x1 = x0 + tile_w
+                draw.rounded_rectangle((x0, ty0, x1, ty1), radius=14 * S, fill=(248, 247, 242), outline=(228, 223, 212), width=2 * S)
+                draw.text((x0 + 20 * S, ty0 + 16 * S), _truncate(draw, lbl.upper(), _font(15, bold=True), tile_w - 40 * S), font=_font(15, bold=True), fill=(104, 100, 90))
+                draw.text((x0 + 20 * S, ty0 + 44 * S), _truncate(draw, str(val), _font(30, bold=True), tile_w - 40 * S), font=_font(30, bold=True), fill=ink)
+
         return _to_png(img)
 
     return _cached(cache_key, _build)
@@ -265,30 +306,76 @@ def render_market_board_card(
     subtitle: str,
     tiles: list[tuple[str, str, str, bool]],
 ) -> Optional[bytes]:
-    def _build() -> bytes:
-        img, draw = _draw_base_canvas(badge, accent=(34, 197, 94))
-        draw.text((72, 146), title, font=_font(52, bold=True), fill=(255, 255, 255, 255))
-        if subtitle:
-            draw.text((72, 212), subtitle[:90], font=_font(24), fill=(186, 204, 196, 255))
+    # Homepage default card gets the extra-bold Hero lockup
+    if cache_key.startswith("tn:default:"):
+        def _build_hero() -> bytes:
+            img, draw = _light_frame("Updated Daily", accent=(29, 92, 56), is_hero=True)
+            ink = (20, 20, 19)
 
-        # 3x2 grid of live global index/screener tiles
+            # HUGE logo + HUGE wordmark
+            _draw_tn_logo(draw, 64 * S, 68 * S, 114 * S)
+            draw.text((202 * S, 80 * S), "Trader News", font=_font(82, bold=True), fill=ink)
+
+            # Big bold 2-line explainer
+            explainer = "Daily updates on global markets, live indexes, stock news, and macro essays."
+            ef = _font(42, bold=True)
+            ey = 216 * S
+            for ln in _wrap(draw, explainer, ef, W - 128 * S, max_lines=2):
+                draw.text((64 * S, ey), ln, font=ef, fill=(38, 42, 54))
+                ey += 56 * S
+
+            # 3 big live market index tiles across the bottom
+            shown = tiles[:3] if tiles else [("S&P 500", "Live", "US", True), ("FTSE 100", "Live", "UK", True), ("Nikkei 225", "Live", "Asia", True)]
+            gap = 22 * S
+            n = len(shown)
+            tile_w = (W - 128 * S - gap * (n - 1)) // n
+            ty0, ty1 = 368 * S, 502 * S
+            for i, (lbl, val, pct, pos) in enumerate(shown):
+                x0 = 64 * S + i * (tile_w + gap)
+                x1 = x0 + tile_w
+                bg = (238, 249, 242) if pos else (254, 242, 242)
+                bd = (182, 227, 200) if pos else (245, 198, 198)
+                pct_col = (21, 128, 61) if pos else (185, 28, 28)
+                draw.rounded_rectangle((x0, ty0, x1, ty1), radius=18 * S, fill=bg, outline=bd, width=2 * S)
+                draw.text((x0 + 24 * S, ty0 + 18 * S), _truncate(draw, lbl, _font(22, bold=True), tile_w - 48 * S), font=_font(22, bold=True), fill=(68, 72, 68))
+                draw.text((x0 + 24 * S, ty0 + 54 * S), _truncate(draw, val, _font(36, bold=True), tile_w - 140 * S), font=_font(36, bold=True), fill=ink)
+                pf = _font(28, bold=True)
+                pw = _text_w(draw, pct, pf)
+                draw.text((x1 - 24 * S - pw, ty0 + 60 * S), pct, font=pf, fill=pct_col)
+
+            return _to_png(img)
+
+        return _cached(cache_key, _build_hero)
+
+    def _build() -> bytes:
+        img, draw = _light_frame(badge, accent=(29, 92, 56), is_hero=False)
+        ink = (20, 20, 19)
+
+        _draw_tn_logo(draw, 64 * S, 60 * S, 54 * S)
+        draw.text((132 * S, 68 * S), "Trader News", font=_font(32, bold=True), fill=ink)
+
+        draw.text((64 * S, 136 * S), _truncate(draw, title, _font(50, bold=True), W - 128 * S), font=_font(50, bold=True), fill=ink)
+        if subtitle:
+            draw.text((64 * S, 200 * S), _truncate(draw, subtitle, _font(24), W - 128 * S), font=_font(24), fill=(84, 80, 72))
+
         cols, rows = 3, 2
-        gap_x, gap_y = 20, 18
-        grid_x, grid_y = 72, 268
-        tile_w = (W - 144 - gap_x * (cols - 1)) // cols
-        tile_h = 110
+        gap_x, gap_y = 18 * S, 16 * S
+        grid_x, grid_y = 64 * S, 254 * S
+        tile_w = (W - 128 * S - gap_x * (cols - 1)) // cols
+        tile_h = 112 * S
         for idx, (lbl, val, pct, pos) in enumerate(tiles[: cols * rows]):
-            r = idx // cols
-            c = idx % cols
+            r, c = idx // cols, idx % cols
             x0 = grid_x + c * (tile_w + gap_x)
             y0 = grid_y + r * (tile_h + gap_y)
-            border = (34, 120, 74, 255) if pos else (120, 44, 48, 255)
-            draw.rounded_rectangle((x0, y0, x0 + tile_w, y0 + tile_h), radius=14, fill=(22, 34, 29, 255), outline=border, width=2)
-            draw.text((x0 + 18, y0 + 14), lbl[:22], font=_font(20, bold=True), fill=(220, 232, 226, 255))
-            draw.text((x0 + 18, y0 + 52), val[:18], font=_font(28, bold=True), fill=(255, 255, 255, 255))
-            pct_col = (74, 222, 128, 255) if pos else (248, 113, 113, 255)
-            pw = _text_w(draw, pct, _font(22, bold=True))
-            draw.text((x0 + tile_w - 18 - pw, y0 + 56), pct, font=_font(22, bold=True), fill=pct_col)
+            bg = (242, 250, 245) if pos else (254, 244, 244)
+            bd = (188, 228, 204) if pos else (244, 202, 202)
+            pct_col = (21, 128, 61) if pos else (185, 28, 28)
+            draw.rounded_rectangle((x0, y0, x0 + tile_w, y0 + tile_h), radius=14 * S, fill=bg, outline=bd, width=2 * S)
+            draw.text((x0 + 18 * S, y0 + 14 * S), _truncate(draw, lbl, _font(20, bold=True), tile_w - 36 * S), font=_font(20, bold=True), fill=(68, 72, 68))
+            draw.text((x0 + 18 * S, y0 + 52 * S), _truncate(draw, val, _font(28, bold=True), tile_w - 120 * S), font=_font(28, bold=True), fill=ink)
+            pf = _font(23, bold=True)
+            pw = _text_w(draw, pct, pf)
+            draw.text((x0 + tile_w - 18 * S - pw, y0 + 56 * S), pct, font=pf, fill=pct_col)
 
         return _to_png(img)
 
