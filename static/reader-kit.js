@@ -388,10 +388,12 @@
       ? '<span class="rk-sync-ok">Synced to your account</span>'
       : '<span class="rk-sync-hint">Saved in this browser · <a href="/login">Sign in</a> to sync across devices</span>';
 
-    var actionsHtml = savedItems.length
-      ? '<button type="button" class="rk-act-btn" data-rk-act="copy-md">Copy Markdown</button>' +
-        '<button type="button" class="rk-act-btn is-danger" data-rk-act="clear">Clear</button>'
-      : '';
+    var actionsHtml =
+      '<button type="button" class="rk-act-btn" data-rk-act="help" title="Keyboard shortcuts (?)">Keys ?</button>' +
+      (savedItems.length
+        ? '<button type="button" class="rk-act-btn" data-rk-act="copy-md">Copy Markdown</button>' +
+          '<button type="button" class="rk-act-btn is-danger" data-rk-act="clear">Clear</button>'
+        : '');
 
     var listHtml = '';
     if (!savedItems.length) {
@@ -433,6 +435,8 @@
         if (savedByKey[k]) toggleSave(savedByKey[k]);
       });
     });
+    var helpBtn = panel.querySelector('[data-rk-act="help"]');
+    if (helpBtn) helpBtn.addEventListener('click', toggleShortcutModal);
     var copyBtn = panel.querySelector('[data-rk-act="copy-md"]');
     if (copyBtn) copyBtn.addEventListener('click', exportSavedMarkdown);
     var clrBtn = panel.querySelector('[data-rk-act="clear"]');
@@ -492,19 +496,6 @@
           closeSavedView(false);
         }
       }, true);
-    }
-
-    var bar = document.querySelector('.feed-mode-bar');
-    if (bar && !document.getElementById('rk-help-btn')) {
-      var hbtn = document.createElement('button');
-      hbtn.id = 'rk-help-btn';
-      hbtn.type = 'button';
-      hbtn.className = 'rk-help-btn';
-      hbtn.title = 'Keyboard shortcuts (?)';
-      hbtn.setAttribute('aria-label', 'Keyboard shortcuts');
-      hbtn.textContent = '?';
-      hbtn.addEventListener('click', toggleShortcutModal);
-      bar.appendChild(hbtn);
     }
   }
 
