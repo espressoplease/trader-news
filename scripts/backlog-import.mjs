@@ -75,6 +75,14 @@ for (const inputPath of files) {
     const title = String(entry.title || "").trim();
     const url = String(entry.url || "").trim();
     const source = String(entry.source || "").trim();
+    const rawExplainer = String(entry.explainer_url || entry.explainerUrl || entry.explainerurl || "").trim();
+    let explainer_url = "";
+    if (rawExplainer) {
+      try {
+        const eu = new URL(rawExplainer);
+        if (["http:", "https:"].includes(eu.protocol)) explainer_url = rawExplainer;
+      } catch {}
+    }
     const symbols = [
       ...new Set((Array.isArray(entry.symbols) ? entry.symbols : []).map((v) => String(v).trim().toUpperCase()).filter(Boolean)),
     ];
@@ -92,7 +100,7 @@ for (const inputPath of files) {
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    cleanEntries.push({ title, url, source, symbols, tags });
+    cleanEntries.push({ title, url, source, symbols, tags, ...(explainer_url ? { explainer_url } : {}) });
   }
 }
 
@@ -213,7 +221,11 @@ for (const { entry, check } of checks) {
     const canonKey = resolvedUrl.toLowerCase().replace(/\/+$/, "");
     if (verifiedSeen.has(canonKey)) continue;
     verifiedSeen.add(canonKey);
-    verifiedEntries.push({ ...entry, url: resolvedUrl });
+    const outEntry = { ...entry, url: resolvedUrl };
+    if (outEntry.explainer_url && isBareHomepageUrl(outEntry.explainer_url)) {
+      delete outEntry.explainer_url;
+    }
+    verifiedEntries.push(outEntry);
   } else {
     rejected.push({ entry, reason: check.reason });
     console.error(`REJECTED [${check.reason}] "${entry.title}" -> ${entry.url}`);
@@ -292,9 +304,11 @@ const program = [
   '(load "news.arc")',
   ...(effectivePublishNow > 0 ? ["(load-news)"] : ["(ensure-newsdirs)", "(ensure-market-backlog)"]),
   '(prn (+ "stored-before=" (len market-backlog*)))',
-  ...interleaved.map(
-    ({ title, url, source, symbols, tags }) =>
+  ...interleaved.flatMap(
+    ({ title, url, source, symbols, tags, explainer_url }) => [
       `(backlog-add ${arcString(title)} ${arcString(url)} ${arcString(source)} ${arcList(symbols)} ${arcList(tags)})`,
+      ...(explainer_url ? [`(backlog-save-explainer ${arcString(url)} ${arcString(explainer_url)})`] : []),
+    ],
   ),
   ...(effectivePublishNow > 0 ? [`(backlog-publish-balanced ${effectivePublishNow})`] : []),
   '(prn (+ "stored-after=" (len market-backlog*)))',

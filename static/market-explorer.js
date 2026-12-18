@@ -1363,6 +1363,28 @@
       foot.appendChild(commentsLinkEl);
     }
     if (article.id) attachCommentsLink(article.id);
+    var explainerUrl = article.explainerurl || article.explainerUrl || article.explainer_url || '';
+    if (explainerUrl && /^https?:\/\//i.test(explainerUrl)) {
+      var exHref = explainerUrl;
+      try {
+        var exU = new URL(explainerUrl);
+        if (!exU.searchParams.has('utm_source')) exU.searchParams.set('utm_source', 'tradernews.fyi');
+        exHref = exU.toString();
+      } catch (e) {}
+      var exLink = document.createElement('a');
+      exLink.className = 'sdoc-explainer-pill';
+      exLink.href = exHref;
+      exLink.target = '_blank';
+      exLink.rel = 'noopener';
+      exLink.title = 'Read the visual SmallDocs explainer';
+      exLink.innerHTML =
+        '<svg class="sdoc-explainer-ico" width="13" height="13" viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
+        '<rect x="2" y="2" width="28" height="28" rx="7" fill="currentColor" fill-opacity=".14"/>' +
+        '<rect x="2" y="2" width="28" height="28" rx="7" stroke="currentColor" stroke-width="2.4"/>' +
+        '<path d="M9 11h14M9 16h11M9 21h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+        '</svg><span>SmallDocs explainer</span><span class="sdoc-explainer-ext" aria-hidden="true">↗</span>';
+      foot.appendChild(exLink);
+    }
     if (topicTags.length) {
       var topicWrap = document.createElement('span');
       topicWrap.className = 'feed-topic-row';

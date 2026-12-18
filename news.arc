@@ -2063,6 +2063,20 @@
   (let tags (or s!tags (and s!url (bound 'backlog-url-tags) (backlog-url-tags s!url)))
     (firstn 2 (keep [~mem _ '("macro" "opinion" "technical" "company" "podcast" "funding")] (or tags nil)))))
 
+(def story-explainer-pill-html (s)
+  (let expl (and s!url (bound 'backlog-url-explainer) (backlog-url-explainer s!url))
+    (when (and expl (~blank expl))
+      (pr " <a class=\"sdoc-explainer-pill\" href=\"")
+      (presc (outbound-ref-url expl))
+      (pr "\" target=\"_blank\" rel=\"noopener\" title=\"Read the visual SmallDocs explainer\">"
+          "<svg class=\"sdoc-explainer-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\">"
+          "<rect x=\"2\" y=\"2\" width=\"28\" height=\"28\" rx=\"7\" fill=\"currentColor\" fill-opacity=\".14\"/>"
+          "<rect x=\"2\" y=\"2\" width=\"28\" height=\"28\" rx=\"7\" stroke=\"currentColor\" stroke-width=\"2.4\"/>"
+          "<path d=\"M9 11h14M9 16h11M9 21h8\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+          "</svg>"
+          "<span>SmallDocs explainer</span>"
+          "<span class=\"sdoc-explainer-ext\" aria-hidden=\"true\">↗</span></a>"))))
+
 (def story-topic-pills-html (s)
   (whenlet topics (story-topic-tags s)
     (pr "<span class=\"feed-topic-row\">")
@@ -2194,6 +2208,7 @@
                               (fromlink s)))
                         (tag (span class "feed-dot") (pr " · "))))
                     (story-comment-link s)
+                    (story-explainer-pill-html s)
                     (story-topic-pills-html s)
                     (unvotelink s whence)
                     (unless i (editlink s))
