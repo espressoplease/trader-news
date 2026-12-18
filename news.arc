@@ -935,11 +935,11 @@
         (link "DMCA"      "dmca.html")
         (link "Contact"   "mailto:@site-email*")))
     (tag (div class "site-footer-credit")
-      (tag (a href hn-url* target "_blank" rel "noopener noreferrer")
+      (tag (a href hn-url* target "_blank" rel "noopener")
         (pr "Inspired by Hacker News"))
       (pr " · ")
       (tag (a href "https://github.com/shawwn/sharc"
-              target "_blank" rel "noopener noreferrer")
+              target "_blank" rel "noopener")
         (pr "Fork of Sharc")))))
 
 (def gc ((o full t))
@@ -2245,19 +2245,55 @@
               (pr ") "))))
         (pr (pseudo-text s)))))
 
+(= ref-source-host* "tradernews.fyi")
+
+(def outbound-ref-url (url)
+  (if (or (no url)
+          (no (isa url 'string))
+          (no (or (headmatch "http://" url) (headmatch "https://" url))))
+      url
+      (let low (downcase url)
+        (if (or (posmatch "utm_source=" low)
+                (posmatch "x-amz-signature=" low)
+                (posmatch "signature=" low)
+                (posmatch "googleaccessid=" low)
+                (posmatch "://venturenews.fyi" low)
+                (posmatch "://www.venturenews.fyi" low)
+                (posmatch "://tradernews.fyi" low)
+                (posmatch "://www.tradernews.fyi" low)
+                (posmatch "://mlnews.fyi" low)
+                (posmatch "://www.mlnews.fyi" low)
+                (posmatch "://x.com/intent/" low)
+                (posmatch "://twitter.com/intent/" low))
+            url
+            (withs (hpos (pos #\# url)
+                    base (if hpos (cut url 0 hpos) url)
+                    frag (if hpos (cut url hpos) "")
+                    hasq (pos #\? base)
+                    host-start (if (headmatch "https://" base) 8 7)
+                    need-slash (and (no hasq)
+                                    (> (len base) host-start)
+                                    (no (pos #\/ (cut base host-start))))
+                    sep  (if (no hasq)
+                             (if need-slash "/?" "?")
+                             (in (base (- (len base) 1)) #\? #\&)
+                             ""
+                             "&"))
+              (string base sep "utm_source=" ref-source-host* frag))))))
+
 (def titlelink (s url)
   (let toself (blank url)
     (tag (a href   (if toself
                         (item-url s!id)
                        (or (live s) (author s) (editor))
-                        url
+                        (outbound-ref-url url)
                         nil)
             target (unless toself "_blank")
             rel    (if toself
                         nil
                        (> (realscore s) follow-threshold*)
-                        "noopener noreferrer"
-                        "nofollow noopener noreferrer"))
+                        "noopener"
+                        "nofollow noopener"))
       (presc s!title))))
       
 (def pseudo-text (i)
@@ -4979,7 +5015,7 @@ brackets&gt; and it should work.<br><br>")
 (def claim-msg (u)
   (tostring
     (para "Put @(claim-code u) anywhere in the \"about\" field of your ")
-    (tag (a href (hn-user-url u) target '_blank rel "noopener noreferrer")
+    (tag (a href (hn-user-url u) target '_blank rel "noopener")
       (underline:pr "HN profile"))
     (pr ", then claim again to reset the password for @{u}.")
     (para "(Afterwards, you can remove @(claim-code u) from your profile.)")))

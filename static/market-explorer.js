@@ -22,7 +22,12 @@
     if (!url) return '';
     try {
       var u = new URL(url, location.origin);
-      return (u.origin + u.pathname + u.search).replace(/\/+$/, '').toLowerCase();
+      var src = (u.searchParams.get('utm_source') || '').toLowerCase();
+      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi') {
+        u.searchParams.delete('utm_source');
+      }
+      var qs = u.searchParams.toString();
+      return (u.origin + u.pathname + (qs ? '?' + qs : '')).replace(/\/+$/, '').toLowerCase();
     } catch (_) {
       return String(url).trim().replace(/\/+$/, '').toLowerCase();
     }
@@ -1328,7 +1333,7 @@
     var link = document.createElement('a');
     link.href = article.url;
     link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    link.rel = 'noopener';
     link.textContent = article.title;
     if (loadVisitedUrls()[normVisitedUrl(article.url)]) decorateVisitedLink(link);
     headline.appendChild(link);
@@ -1775,7 +1780,7 @@
       label.textContent=metric[0]; value.textContent=metric[1]; box.title=fundamentalsTitle(record); box.appendChild(label); box.appendChild(value); target.appendChild(box);
     });
     var meta=el('market-company-detail-meta'); meta.textContent=record.fundamentalsFetchedAt ? 'Fundamentals checked ' + age(Date.now()/1000-record.fundamentalsFetchedAt) + '. ' : 'Fundamentals awaiting collection. ';
-    if (record.fundamentalsSourceUrl) { var link=document.createElement('a'); link.href=record.fundamentalsSourceUrl; link.target='_blank'; link.rel='noopener noreferrer'; link.textContent=record.fundamentalsSource; meta.appendChild(link); }
+    if (record.fundamentalsSourceUrl) { var link=document.createElement('a'); link.href=record.fundamentalsSourceUrl; link.target='_blank'; link.rel='noopener'; link.textContent=record.fundamentalsSource; meta.appendChild(link); }
     meta.title=fundamentalsTitle(record);
   }
   function renderCompanyResources(entity) {
@@ -1788,7 +1793,7 @@
     description.textContent = info.description;
     [['Stock page', '/stock/' + encodeURIComponent(entity.symbol)], ['Website', info.websiteUrl], ['Yahoo Finance', info.yahooUrl, info.yahooClickUrl], [info.irLabel, info.irUrl, info.irClickUrl], ['Description source', info.profileSourceUrl]].forEach(function (item) {
       if (!item[1]) return;
-      var link = document.createElement('a'); link.href = item[1]; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = item[0];
+      var link = document.createElement('a'); link.href = item[1]; link.target = '_blank'; link.rel = 'noopener'; link.textContent = item[0];
       link.addEventListener('click', function () {
         if (!item[2]) return;
         try {
@@ -3521,10 +3526,10 @@
     row.className = 'pod-listen-row';
     row.innerHTML =
       '<span class="pod-listen-lbl">Listen:</span>' +
-      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Spotify">' +
+      '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Spotify">' +
         SPOTIFY_SVG + '<span>Spotify</span>' +
       '</a>' +
-      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer" title="Open on Apple Podcasts">' +
+      '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Apple Podcasts">' +
         APPLE_SVG + '<span>Apple Podcasts</span>' +
       '</a>';
     return row;

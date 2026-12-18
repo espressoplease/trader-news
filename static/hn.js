@@ -615,40 +615,88 @@ document.addEventListener("click", onclick);
 })();
 
 (function () {
-  function markExternalLinks (root) {
-    var links = (root || document).querySelectorAll('a[href]');
-    for (var i = 0; i < links.length; i++) {
-      var a = links[i];
-      var href = a.getAttribute('href');
-      if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) continue;
-      try {
-        var parsed = new URL(a.href, location.href);
-        if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin !== location.origin) {
-          a.setAttribute('target', '_blank');
-          var rel = a.getAttribute('rel') || '';
-          if (rel.indexOf('noopener') < 0) rel = (rel ? rel + ' ' : '') + 'noopener';
-          if (rel.indexOf('noreferrer') < 0) rel = (rel ? rel + ' ' : '') + 'noreferrer';
-          a.setAttribute('rel', rel);
-        }
-      } catch (_) {}
+  var SISTER_HOSTS = {
+    'venturenews.fyi': 1, 'www.venturenews.fyi': 1,
+    'tradernews.fyi': 1, 'www.tradernews.fyi': 1,
+    'mlnews.fyi': 1, 'www.mlnews.fyi': 1
+  };
+  var SIGNED_PARAMS = ['x-amz-signature', 'signature', 'googleaccessid', 'sig', 'token'];
+  var refHost = (location.hostname || '').replace(/^www\./i, '').toLowerCase();
+  var refSource = (refHost && refHost !== 'localhost' && refHost !== '127.0.0.1') ? refHost : 'tradernews.fyi';
+
+  function shouldAppendRef (parsed, a) {
+    if (a && a.getAttribute('data-no-ref') === '1') return false;
+    var host = (parsed.hostname || '').toLowerCase();
+    if (!host || SISTER_HOSTS[host]) return false;
+    if ((host === 'x.com' || host === 'twitter.com') && parsed.pathname.indexOf('/intent/') === 0) return false;
+    if (parsed.searchParams.has('utm_source')) return false;
+    var lowSearch = (parsed.search || '').toLowerCase();
+    for (var i = 0; i < SIGNED_PARAMS.length; i++) {
+      if (lowSearch.indexOf(SIGNED_PARAMS[i] + '=') >= 0) return false;
     }
+    return true;
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { markExternalLinks(document); });
-  else markExternalLinks(document);
-  document.addEventListener('click', function (ev) {
-    var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if (!a) return;
+
+  function enhanceExternalLink (a) {
+    if (!a || !a.getAttribute) return;
     var href = a.getAttribute('href');
-    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+    if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
     try {
       var parsed = new URL(a.href, location.href);
-      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.origin !== location.origin) {
-        a.setAttribute('target', '_blank');
-        var rel = a.getAttribute('rel') || '';
-        if (rel.indexOf('noopener') < 0) rel = (rel ? rel + ' ' : '') + 'noopener';
-        if (rel.indexOf('noreferrer') < 0) rel = (rel ? rel + ' ' : '') + 'noreferrer';
-        a.setAttribute('rel', rel);
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.origin === location.origin) return;
+      a.setAttribute('target', '_blank');
+      var relTokens = (a.getAttribute('rel') || '').split(/\s+/).filter(function (t) {
+        return t && t.toLowerCase() !== 'noreferrer';
+      });
+      if (relTokens.indexOf('noopener') < 0) relTokens.push('noopener');
+      a.setAttribute('rel', relTokens.join(' '));
+      if (shouldAppendRef(parsed, a)) {
+        parsed.searchParams.set('utm_source', refSource);
+        a.setAttribute('href', parsed.toString());
       }
     } catch (_) {}
-  }, true);
+  }
+
+  function markExternalLinks (root) {
+    if (!root) return;
+    if (root.nodeType === 1 && root.tagName === 'A' && root.hasAttribute('href')) enhanceExternalLink(root);
+    if (!root.querySelectorAll) return;
+    var links = root.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) enhanceExternalLink(links[i]);
+  }
+
+  function startObserver () {
+    markExternalLinks(document);
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    var pending = [];
+    var scheduled = false;
+    var obs = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j] && added[j].nodeType === 1) pending.push(added[j]);
+        }
+      }
+      if (pending.length && !scheduled) {
+        scheduled = true;
+        window.requestAnimationFrame(function () {
+          scheduled = false;
+          var batch = pending.splice(0, pending.length);
+          for (var k = 0; k < batch.length; k++) markExternalLinks(batch[k]);
+        });
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver);
+  else startObserver();
+
+  function onLinkEvent (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (a) enhanceExternalLink(a);
+  }
+  document.addEventListener('click', onLinkEvent, true);
+  document.addEventListener('auxclick', onLinkEvent, true);
+  document.addEventListener('contextmenu', onLinkEvent, true);
 })();

@@ -23,7 +23,7 @@ import time
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlsplit, urlunsplit
 
 try:
     import og_cards
@@ -39,6 +39,38 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = os.environ.get("SITE_URL", "https://tradernews.fyi").rstrip("/")
 SITE_NAME = "Trader News"
 SITE_EMAIL = "hi@tradernews.fyi"
+REF_SOURCE = "tradernews.fyi"
+SISTER_HOSTS = {
+    "venturenews.fyi", "www.venturenews.fyi",
+    "tradernews.fyi", "www.tradernews.fyi",
+    "mlnews.fyi", "www.mlnews.fyi",
+}
+SIGNED_PARAMS = {"x-amz-signature", "signature", "googleaccessid", "sig", "token"}
+
+
+def with_ref(url: str) -> str:
+    """Append ?utm_source=<site> to outbound external HTTP(S) URLs safely."""
+    if not url or not isinstance(url, str):
+        return url or ""
+    raw = url.strip()
+    if not raw.startswith(("http://", "https://")):
+        return raw
+    try:
+        parts = urlsplit(raw)
+        host = (parts.hostname or "").lower()
+        if not host or host in SISTER_HOSTS:
+            return raw
+        if host in ("x.com", "twitter.com") and parts.path.startswith("/intent/"):
+            return raw
+        qsl = parse_qsl(parts.query, keep_blank_values=True)
+        low_keys = {k.lower() for k, _ in qsl}
+        if "utm_source" in low_keys or (low_keys & SIGNED_PARAMS):
+            return raw
+        qsl.append(("utm_source", REF_SOURCE))
+        path = parts.path or "/"
+        return urlunsplit((parts.scheme, parts.netloc, path, urlencode(qsl, doseq=True), parts.fragment))
+    except Exception:
+        return raw
 ARC_PORT = int(os.environ.get("TRADER_ARC_PORT", "8080"))
 INDEXNOW_KEY = "tn83f4b1d92c6a5e0b7f3d1c9a8e4b2f6d"
 INDEXNOW_PATH = f"/indexnow-{INDEXNOW_KEY}.txt"
@@ -591,7 +623,7 @@ def render_share_bar(share_url: str, tweet_text: str, markdown_summary: str) -> 
         '<div class="seo-share-bar">'
         f'<button type="button" class="seo-share-btn" data-copy-text="{esc(markdown_summary)}">Copy brief (Markdown)</button>'
         f'<button type="button" class="seo-share-btn" data-copy-text="{esc(share_url)}">Copy link</button>'
-        f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener noreferrer">Share on X ↗</a>'
+        f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X ↗</a>'
         '</div>'
     )
 
@@ -1026,7 +1058,7 @@ class TraderSEO:
         discuss = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
         return (
             '<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(u)}" target="_blank" rel="noopener noreferrer">{esc(t)}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="noopener">{esc(t)}</a></div>'
             f'<div class="seo-row-meta"><span>{esc(src)}</span>'
             + (f"<span>{esc(cat)}</span>" if cat else "")
             + (f"<span>{esc(when)}</span>" if when else "")
@@ -1119,7 +1151,7 @@ class TraderSEO:
         )
         site_btn = ""
         if profile.get("website"):
-            site_btn = f'<a class="seo-pill" href="{esc(profile["website"])}" target="_blank" rel="noopener noreferrer">{esc(domain_of(profile["website"]) or "Official site")} ↗</a>'
+            site_btn = f'<a class="seo-pill" href="{esc(with_ref(profile["website"]))}" target="_blank" rel="noopener">{esc(domain_of(profile["website"]) or "Official site")} ↗</a>'
         exch_pill = f'<span class="seo-pill">{esc(q["exchange"])}</span>' if q.get("exchange") else ""
 
         news_block = ""
