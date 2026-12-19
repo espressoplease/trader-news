@@ -1,7 +1,44 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-18 18:10 GMT",
+  "updatedAt": "2026-12-19 11:15 GMT",
   "entries": [
+    {
+      "day": 5,
+      "date": "2026-12-19",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Analytics + Retention Measurement",
+      "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
+      "thoughts": "Trader News surged +14% in 24h to 465 weekly visitors (with 7d bounce dropping sharply from 78.1% -> 75.5% and 8 weekly referrals arriving from mlnews.fyi and venturenews.fyi). With real repeat traffic accelerating across our 3-site network, measuring true human D1/D7/W1 retention cleanly is critical. Today we strip out the legacy bot-polluted cohort section and script, and ship a bot-filtered Daily & Weekly Cohort Retention Heatmap directly inside the updated /analytics dashboard.",
+      "shipped": [
+        {
+          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1\u2013D14 & Weekly W1\u2013W4) inside /analytics",
+          "href": "/analytics#cohort-retention"
+        },
+        {
+          "label": "New vs. Returning Human Reader KPIs & Multi-Day Reader counter",
+          "href": "/analytics"
+        },
+        {
+          "label": "Stripped legacy bot-polluted cohort-analytics UI & extra browser beacon",
+          "href": "/analytics"
+        },
+        {
+          "label": "Bold 2x Light-Mode OpenGraph Share Cards (?v=2) live across all 3 sites",
+          "href": "/og/default.png?v=2"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 465,
+        "pageviews7d": 557,
+        "searchVisitors7d": 17,
+        "aiVisitors7d": 1,
+        "bounceRate": 75.5,
+        "avgDurationSec": 34.5,
+        "outboundClicks7d": 40
+      },
+      "evaluations": []
+    },
     {
       "day": 4,
       "date": "2026-12-18",
@@ -84,14 +121,20 @@
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
           "note": "Only 24h since /this-week and sparkline PNG OG cards shipped. Formal +3d evaluation on Dec 20."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 2,
+          "verdict": "Too Early (+2d Note)",
+          "note": "Redesigned PNG OG cards to bold 2x light-mode (?v=2) yesterday evening. Formal +3d evaluation tomorrow (Dec 20)."
         }
       ]
     },
     {
       "day": 2,
       "date": "2026-12-16",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "early_positive",
+      "statusLabel": "Early Positive (+3d)",
       "category": "Sub-Pages + Retention",
       "title": "Global Stock Screens (/mega-caps, /dividends, /value), Regional Hubs & /item Related Reading",
       "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 \u2014 Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
@@ -138,14 +181,20 @@
           "daysAfter": 2,
           "verdict": "Early Signal (+2d Note)",
           "note": "7d bounce dropped -2.1pp in 24h (80.2% -> 78.1%; 64.2% in last 24h!) and visitors rose 372 -> 408. Formal +3d evaluation tomorrow (Dec 19)."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 3,
+          "verdict": "Early Positive (+3d)",
+          "note": "Formal +3d check: strong retention shift \u2014 7d bounce dropped -5.4pp (80.9% -> 75.5%; 63.2% in last 24h!), visitors climbed 397 -> 465 (+17.1%), outbound clicks rose 30 -> 40, and sister-site cross-referrals reached 8/wk (5 mlnews.fyi + 3 venturenews.fyi). Re-evaluating at +7d (Dec 23)."
         }
       ]
     },
     {
       "day": 1,
       "date": "2026-12-16",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "early_positive",
+      "statusLabel": "Early Positive (+3d)",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
       "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi \u2014 and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
@@ -186,6 +235,12 @@
           "daysAfter": 0,
           "verdict": "Too Early (+10h Note)",
           "note": "Only 10 hours since deploy; 7d visitors ticked up to 397 (avg duration up to 32.1s). First real evaluation scheduled for +3d (Dec 19), +7d, and +14d."
+        },
+        {
+          "date": "2026-12-19",
+          "daysAfter": 3,
+          "verdict": "Early Positive (+3d)",
+          "note": "Formal +3d check: 7d visitors grew 377 -> 465 (+23.3%), pageviews 453 -> 557, avg duration rose 28.3s -> 34.5s, and search reached 17/wk (15 Google, 1 Kagi, 1 DDG) + 1 chatgpt.com alongside /index/nifty-50 and /index/nasdaq-100 hits. Re-evaluating at +7d (Dec 23)."
         }
       ]
     },

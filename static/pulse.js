@@ -24,6 +24,35 @@
     return out;
   }
 
+  function getCohortId() {
+    try {
+      var KEY = 'site_cohort_v1';
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.id === 'string' && /^[a-z0-9]{12,32}$/i.test(parsed.id)) {
+          return parsed.id;
+        }
+      }
+      var id = '';
+      if (window.crypto && window.crypto.getRandomValues) {
+        var buf = new Uint8Array(8);
+        window.crypto.getRandomValues(buf);
+        for (var i = 0; i < buf.length; i++) id += ('0' + buf[i].toString(16)).slice(-2);
+      } else {
+        id = (Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2)).slice(0, 16);
+      }
+      localStorage.setItem(KEY, JSON.stringify({ id: id, d: new Date().toISOString().slice(0, 10) }));
+      // Verify persistence works (blocks stateless/ephemeral scrapers)
+      var check = localStorage.getItem(KEY);
+      return check ? id : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  var cohortId = getCohortId();
+
   function send(evType, extra) {
     if (isIgnored()) return;
     try {
@@ -31,6 +60,7 @@
       params.set('ev', evType || 'pageview');
       params.set('p', location.pathname || '/');
       params.set('w', String(window.innerWidth || (screen && screen.width) || 0));
+      if (cohortId) params.set('cid', cohortId);
       if (navigator.webdriver) params.set('wd', '1');
       if (extra) {
         Object.keys(extra).forEach(function (k) {

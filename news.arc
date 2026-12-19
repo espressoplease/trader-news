@@ -879,7 +879,6 @@
        (tag (script src (static-src "reader-kit.js")))
        (tag (script src (static-src "native-filters.js")))
        (tag (script src (static-src "market-explorer.js")))
-       (tag (script src (static-src "cohort-analytics.js")))
        (tag (script src (static-src "pulse.js")))
        (tag (script src (static-src "referral.js")))
        (tag (script src (static-src "smalldocs-ad.js"))))
@@ -1315,24 +1314,14 @@
 (load "market-feed.arc")
 (load "chat.arc")
 (load "referrals.arc")
-(load "cohort-analytics.arc")
 (load "ads.arc")
 (load "google-oauth.arc")
-(defbg cohort-analytics-flush 900
-  (cohort-flush))
 
 (defop analytics
   (shortpage nil nil "Analytics" "analytics"
     (tag (div class "analytics-page")
       (pr "<div id=\"live-analytics-root\" class=\"live-analytics-root\" data-site=\"Trader News\"><div class=\"la-loading\">Loading live analytics…</div></div>")
-      (tag (script src (static-src "analytics-dashboard.js")))
-      (referral-analytics)
-      (tag (section class "analytics-cohorts")
-        (tag (h2) (pr "Audience cohorts"))
-        (tag (p class "analytics-section-note")
-          (pr "Rows group visitors by the week they first arrived. "
-              "Columns show page-load visits from those cohorts in later weeks."))
-        (cohort-analytics-page)))))
+      (tag (script src (static-src "analytics-dashboard.js"))))))
 
 
 ; News Admin

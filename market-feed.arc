@@ -63,6 +63,7 @@
               u          (or (arg "u") "")
               l          (or (arg "l") "")
               w          (or (arg "w") "0")
+              cid        (or (arg "cid") "")
               d          (or (arg "d") "0")
               wd         (or (arg "wd") "0")
               si         (if (me) 1 0)

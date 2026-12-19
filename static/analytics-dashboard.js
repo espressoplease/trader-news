@@ -4,7 +4,7 @@
   if (!root) return;
 
   var IGNORE_KEY = 'site_analytics_ignore';
-  var state = { range: '7d', data: null, growthLog: null, loading: false, timer: null };
+  var state = { range: '7d', cohortMode: 'daily', data: null, growthLog: null, loading: false, timer: null };
   var siteName = root.getAttribute('data-site') || document.title || 'Analytics';
 
   function esc(s) {
@@ -190,6 +190,7 @@
     '</div>';
 
     var chartCard = '<section class="la-card la-chart-card">' + renderChart(d.series) + '</section>';
+    var cohortCard = renderCohorts(d.cohorts);
 
     var EVENT_LABELS = {
       outbound: 'Outbound link clicks',
@@ -242,15 +243,79 @@
       : '';
 
     var growthHtml = renderGrowthLog();
-    root.innerHTML = headHtml + kpiHtml + chartCard + grid1 + utmBlock + grid2 + grid3 + growthHtml;
+    root.innerHTML = headHtml + kpiHtml + chartCard + cohortCard + grid1 + utmBlock + grid2 + grid3 + growthHtml;
     wireControls();
+  }
+
+  function heatStyle(pct) {
+    if (pct === null || pct === undefined || !isFinite(pct)) return '';
+    if (pct <= 0) return 'background:rgba(127,127,127,0.06);color:var(--muted,#68645a)';
+    var alpha = Math.min(0.85, Math.max(0.12, (pct / 60) * 0.78));
+    var fg = alpha >= 0.48 ? '#ffffff' : 'inherit';
+    return 'background:rgba(37,99,235,' + alpha.toFixed(2) + ');color:' + fg + ';font-weight:700';
+  }
+
+  function renderCohorts(coh) {
+    var mode = state.cohortMode === 'weekly' ? 'weekly' : 'daily';
+    var sum = (coh && coh.summary) || {};
+    var cols = mode === 'weekly' ? ((coh && coh.weeklyOffsets) || ['W1', 'W2', 'W3', 'W4']) : ((coh && coh.dailyOffsets) || ['D1', 'D2', 'D3', 'D5', 'D7', 'D14']);
+    var rows = mode === 'weekly' ? ((coh && coh.weekly) || []) : ((coh && coh.daily) || []);
+
+    var statsHtml = '<div class="la-cohort-kpis">' +
+      '<div class="la-ckpi"><div class="la-ckpi-lbl">Returning in Window</div><div class="la-ckpi-val">' + (sum.returningPct || 0) + '%</div><div class="la-ckpi-sub">' + fmtNum(sum.returningInWindow || 0) + ' of ' + fmtNum(sum.activeInWindow || 0) + ' active</div></div>' +
+      '<div class="la-ckpi"><div class="la-ckpi-lbl">Multi-Day Readers</div><div class="la-ckpi-val">' + fmtNum(sum.multiDayReaders || 0) + '</div><div class="la-ckpi-sub">' + fmtNum(sum.totalTracked || 0) + ' tracked humans</div></div>' +
+      '<div class="la-ckpi"><div class="la-ckpi-lbl">Avg D1 Retention</div><div class="la-ckpi-val">' + (sum.avgD1Pct != null ? sum.avgD1Pct + '%' : '—') + '</div><div class="la-ckpi-sub">Mature cohorts only</div></div>' +
+      '<div class="la-ckpi"><div class="la-ckpi-lbl">Avg D7 Retention</div><div class="la-ckpi-val">' + (sum.avgD7Pct != null ? sum.avgD7Pct + '%' : '—') + '</div><div class="la-ckpi-sub">Mature cohorts only</div></div>' +
+    '</div>';
+
+    var bodyHtml = '';
+    if (!rows.length) {
+      bodyHtml = '<div class="la-empty">Collecting bot-filtered human cohorts — rows appear as verified browser visitors arrive and return on future days.</div>';
+    } else {
+      var headCells = '<th>' + (mode === 'weekly' ? 'Cohort Week' : 'Cohort Day') + '</th><th class="is-num">New</th>' +
+        cols.map(function (c) { return '<th class="is-num">' + esc(c) + '</th>'; }).join('') +
+        '<th class="is-num">Any Return</th>';
+
+      var trHtml = rows.map(function (r) {
+        var tds = (r.cells || []).map(function (c) {
+          if (!c.eligible || c.pct === null || c.pct === undefined) {
+            return '<td class="la-ch-cell is-na" title="Period not elapsed yet">—</td>';
+          }
+          return '<td class="la-ch-cell" style="' + heatStyle(c.pct) + '" title="' + esc(c.retained) + ' of ' + esc(r.size) + ' returned on ' + esc(c.label) + '">' + esc(c.pct) + '%</td>';
+        }).join('');
+        var anyTitle = r.anyReturn + ' of ' + r.size + ' returned on at least one later ' + (mode === 'weekly' ? 'week' : 'day');
+        return '<tr>' +
+          '<td class="la-ch-lbl">' + esc(r.label) + '</td>' +
+          '<td class="is-num la-ch-size">' + fmtNum(r.size) + '</td>' +
+          tds +
+          '<td class="is-num la-ch-any" title="' + esc(anyTitle) + '">' + esc(r.anyReturnPct || 0) + '%</td>' +
+        '</tr>';
+      }).join('');
+
+      bodyHtml = '<div class="la-ch-wrap"><table class="la-ch-table"><thead><tr>' + headCells + '</tr></thead><tbody>' + trHtml + '</tbody></table></div>';
+    }
+
+    return '<section class="la-card la-cohort-card" id="cohort-retention">' +
+      '<div class="la-cohort-head">' +
+        '<div>' +
+          '<h3 class="la-cohort-title">Cohort Retention <span class="la-cohort-badge">Humans Only</span></h3>' +
+          '<p class="la-cohort-sub">Bot-filtered first-party retention — excludes crawlers, headless browsers, and 0px pings. Future cells show <code>—</code> until elapsed.</p>' +
+        '</div>' +
+        '<div class="la-ranges">' +
+          '<button type="button" class="la-range-btn' + (mode === 'daily' ? ' is-active' : '') + '" data-la-cohort-mode="daily">Daily</button>' +
+          '<button type="button" class="la-range-btn' + (mode === 'weekly' ? ' is-active' : '') + '" data-la-cohort-mode="weekly">Weekly</button>' +
+        '</div>' +
+      '</div>' +
+      statsHtml +
+      bodyHtml +
+    '</section>';
   }
 
   function renderGrowthLog() {
     var log = state.growthLog;
     if (!log || !Array.isArray(log.entries) || !log.entries.length) return '';
     var cards = log.entries.map(function (e) {
-      var stCls = e.status === 'winner' || e.status === 'early_positive' ? 'is-pos'
+      var stCls = e.status === 'winner' || e.status === 'positive' || e.status === 'early_positive' ? 'is-pos'
         : (e.status === 'reverted' || e.status === 'negative' ? 'is-neg' : 'is-watch');
       var shippedHtml = (e.shipped || []).length
         ? '<ul class="gl-shipped">' + e.shipped.map(function (s) {
@@ -313,6 +378,15 @@
         if (r && r !== state.range) {
           state.range = r;
           load(true);
+        }
+      });
+    });
+    root.querySelectorAll('[data-la-cohort-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var m = btn.getAttribute('data-la-cohort-mode');
+        if (m && m !== state.cohortMode) {
+          state.cohortMode = m;
+          render();
         }
       });
     });

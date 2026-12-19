@@ -240,6 +240,21 @@ class AnalyticsStore:
                 CREATE INDEX IF NOT EXISTS idx_events_day_type ON events(day, event_type);
                 CREATE INDEX IF NOT EXISTS idx_events_visitor_ts ON events(visitor_hash, ts);
                 CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id);
+
+                CREATE TABLE IF NOT EXISTS cohort_users (
+                    cid TEXT PRIMARY KEY,
+                    first_day TEXT NOT NULL,
+                    first_ts INTEGER NOT NULL,
+                    last_day TEXT NOT NULL,
+                    signed_in INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS cohort_activity (
+                    cid TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    PRIMARY KEY (cid, day)
+                );
+                CREATE INDEX IF NOT EXISTS idx_cohort_users_first_day ON cohort_users(first_day);
+                CREATE INDEX IF NOT EXISTS idx_cohort_activity_day ON cohort_activity(day);
                 """
             )
             conn.commit()
@@ -301,6 +316,8 @@ class AnalyticsStore:
         screen_w = _parse_int(payload.get("w"), 0, 0, 10000)
         duration_ms = _parse_int(payload.get("d"), 0, 0, 1800000)
         signed_in = 1 if payload.get("si") in (1, "1", True, "true") else 0
+        raw_cid = _clean_str(payload.get("cid"), 40)
+        cid = raw_cid if re.fullmatch(r"[A-Za-z0-9]{12,32}", raw_cid) else ""
         device, browser, os_name = parse_ua(ua, screen_w)
 
         ref_host, ref_url = normalize_referrer(payload.get("r") or "", self.self_hosts)
@@ -342,6 +359,28 @@ class AnalyticsStore:
                         device, browser, os_name, screen_w, duration_ms, signed_in,
                     ),
                 )
+                # Bot-filtered cohort tracking: only real human pageviews with a valid viewport & persistent localStorage ID
+                if event_type == "pageview" and cid and screen_w > 0:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO cohort_users (cid, first_day, first_ts, last_day, signed_in)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (cid, day, ts, day, signed_in),
+                    )
+                    conn.execute(
+                        """
+                        UPDATE cohort_users
+                        SET last_day = CASE WHEN ? > last_day THEN ? ELSE last_day END,
+                            signed_in = CASE WHEN ? > signed_in THEN ? ELSE signed_in END
+                        WHERE cid = ?
+                        """,
+                        (day, day, signed_in, signed_in, cid),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO cohort_activity (cid, day) VALUES (?, ?)",
+                        (cid, day),
+                    )
                 conn.commit()
             finally:
                 conn.close()
@@ -689,6 +728,7 @@ class AnalyticsStore:
                 "liveVisitors": live_visitors,
                 "kpis": kpis,
                 "series": series,
+                "cohorts": self._cohort_summary(conn, start_ts, now_ts),
                 "referrers": referrers,
                 "campaigns": campaigns,
                 "pages": pages,
@@ -701,3 +741,167 @@ class AnalyticsStore:
             }
         finally:
             conn.close()
+
+    def _cohort_summary(self, conn: sqlite3.Connection, start_ts: int, now_ts: int) -> dict[str, Any]:
+        today_dt = datetime.fromtimestamp(now_ts, tz=timezone.utc).date()
+        start_day = datetime.fromtimestamp(start_ts, tz=timezone.utc).strftime("%Y-%m-%d")
+        today_str = today_dt.isoformat()
+
+        total_tracked = int(conn.execute("SELECT COUNT(*) FROM cohort_users").fetchone()[0] or 0)
+        multi_day_readers = int(
+            conn.execute("SELECT COUNT(*) FROM cohort_users WHERE last_day > first_day").fetchone()[0] or 0
+        )
+
+        # Active cohort users in current window: new (first_day >= start_day and active) vs returning (first_day < active_day)
+        active_rows = conn.execute(
+            """
+            SELECT a.cid, u.first_day, MAX(a.day) AS max_day, COUNT(DISTINCT a.day) AS active_days
+            FROM cohort_activity a
+            JOIN cohort_users u ON u.cid = a.cid
+            WHERE a.day >= ?
+            GROUP BY a.cid
+            """,
+            (start_day,),
+        ).fetchall()
+        active_in_window = len(active_rows)
+        new_in_window = sum(1 for r in active_rows if r["first_day"] >= start_day)
+        returning_in_window = sum(
+            1 for r in active_rows if (r["first_day"] < start_day) or (int(r["active_days"] or 0) >= 2)
+        )
+        returning_pct = round(returning_in_window * 100.0 / active_in_window, 1) if active_in_window else 0.0
+
+        # Load recent 45 days of cohorts + activity for daily (14d) and weekly (8w) retention matrices
+        lookback_day = (today_dt - timedelta(days=60)).isoformat()
+        user_rows = conn.execute(
+            "SELECT cid, first_day, last_day FROM cohort_users WHERE first_day >= ?",
+            (lookback_day,),
+        ).fetchall()
+        act_rows = conn.execute(
+            """
+            SELECT a.cid, a.day
+            FROM cohort_activity a
+            JOIN cohort_users u ON u.cid = a.cid
+            WHERE u.first_day >= ?
+            """,
+            (lookback_day,),
+        ).fetchall()
+
+        user_days: dict[str, set[str]] = {}
+        for r in act_rows:
+            user_days.setdefault(r["cid"], set()).add(r["day"])
+
+        # --- Daily Cohorts (last 14 days with activity, newest first) ---
+        daily_offsets = [1, 2, 3, 5, 7, 14]
+        by_first_day: dict[str, list[str]] = {}
+        for r in user_rows:
+            by_first_day.setdefault(r["first_day"], []).append(r["cid"])
+
+        daily_cohorts: list[dict[str, Any]] = []
+        d1_num = d1_den = d7_num = d7_den = 0
+        recent_days = sorted([d for d in by_first_day.keys() if d >= (today_dt - timedelta(days=13)).isoformat()], reverse=True)
+        for cday in recent_days:
+            cids = by_first_day[cday]
+            size = len(cids)
+            if not size:
+                continue
+            try:
+                cdt = datetime.strptime(cday, "%Y-%m-%d").date()
+            except Exception:
+                continue
+            cells = []
+            for off in daily_offsets:
+                target_dt = cdt + timedelta(days=off)
+                eligible = target_dt <= today_dt
+                target_str = target_dt.isoformat()
+                retained = sum(1 for c in cids if target_str in user_days.get(c, ())) if eligible else 0
+                pct = round(retained * 100.0 / size, 1) if eligible and size else None
+                if eligible and off == 1:
+                    d1_num += retained
+                    d1_den += size
+                if eligible and off == 7:
+                    d7_num += retained
+                    d7_den += size
+                cells.append({
+                    "offset": off,
+                    "label": f"D{off}",
+                    "eligible": eligible,
+                    "retained": retained,
+                    "pct": pct,
+                })
+            any_ret = sum(1 for c in cids if any(d > cday for d in user_days.get(c, ())))
+            daily_cohorts.append({
+                "cohort": cday,
+                "label": cdt.strftime("%b %d").replace(" 0", " "),
+                "size": size,
+                "cells": cells,
+                "anyReturn": any_ret,
+                "anyReturnPct": round(any_ret * 100.0 / size, 1) if size else 0.0,
+            })
+
+        # --- Weekly Cohorts (Monday-anchored ISO weeks, last 8 weeks, newest first) ---
+        def _week_start(d_str: str) -> Any:
+            d = datetime.strptime(d_str, "%Y-%m-%d").date()
+            return d - timedelta(days=d.weekday())
+
+        cur_week = today_dt - timedelta(days=today_dt.weekday())
+        by_first_week: dict[Any, list[str]] = {}
+        user_weeks: dict[str, set[Any]] = {}
+        for r in user_rows:
+            try:
+                ws = _week_start(r["first_day"])
+            except Exception:
+                continue
+            by_first_week.setdefault(ws, []).append(r["cid"])
+            for ad in user_days.get(r["cid"], ()):
+                try:
+                    user_weeks.setdefault(r["cid"], set()).add(_week_start(ad))
+                except Exception:
+                    pass
+
+        weekly_offsets = [1, 2, 3, 4]
+        weekly_cohorts: list[dict[str, Any]] = []
+        min_week = cur_week - timedelta(weeks=7)
+        for ws in sorted([w for w in by_first_week.keys() if w >= min_week], reverse=True):
+            cids = by_first_week[ws]
+            size = len(cids)
+            if not size:
+                continue
+            cells = []
+            for off in weekly_offsets:
+                target_w = ws + timedelta(weeks=off)
+                eligible = target_w <= cur_week
+                retained = sum(1 for c in cids if target_w in user_weeks.get(c, ())) if eligible else 0
+                pct = round(retained * 100.0 / size, 1) if eligible and size else None
+                cells.append({
+                    "offset": off,
+                    "label": f"W{off}",
+                    "eligible": eligible,
+                    "retained": retained,
+                    "pct": pct,
+                })
+            any_ret = sum(1 for c in cids if any(w > ws for w in user_weeks.get(c, ())))
+            weekly_cohorts.append({
+                "cohort": ws.isoformat(),
+                "label": f"Wk of {ws.strftime('%b %d').replace(' 0', ' ')}",
+                "size": size,
+                "cells": cells,
+                "anyReturn": any_ret,
+                "anyReturnPct": round(any_ret * 100.0 / size, 1) if size else 0.0,
+            })
+
+        return {
+            "summary": {
+                "totalTracked": total_tracked,
+                "activeInWindow": active_in_window,
+                "newInWindow": new_in_window,
+                "returningInWindow": returning_in_window,
+                "returningPct": returning_pct,
+                "multiDayReaders": multi_day_readers,
+                "avgD1Pct": round(d1_num * 100.0 / d1_den, 1) if d1_den else None,
+                "avgD7Pct": round(d7_num * 100.0 / d7_den, 1) if d7_den else None,
+            },
+            "dailyOffsets": [f"D{o}" for o in daily_offsets],
+            "weeklyOffsets": [f"W{o}" for o in weekly_offsets],
+            "daily": daily_cohorts,
+            "weekly": weekly_cohorts,
+        }
