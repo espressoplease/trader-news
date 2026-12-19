@@ -9204,7 +9204,7 @@ html[data-theme="dark"] .pane-size-btn.is-active {
 @media only screen and (min-width: 1100px) {
   .pane-size-group { display: inline-flex; }
   .trader-layout.is-market-slim {
-    grid-template-columns: minmax(0, 1fr) 316px !important;
+    grid-template-columns: minmax(0, 1fr) 332px !important;
     gap: 22px;
   }
   .trader-layout.is-market-slim .mkt-tile-grid {
