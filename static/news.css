@@ -9149,3 +9149,70 @@ html[data-theme="dark"] .la-cohort-badge {
   color: var(--ink, #1a1a18);
 }
 html[data-theme="dark"] .la-ch-any { color: #e2e8f0; }
+
+/* ==== Compact Desktop Pane-Size Controls (Slim Sidebar + Icon Full Screen) ==== */
+.pane-size-group {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(127, 127, 127, 0.08);
+  border: 1px solid rgba(127, 127, 127, 0.18);
+  flex-shrink: 0;
+}
+.pane-size-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #4a5568;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.pane-size-btn:hover {
+  background: rgba(29, 92, 56, 0.12);
+  color: #1d5c38;
+}
+.pane-size-btn.is-active {
+  background: #ffffff;
+  color: #1d5c38;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.09);
+}
+html[data-theme="dark"] .pane-size-group {
+  background: #171e2e;
+  border-color: #2a354d;
+}
+html[data-theme="dark"] .pane-size-btn {
+  color: #9aa7c2;
+}
+html[data-theme="dark"] .pane-size-btn:hover {
+  background: rgba(74, 222, 128, 0.16);
+  color: #86efac;
+}
+html[data-theme="dark"] .pane-size-btn.is-active {
+  background: #1f3d2d;
+  color: #ffffff;
+}
+.pane-size-btn svg.noshow { display: none; }
+
+@media only screen and (min-width: 1100px) {
+  .pane-size-group { display: inline-flex; }
+  .trader-layout.is-market-slim {
+    grid-template-columns: minmax(0, 1fr) 316px !important;
+    gap: 22px;
+  }
+  .trader-layout.is-market-slim .mkt-tile-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .trader-layout.is-market-slim .market-strip-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
