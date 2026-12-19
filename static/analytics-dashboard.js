@@ -272,9 +272,9 @@
     if (!rows.length) {
       bodyHtml = '<div class="la-empty">Collecting bot-filtered human cohorts — rows appear as verified browser visitors arrive and return on future days.</div>';
     } else {
-      var headCells = '<th>' + (mode === 'weekly' ? 'Cohort Week' : 'Cohort Day') + '</th><th class="is-num">New</th>' +
+      var headCells = '<th>' + (mode === 'weekly' ? 'Week' : 'Cohort') + '</th><th class="is-num">New</th>' +
         cols.map(function (c) { return '<th class="is-num">' + esc(c) + '</th>'; }).join('') +
-        '<th class="is-num">Any Return</th>';
+        '<th class="is-num">Return</th>';
 
       var trHtml = rows.map(function (r) {
         var tds = (r.cells || []).map(function (c) {
