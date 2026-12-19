@@ -1935,7 +1935,15 @@
 (def page-link-url (base p)
   (let clean (or (and (pos #\? base) (cut base 0 (pos #\? base))) base)
     (let root (if (blank clean) "/" clean)
-      (if (<= p 1) root (string root "?p=" p)))))
+      (let tab (and arg!tab (isa arg!tab 'string) (downcase (trim arg!tab)))
+        (let keep-tab (and tab (~blank tab) (~is tab "all") (<= (len tab) 24))
+          (if (and keep-tab (> p 1))
+               (string root "?tab=" (urlencode tab) "&p=" p)
+              keep-tab
+               (string root "?tab=" (urlencode tab))
+              (> p 1)
+               (string root "?p=" p)
+               root))))))
 
 (def pagination-window (cur total)
   (if (<= total 7)

@@ -703,6 +703,7 @@
         node.type = 'button';
         node.addEventListener('click', function () {
           state.boardPage = targetPage;
+          syncUrlState('push');
           onPage();
           var intro = el('feed-intro');
           if (intro && intro.scrollIntoView) intro.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1670,7 +1671,7 @@
   }
   function showAllCompanyArticles(opts) {
     var panel = el('company-articles'), box = el('bigbox'); if (!panel || !box) return;
-    state.feedMode = 'company'; state.companyScope = 'all'; saveView();
+    state.feedMode = 'company'; state.companyScope = 'all'; state.boardPage = (opts && opts.page >= 1) ? opts.page : 1; saveView();
     if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedModeUI();
     box.classList.add('is-company-filtered');
@@ -1729,7 +1730,7 @@
   function showCategoryBoard(mode, opts) {
     var panel = el('company-articles'), box = el('bigbox'); if (!panel || !box) return;
     var cfg = BOARD_META[mode]; if (!cfg || !cfg.only) return;
-    state.feedMode = mode; state.boardPage = 1; saveView();
+    state.feedMode = mode; state.boardPage = (opts && opts.page >= 1) ? opts.page : 1; saveView();
     if (!(opts && opts.skipHistory)) syncUrlState('push');
     updateFeedModeUI('Loading ' + cfg.label.toLowerCase() + '…');
     syncUniversalFilterChrome();
@@ -3012,6 +3013,8 @@
     var isSelectedCompanyFeed = state.feedMode === 'company' && state.companyScope === 'selected' && state.viewLevel === 'detail' && state.entity && state.entity.type === 'company';
     if (state.feedMode && state.feedMode !== 'all' && !isSelectedCompanyFeed) {
       sp.set('tab', state.feedMode);
+      if (state.boardPage && state.boardPage > 1) sp.set('p', String(state.boardPage));
+      else sp.delete('p');
     }
     var layout = document.querySelector('.trader-layout');
     if (layout && layout.classList.contains('is-market-expanded')) {
@@ -3051,10 +3054,11 @@
     } catch (_) {}
   }
 
-  function applyFeedTabFromUrl(tabMode) {
+  function applyFeedTabFromUrl(tabMode, initPage) {
     if (!isHomeFeedPage()) return;
-    if (tabMode === 'company') showAllCompanyArticles({skipHistory:true});
-    else if (['macro','opinions','technical','podcasts'].indexOf(tabMode) >= 0) showCategoryBoard(tabMode, {skipHistory:true});
+    var pg = (initPage && initPage >= 1) ? initPage : 1;
+    if (tabMode === 'company') showAllCompanyArticles({skipHistory:true, page:pg});
+    else if (['macro','opinions','technical','podcasts'].indexOf(tabMode) >= 0) showCategoryBoard(tabMode, {skipHistory:true, page:pg});
     else showGeneralArticles({skipHistory:true});
   }
 
@@ -3069,6 +3073,8 @@
       var rawTab = (sp.get('tab') || '').trim().toLowerCase();
       var rawRegion = (sp.get('region') || '').trim().toLowerCase();
       var wantFull = sp.get('view') === 'full';
+      var rawPage = parseInt(sp.get('p') || '1', 10);
+      var initPage = (!isNaN(rawPage) && rawPage >= 1) ? rawPage : 1;
 
       var mkt = rawIdx ? (byKey[rawIdx] || markets.find(function (m) { return String(m.key || '').toLowerCase() === rawIdx; }) || null) : null;
       state.region = TN_REGION_TO_STATE[rawRegion] || 'all';
@@ -3087,18 +3093,18 @@
           prevLevel: targetMkt ? 'companies' : 'indexes',
           skipHistory: true
         });
-        if (rawTab) applyFeedTabFromUrl(tabMode);
+        if (rawTab) applyFeedTabFromUrl(tabMode, initPage);
       } else if (mkt && wantChart) {
         if (isCompactViewport()) setCollapsed(false, false);
         openIndexDetail(mkt, {prevLevel:'companies', syncFeed:false, skipHistory:true});
-        applyFeedTabFromUrl(tabMode);
+        applyFeedTabFromUrl(tabMode, initPage);
       } else if (mkt) {
         if (isCompactViewport()) setCollapsed(false, false);
         openMarketGrid(mkt, {skipHistory:true});
-        applyFeedTabFromUrl(tabMode);
+        applyFeedTabFromUrl(tabMode, initPage);
       } else {
         openIndexGrid({skipHistory:true});
-        applyFeedTabFromUrl(tabMode);
+        applyFeedTabFromUrl(tabMode, initPage);
       }
       syncControlButtons();
       var title = computeDocumentTitle();
