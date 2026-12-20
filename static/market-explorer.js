@@ -7,8 +7,9 @@
     feedMode:'all', boardPage:1, companyScope:'all',
     viewLevel:'indexes', region:'all', companyDisplay:'grid', companySort:'move',
     companyLimit:23, globalSearch:'', detailPrevLevel:'indexes',
+    sectorKey:'', sectorRegion:'all', sectorSort:'marketCap', sectorSearch:'',
     token:0, articleToken:0, sparkToken:0,
-    feeds:{}, quotes:{}, indexFeeds:{}, sparkCache:{}, quotePromise:null
+    feeds:{}, quotes:{}, allQuotes:{}, indexFeeds:{}, sparkCache:{}, quotePromise:null
   };
   var pollTimer, pendingSparkTimer, visible = !document.hidden;
   markets.forEach(function (market) { byKey[market.key] = market; });
@@ -2363,6 +2364,17 @@
     document.querySelectorAll('#market-level1-controls .mkt-csort-btn').forEach(function (b) {
       b.classList.toggle('is-selected', b.dataset.sort === state.companySort);
     });
+    document.querySelectorAll('#market-mode-switch .mkt-mode-btn').forEach(function (b) {
+      var active = (b.dataset.mode === 'sectors') ? (state.viewLevel === 'sectors') : (state.viewLevel !== 'sectors');
+      b.classList.toggle('is-selected', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('#market-sector-controls .mkt-sreg-btn').forEach(function (b) {
+      b.classList.toggle('is-selected', b.dataset.sregion === state.sectorRegion);
+    });
+    document.querySelectorAll('#market-sector-controls .mkt-ssort-btn').forEach(function (b) {
+      b.classList.toggle('is-selected', b.dataset.ssort === state.sectorSort);
+    });
     document.querySelectorAll('#market-level1-controls .mkt-view-btn').forEach(function (b) {
       b.classList.toggle('is-selected', b.dataset.view === state.companyDisplay);
     });
@@ -2401,8 +2413,13 @@
         });
         addSep();
         addCrumb('★ Pinned', true);
-      } else {
-        addCrumb('Global Indexes', true);
+      }
+    } else if (state.viewLevel === 'sectors') {
+      if (state.sectorKey) {
+        var sMeta = getSectorMeta(state.sectorKey);
+        addCrumb('All Sectors', false, function () { openSectorsView(''); });
+        addSep();
+        addCrumb(sMeta ? sMeta.label : state.sectorKey, true);
       }
     } else if (state.viewLevel === 'companies') {
       addCrumb('Global Indexes', false, function () { openIndexGrid(); });
@@ -2411,10 +2428,19 @@
         addCrumb(state.market.display || state.market.name, true);
       }
     } else if (state.viewLevel === 'detail') {
-      addCrumb('Global Indexes', false, function () { openIndexGrid(); });
-      if (state.market) {
-        addSep();
-        addCrumb(state.market.display || state.market.name, false, function () { openMarketGrid(state.market); });
+      if (state.detailPrevLevel === 'sectors') {
+        addCrumb('Sectors', false, function () { openSectorsView(''); });
+        if (state.sectorKey) {
+          var sm = getSectorMeta(state.sectorKey);
+          addSep();
+          addCrumb(sm ? sm.label : state.sectorKey, false, function () { openSectorsView(state.sectorKey); });
+        }
+      } else {
+        addCrumb('Global Indexes', false, function () { openIndexGrid(); });
+        if (state.market) {
+          addSep();
+          addCrumb(state.market.display || state.market.name, false, function () { openMarketGrid(state.market); });
+        }
       }
       if (state.entity) {
         addSep();
@@ -2429,11 +2455,14 @@
     var body = el('market-body');
     var l0 = el('market-level0-controls');
     var l1 = el('market-level1-controls');
+    var sc = el('market-sector-controls');
     var stage = el('market-tile-stage');
+    var secStage = el('market-sector-stage');
     var detail = el('market-detail');
     var backBtn = el('market-detail-back');
     if (body) {
       body.classList.toggle('is-level-indexes', level === 'indexes');
+      body.classList.toggle('is-level-sectors', level === 'sectors');
       body.classList.toggle('is-level-companies', level === 'companies');
       body.classList.toggle('is-level-detail', level === 'detail');
       body.classList.toggle('is-mode-grid', state.companyDisplay === 'grid');
@@ -2441,14 +2470,22 @@
     }
     if (l0) l0.classList.toggle('noshow', level !== 'indexes');
     if (l1) l1.classList.toggle('noshow', level !== 'companies');
+    if (sc) sc.classList.toggle('noshow', level !== 'sectors');
     var showStage = level === 'indexes' || (level === 'companies' && state.companyDisplay === 'grid');
+    var showSecStage = level === 'sectors';
     var showDetail = level === 'detail' || (level === 'companies' && state.companyDisplay === 'list');
     if (stage) stage.classList.toggle('noshow', !showStage);
+    if (secStage) secStage.classList.toggle('noshow', !showSecStage);
     if (detail) detail.classList.toggle('noshow', !showDetail);
     if (backBtn) {
-      backBtn.textContent = (state.detailPrevLevel === 'companies' && state.market)
-        ? '← ' + (state.market.display || state.market.name)
-        : '← All Indexes';
+      if (state.detailPrevLevel === 'sectors') {
+        var sm2 = state.sectorKey ? getSectorMeta(state.sectorKey) : null;
+        backBtn.textContent = sm2 ? ('← ' + sm2.label) : '← All Sectors';
+      } else {
+        backBtn.textContent = (state.detailPrevLevel === 'companies' && state.market)
+          ? '← ' + (state.market.display || state.market.name)
+          : '← All Indexes';
+      }
     }
     syncControlButtons();
     renderBreadcrumbs();
@@ -3003,19 +3040,437 @@
     fetchBatchSparks(rows.map(function (r) { return r.ticker; }), state.range);
   }
 
+  /* ── Companies by Sector Multi-List Explorer (Venture News Multi-List + Mini Descriptions) ── */
+  var sectorCatalogCache = null;
+  var SECTOR_ICON_PATHS = {
+    tech:          '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+    financials:    '<path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>',
+    healthcare:    '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    industrials:   '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>',
+    'consumer-disc':'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    comms:         '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+    staples:       '<path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="m9 11 1 9"/><path d="M5 11 9 4"/>',
+    energy:        '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    materials:     '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    utilities:     '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    'real-estate': '<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>'
+  };
+
+  function getSectorList() {
+    return window.FINANCE_SECTORS || [];
+  }
+
+  function getSectorMeta(key) {
+    var list = getSectorList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return list[i];
+    }
+    return null;
+  }
+
+  function sectorIconSvg(key, size) {
+    var sz = size || 14;
+    var p = SECTOR_ICON_PATHS[key] || SECTOR_ICON_PATHS.industrials;
+    return '<svg class="tn-sec-ico" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  }
+
+  function buildSectorCatalog() {
+    if (sectorCatalogCache) return sectorCatalogCache;
+    var secMap = window.FINANCE_COMPANY_SECTORS || {};
+    var profMap = window.FINANCE_COMPANY_PROFILES || {};
+    var seen = {};
+    var list = [];
+    markets.forEach(function (m, mIdx) {
+      (m.constituents || []).forEach(function (c, cIdx) {
+        var sym = c[0], name = c[1];
+        if (!sym || seen[sym]) return;
+        seen[sym] = true;
+        var sm = secMap[sym] || {};
+        var sector = sm.s || 'industrials';
+        var miniDesc = sm.d || '';
+        if (!miniDesc && profMap[sym] && profMap[sym].description) {
+          miniDesc = String(profMap[sym].description).split('.')[0];
+        }
+        var sMeta = getSectorMeta(sector);
+        list.push({
+          symbol: sym,
+          name: name,
+          sector: sector,
+          sectorLabel: sMeta ? sMeta.label : sector,
+          miniDesc: miniDesc,
+          region: m.region || 'US',
+          primaryMarket: m.display || m.name || m.key,
+          marketObj: m,
+          orderRank: mIdx * 1000 + cIdx,
+          searchText: (sym + ' ' + name + ' ' + miniDesc + ' ' + (sMeta ? sMeta.label : '') + ' ' + (m.display || m.name || '')).toLowerCase()
+        });
+      });
+    });
+    sectorCatalogCache = list;
+    return list;
+  }
+
+  function fetchAllSectorQuotes(range, fresh) {
+    var key = range || state.range || '1d';
+    var cached = state.allQuotes[key];
+    if (!fresh && cached && cached.map && (Date.now() - cached.savedAt) < 30000) {
+      return Promise.resolve(cached.map);
+    }
+    if (cached && cached.promise) return cached.promise;
+    var p = fetch('/market-quotes?market=all&range=' + encodeURIComponent(key), { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw Error(String(r.status)); return r.json(); })
+      .then(function (payload) {
+        var map = quoteMap(payload.entries || []);
+        state.allQuotes[key] = { map: map, savedAt: Date.now() };
+        return map;
+      })
+      .catch(function () {
+        if (state.allQuotes[key] && state.allQuotes[key].promise) delete state.allQuotes[key].promise;
+        return (cached && cached.map) || {};
+      });
+    state.allQuotes[key] = { map: (cached && cached.map) || null, savedAt: (cached && cached.savedAt) || 0, promise: p };
+    return p;
+  }
+
+  function formatSectorPrice(q) {
+    if (!q || !finite(q.price)) return '';
+    var p = q.price;
+    return p >= 1000 ? number(p, 0) : number(p, 2);
+  }
+
+  function buildSectorCompanyRow(item, q, showSectorPill) {
+    var move = q ? (state.range === '1d' ? q.dayChangePct : q.periodChangePct) : null;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tn-sec-item';
+    btn.dataset.symbol = item.symbol;
+
+    var top = document.createElement('div');
+    top.className = 'tn-sec-item-top';
+
+    var ident = document.createElement('div');
+    ident.className = 'tn-sec-item-id';
+
+    var nameLine = document.createElement('div');
+    nameLine.className = 'tn-sec-item-name-line';
+    var nm = document.createElement('span');
+    nm.className = 'tn-sec-item-name';
+    nm.textContent = item.name;
+    var tk = document.createElement('span');
+    tk.className = 'tn-sec-item-ticker';
+    tk.textContent = item.symbol;
+    nameLine.appendChild(nm);
+    nameLine.appendChild(tk);
+    ident.appendChild(nameLine);
+
+    var nums = document.createElement('div');
+    nums.className = 'tn-sec-item-nums';
+    if (finite(move)) {
+      var chg = document.createElement('span');
+      chg.className = 'tn-sec-item-chg';
+      chg.textContent = percent(move);
+      changeClass(chg, move);
+      nums.appendChild(chg);
+    } else {
+      var dash = document.createElement('span');
+      dash.className = 'tn-sec-item-chg is-flat';
+      dash.textContent = '—';
+      nums.appendChild(dash);
+    }
+    var prStr = formatSectorPrice(q);
+    if (prStr) {
+      var pr = document.createElement('span');
+      pr.className = 'tn-sec-item-price';
+      pr.textContent = prStr;
+      nums.appendChild(pr);
+    }
+
+    top.appendChild(ident);
+    top.appendChild(nums);
+    btn.appendChild(top);
+
+    if (item.miniDesc) {
+      var desc = document.createElement('div');
+      desc.className = 'tn-sec-item-desc';
+      desc.textContent = item.miniDesc;
+      btn.appendChild(desc);
+    }
+
+    var meta = document.createElement('div');
+    meta.className = 'tn-sec-item-meta';
+    var idxTag = document.createElement('span');
+    idxTag.className = 'tn-sec-item-idx';
+    idxTag.textContent = item.primaryMarket;
+    meta.appendChild(idxTag);
+    if (q && finite(q.marketCap)) {
+      var capTag = document.createElement('span');
+      capTag.className = 'tn-sec-item-cap';
+      capTag.textContent = shortMarketCap(q);
+      meta.appendChild(capTag);
+    }
+    if (showSectorPill) {
+      var sm = getSectorMeta(item.sector);
+      if (sm) {
+        var sp = document.createElement('span');
+        sp.className = 'tn-sec-item-pill';
+        sp.style.setProperty('--s-bg', sm.bg);
+        sp.style.setProperty('--s-ink', sm.ink);
+        sp.style.setProperty('--s-bg-dark', sm.bgDark);
+        sp.style.setProperty('--s-ink-dark', sm.inkDark);
+        sp.textContent = sm.short;
+        meta.appendChild(sp);
+      }
+    }
+    btn.appendChild(meta);
+
+    btn.addEventListener('click', function () {
+      openCompanyDetail({ ticker: item.symbol, name: item.name, quote: q || {} }, {
+        market: item.marketObj,
+        prevLevel: 'sectors'
+      });
+    });
+    return btn;
+  }
+
+  function sortSectorItems(items, qMap) {
+    var mode = state.sectorSort || 'marketCap';
+    return items.slice().sort(function (a, b) {
+      var qa = qMap[a.symbol] || {};
+      var qb = qMap[b.symbol] || {};
+      var ma = state.range === '1d' ? qa.dayChangePct : qa.periodChangePct;
+      var mb = state.range === '1d' ? qb.dayChangePct : qb.periodChangePct;
+      if (mode === 'name') return a.name.localeCompare(b.name);
+      if (mode === 'gainers') {
+        var ga = finite(ma) ? ma : -1e9;
+        var gb = finite(mb) ? mb : -1e9;
+        if (gb !== ga) return gb - ga;
+      } else if (mode === 'losers') {
+        var la = finite(ma) ? ma : 1e9;
+        var lb = finite(mb) ? mb : 1e9;
+        if (la !== lb) return la - lb;
+      } else if (mode === 'move') {
+        var va = finite(ma) ? Math.abs(ma) : -1;
+        var vb = finite(mb) ? Math.abs(mb) : -1;
+        if (vb !== va) return vb - va;
+      } else {
+        // Largest by Market Cap (with sensible fallback to flagship index order)
+        var ca = finite(qa.marketCap) ? qa.marketCap : -1;
+        var cb = finite(qb.marketCap) ? qb.marketCap : -1;
+        if (cb !== ca) return cb - ca;
+      }
+      return a.orderRank - b.orderRank;
+    });
+  }
+
+  function renderSectorDeck() {
+    var stage = el('market-sector-stage');
+    if (!stage) return;
+    var catalog = buildSectorCatalog();
+    var cached = state.allQuotes[state.range];
+    var qMap = (cached && cached.map) || {};
+    var query = (state.sectorSearch || '').trim().toLowerCase();
+    var reg = state.sectorRegion || 'all';
+    var filtered = catalog.filter(function (item) {
+      if (reg !== 'all' && item.region !== reg) return false;
+      if (query && item.searchText.indexOf(query) < 0) return false;
+      return true;
+    });
+
+    stage.innerHTML = '';
+
+    /* Single-sector drilldown view */
+    if (state.sectorKey) {
+      var sMeta = getSectorMeta(state.sectorKey) || { key: state.sectorKey, label: state.sectorKey, color: '#2d8a4e', bg: '#eef6f0', ink: '#1f6c3b', bgDark: 'rgba(45,138,78,0.18)', inkDark: '#86efac' };
+      var secItems = sortSectorItems(filtered.filter(function (it) { return it.sector === state.sectorKey; }), qMap);
+      var sumMove = 0, cntMove = 0;
+      secItems.forEach(function (it) {
+        var q = qMap[it.symbol];
+        var mv = q ? (state.range === '1d' ? q.dayChangePct : q.periodChangePct) : null;
+        if (finite(mv)) { sumMove += mv; cntMove++; }
+      });
+      var avgMove = cntMove ? (sumMove / cntMove) : null;
+
+      var head = document.createElement('div');
+      head.className = 'tn-sec-single-head';
+      head.style.setProperty('--s-color', sMeta.color);
+      head.style.setProperty('--s-bg', sMeta.bg);
+      head.style.setProperty('--s-ink', sMeta.ink);
+      head.style.setProperty('--s-bg-dark', sMeta.bgDark);
+      head.style.setProperty('--s-ink-dark', sMeta.inkDark);
+
+      var backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'tn-sec-back-btn';
+      backBtn.textContent = '← All Sectors';
+      backBtn.addEventListener('click', function () { openSectorsView(''); });
+
+      var titleWrap = document.createElement('div');
+      titleWrap.className = 'tn-sec-single-title';
+      titleWrap.innerHTML = '<span class="tn-sec-head-ico" style="color:' + sMeta.color + '">' + sectorIconSvg(sMeta.key, 15) + '</span>' +
+        '<span class="tn-sec-title-txt"></span>' +
+        '<span class="tn-sec-cnt">' + secItems.length + '</span>';
+      titleWrap.querySelector('.tn-sec-title-txt').textContent = sMeta.label;
+
+      head.appendChild(backBtn);
+      head.appendChild(titleWrap);
+      if (finite(avgMove)) {
+        var avgEl = document.createElement('span');
+        avgEl.className = 'tn-sec-avg';
+        avgEl.textContent = 'Avg ' + percent(avgMove);
+        changeClass(avgEl, avgMove);
+        head.appendChild(avgEl);
+      }
+      stage.appendChild(head);
+
+      if (!secItems.length) {
+        var emptyOne = document.createElement('div');
+        emptyOne.className = 'tn-sec-empty';
+        emptyOne.textContent = 'No companies in ' + sMeta.label + ' match your current filter.';
+        stage.appendChild(emptyOne);
+        return;
+      }
+
+      var listWrap = document.createElement('div');
+      listWrap.className = 'tn-sec-single-list';
+      secItems.forEach(function (it) {
+        listWrap.appendChild(buildSectorCompanyRow(it, qMap[it.symbol], false));
+      });
+      stage.appendChild(listWrap);
+      return;
+    }
+
+    /* Multi-List Sector Deck (Venture News Columns Pattern + ML News Typography) */
+    var bySec = {};
+    filtered.forEach(function (it) {
+      if (!bySec[it.sector]) bySec[it.sector] = [];
+      bySec[it.sector].push(it);
+    });
+
+    var sectorDefs = getSectorList().filter(function (s) {
+      return bySec[s.key] && bySec[s.key].length > 0;
+    });
+
+    if (!sectorDefs.length) {
+      var empty = document.createElement('div');
+      empty.className = 'tn-sec-empty';
+      empty.textContent = 'No companies match "' + state.sectorSearch + '". Try a company name, ticker, or keyword like "chips" or "banks".';
+      stage.appendChild(empty);
+      return;
+    }
+
+    var layout = document.querySelector('.trader-layout');
+    var isExpanded = !!(layout && layout.classList.contains('is-market-expanded'));
+    var perColLimit = query ? 30 : (isExpanded ? 14 : 8);
+
+    var grid = document.createElement('div');
+    grid.className = 'tn-sec-grid';
+
+    sectorDefs.forEach(function (sMeta) {
+      var items = sortSectorItems(bySec[sMeta.key], qMap);
+      var sumMove = 0, cntMove = 0;
+      items.forEach(function (it) {
+        var q = qMap[it.symbol];
+        var mv = q ? (state.range === '1d' ? q.dayChangePct : q.periodChangePct) : null;
+        if (finite(mv)) { sumMove += mv; cntMove++; }
+      });
+      var avgMove = cntMove ? (sumMove / cntMove) : null;
+
+      var col = document.createElement('section');
+      col.className = 'tn-sec-col';
+      col.style.setProperty('--s-color', sMeta.color);
+      col.style.setProperty('--s-bg', sMeta.bg);
+      col.style.setProperty('--s-ink', sMeta.ink);
+      col.style.setProperty('--s-bg-dark', sMeta.bgDark);
+      col.style.setProperty('--s-ink-dark', sMeta.inkDark);
+
+      var headBtn = document.createElement('button');
+      headBtn.type = 'button';
+      headBtn.className = 'tn-sec-head';
+      headBtn.title = 'Open all ' + items.length + ' ' + sMeta.label + ' companies';
+
+      var headLeft = document.createElement('span');
+      headLeft.className = 'tn-sec-head-left';
+      headLeft.innerHTML = '<span class="tn-sec-head-ico" style="color:' + sMeta.color + '">' + sectorIconSvg(sMeta.key, 15) + '</span>' +
+        '<span class="tn-sec-title"></span>' +
+        '<span class="tn-sec-cnt">' + items.length + '</span>';
+      headLeft.querySelector('.tn-sec-title').textContent = sMeta.label;
+
+      var headRight = document.createElement('span');
+      headRight.className = 'tn-sec-head-right';
+      if (finite(avgMove)) {
+        var avg = document.createElement('span');
+        avg.className = 'tn-sec-avg';
+        avg.textContent = percent(avgMove);
+        changeClass(avg, avgMove);
+        headRight.appendChild(avg);
+      }
+      var openIco = document.createElement('span');
+      openIco.className = 'tn-sec-open-ico';
+      openIco.setAttribute('aria-hidden', 'true');
+      openIco.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+      headRight.appendChild(openIco);
+
+      headBtn.appendChild(headLeft);
+      headBtn.appendChild(headRight);
+      headBtn.addEventListener('click', function () {
+        openSectorsView(sMeta.key);
+      });
+      col.appendChild(headBtn);
+
+      var listEl = document.createElement('div');
+      listEl.className = 'tn-sec-list';
+      items.slice(0, perColLimit).forEach(function (it) {
+        listEl.appendChild(buildSectorCompanyRow(it, qMap[it.symbol], false));
+      });
+      col.appendChild(listEl);
+
+      if (items.length > perColLimit) {
+        var footBtn = document.createElement('button');
+        footBtn.type = 'button';
+        footBtn.className = 'tn-sec-foot';
+        footBtn.innerHTML = '<span>See all ' + items.length + ' ' + sMeta.short + '</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+        footBtn.addEventListener('click', function () {
+          openSectorsView(sMeta.key);
+        });
+        col.appendChild(footBtn);
+      }
+
+      grid.appendChild(col);
+    });
+
+    stage.appendChild(grid);
+  }
+
+  function openSectorsView(sectorKey, options) {
+    state.sectorKey = sectorKey || '';
+    setViewLevel('sectors');
+    if (!(options && options.skipHistory)) syncUrlState('push');
+    renderSectorDeck();
+    fetchAllSectorQuotes(state.range, !!(options && options.fresh)).then(function () {
+      if (state.viewLevel === 'sectors') renderSectorDeck();
+    }).catch(function () {});
+  }
+
   /* ── URL History Sync (Back / Forward + Deep Linking) ── */
   var historyCtrl = { restoring: false, initialized: false };
   var TN_VALID_TABS = ['all', 'company', 'macro', 'opinions', 'technical', 'podcasts'];
   var TN_TAB_TITLES = { company: 'Companies', macro: 'Macro', opinions: 'Opinions', technical: 'Technical', podcasts: 'Podcasts' };
   var TN_REGION_TO_STATE = { all: 'all', live: 'live', us: 'US', europe: 'Europe', asia: 'Asia', pinned: 'pinned' };
   var TN_REGION_TO_PARAM = { all: '', live: 'live', US: 'us', Europe: 'europe', Asia: 'asia', pinned: 'pinned' };
-  var TN_MANAGED_PARAMS = ['index', 'stock', 'chart', 'tab', 'view', 'region'];
+  var TN_MANAGED_PARAMS = ['index', 'stock', 'chart', 'tab', 'view', 'region', 'sectors', 'sector'];
 
   function computeDocumentTitle() {
     if (state.viewLevel === 'detail' && state.entity) {
       if (state.entity.type === 'company') return (state.entity.name || state.entity.symbol) + ' — Trader News';
       var mLabel = state.market ? (state.market.display || state.market.name) : state.entity.name;
       return mLabel + ' Chart — Trader News';
+    }
+    if (state.viewLevel === 'sectors') {
+      if (state.sectorKey) {
+        var sm = getSectorMeta(state.sectorKey);
+        return (sm ? sm.label : state.sectorKey) + ' Companies — Trader News';
+      }
+      return 'Companies by Sector — Trader News';
     }
     if (state.viewLevel === 'companies' && state.market) {
       return (state.market.display || state.market.name) + ' — Trader News';
@@ -3033,10 +3488,14 @@
   function buildUrlFromState() {
     var sp = new URLSearchParams(window.location.search || '');
     TN_MANAGED_PARAMS.forEach(function (k) { sp.delete(k); });
-    if (state.viewLevel === 'companies' && state.market) {
+    if (state.viewLevel === 'sectors') {
+      if (state.sectorKey) sp.set('sector', state.sectorKey);
+      else sp.set('sectors', '1');
+    } else if (state.viewLevel === 'companies' && state.market) {
       sp.set('index', state.market.key);
     } else if (state.viewLevel === 'detail' && state.entity) {
-      if (state.market) sp.set('index', state.market.key);
+      if (state.detailPrevLevel === 'sectors' && state.sectorKey) sp.set('sector', state.sectorKey);
+      else if (state.market) sp.set('index', state.market.key);
       if (state.entity.type === 'company' && state.entity.symbol) sp.set('stock', state.entity.symbol);
       else if (state.entity.type === 'index') sp.set('chart', '1');
     } else if (state.region && TN_REGION_TO_PARAM[state.region]) {
@@ -3102,6 +3561,8 @@
       var rawIdx = (sp.get('index') || '').trim().toLowerCase();
       var rawStock = (sp.get('stock') || '').trim().toUpperCase();
       var wantChart = sp.get('chart') === '1';
+      var rawSector = (sp.get('sector') || '').trim().toLowerCase();
+      var wantSectors = sp.get('sectors') === '1' || !!rawSector;
       var rawTab = (sp.get('tab') || '').trim().toLowerCase();
       var rawRegion = (sp.get('region') || '').trim().toLowerCase();
       var wantFull = sp.get('view') === 'full';
@@ -3119,13 +3580,18 @@
         var targetMkt = mkt || (found && found.market) || null;
         var row = found ? {ticker:found.company[0], name:found.company[1], quote:{}} : {ticker:rawStock, name:rawStock, quote:{}};
         if (isCompactViewport()) setCollapsed(false, false);
+        if (rawSector) state.sectorKey = rawSector;
         openCompanyDetail(row, {
           market: targetMkt,
           syncFeed: !rawTab,
-          prevLevel: targetMkt ? 'companies' : 'indexes',
+          prevLevel: rawSector ? 'sectors' : (targetMkt ? 'companies' : 'indexes'),
           skipHistory: true
         });
         if (rawTab) applyFeedTabFromUrl(tabMode, initPage);
+      } else if (wantSectors) {
+        if (isCompactViewport()) setCollapsed(false, false);
+        openSectorsView(getSectorMeta(rawSector) ? rawSector : '', {skipHistory:true});
+        applyFeedTabFromUrl(tabMode, initPage);
       } else if (mkt && wantChart) {
         if (isCompactViewport()) setCollapsed(false, false);
         openIndexDetail(mkt, {prevLevel:'companies', syncFeed:false, skipHistory:true});
@@ -3228,7 +3694,8 @@
   }
 
   function stepBackFromDetail() {
-    if (state.detailPrevLevel === 'companies' && state.market) openMarketGrid(state.market);
+    if (state.detailPrevLevel === 'sectors') openSectorsView(state.sectorKey || '');
+    else if (state.detailPrevLevel === 'companies' && state.market) openMarketGrid(state.market);
     else openIndexGrid();
   }
 
@@ -3242,6 +3709,11 @@
     }).catch(function () {});
     if (state.viewLevel === 'indexes') {
       renderIndexTileGrid(true);
+    } else if (state.viewLevel === 'sectors') {
+      renderSectorDeck();
+      fetchAllSectorQuotes(newRange, false).then(function () {
+        if (state.viewLevel === 'sectors' && state.range === newRange) renderSectorDeck();
+      }).catch(function () {});
     } else if (state.viewLevel === 'companies' && state.market) {
       var mkt = state.market;
       getQuotes(mkt, false).then(function (entries) {
@@ -3355,6 +3827,37 @@
       var button = el('market-range-' + range);
       if (button) button.addEventListener('click', function () { setRange(range); });
     });
+
+    /* Mode switch: Global Indexes vs Companies by Sector */
+    document.querySelectorAll('#market-mode-switch .mkt-mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.dataset.mode === 'sectors') openSectorsView('');
+        else openIndexGrid();
+      });
+    });
+
+    /* Sector controls: region, sort, and live search */
+    document.querySelectorAll('#market-sector-controls .mkt-sreg-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.sectorRegion = btn.dataset.sregion || 'all';
+        syncControlButtons();
+        renderSectorDeck();
+      });
+    });
+    document.querySelectorAll('#market-sector-controls .mkt-ssort-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.sectorSort = btn.dataset.ssort || 'marketCap';
+        syncControlButtons();
+        renderSectorDeck();
+      });
+    });
+    var sectorSearch = el('market-sector-search');
+    if (sectorSearch) {
+      sectorSearch.addEventListener('input', function () {
+        state.sectorSearch = sectorSearch.value || '';
+        renderSectorDeck();
+      });
+    }
 
     /* Level 0 region / pinned filters & global search */
     document.querySelectorAll('#market-level0-controls .mkt-region-btn').forEach(function (btn) {
@@ -3478,6 +3981,7 @@
     if (expandBtn) expandBtn.addEventListener('click', function () {
       var layout = document.querySelector('.trader-layout');
       setExpanded(!(layout && layout.classList.contains('is-market-expanded')), {pushHistory:true});
+      if (state.viewLevel === 'sectors') renderSectorDeck();
     });
 
     /* Click any ticker pill inside a Blend C5 feed card to open it in Markets */
@@ -3494,6 +3998,8 @@
       var tag = ev.target && ev.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (state.viewLevel === 'detail') stepBackFromDetail();
+      else if (state.viewLevel === 'sectors' && state.sectorKey) openSectorsView('');
+      else if (state.viewLevel === 'sectors') openIndexGrid();
       else if (state.viewLevel === 'companies') openIndexGrid();
       else {
         var layout = document.querySelector('.trader-layout');

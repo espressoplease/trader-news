@@ -715,7 +715,9 @@ def hydrate_spark_batch(store, rows, symbols, range_='1d', interval='5m', timeou
 def market_memberships(path=UNIVERSE):
     source=Path(path).read_text().split('window.FINANCE_MARKETS =',1)[1].lstrip()
     markets,_=json.JSONDecoder().raw_decode(source)
-    return {m['key']:tuple(sorted(set(c[0] for c in m['constituents']))) for m in markets}
+    out={m['key']:tuple(sorted(set(c[0] for c in m['constituents']))) for m in markets}
+    out['all']=tuple(sorted(set(sym for syms in out.values() for sym in syms)))
+    return out
 
 def make_handler(store, rows, indexes, worker, memberships=None, analytics=None, seo=None):
     memberships=market_memberships() if memberships is None else memberships
