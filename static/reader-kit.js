@@ -621,11 +621,253 @@
     }
   }
 
+  /* =========================================================================
+   * DAY 6 RETENTION & DISCOVERY:
+   *  1. 1-Click RSS Subscribe Modal (Copy URL + Feedly + Inoreader + Raw XML)
+   *  2. Returning-Reader "New Since Last Visit" Badges + Catch-Up Filter Bar
+   *  3. Hub & Digest Click Telemetry via window.sitePulse
+   * ========================================================================= */
+  var VISIT_KEY = siteSlug + '.lastVisitTs.v1';
+  var SESSION_PREV_KEY = siteSlug + '.prevVisitTs.session.v1';
+  var prevVisitHoursAgo = null;
+  var newOnlyActive = false;
+
+  function trackPulse (evName, extra) {
+    try {
+      if (typeof window.sitePulse === 'function') window.sitePulse(evName, extra || {});
+    } catch (_) {}
+  }
+
+  function parseAgeHours (text) {
+    var s = String(text || '').trim().toLowerCase();
+    if (!s) return null;
+    var m = s.match(/^(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|week|weeks)\b/);
+    if (!m) return null;
+    var n = parseInt(m[1], 10);
+    if (isNaN(n)) return null;
+    var u = m[2][0];
+    if (u === 'm') return n / 60;
+    if (u === 'h') return n;
+    if (u === 'd') return n * 24;
+    if (u === 'w') return n * 168;
+    return null;
+  }
+
+  function formatSinceAgo (hrs) {
+    if (hrs < 24) return Math.max(1, Math.round(hrs)) + 'h ago';
+    var days = Math.round(hrs / 24);
+    return days === 1 ? 'yesterday' : (days + 'd ago');
+  }
+
+  function extractCardAgeHours (card) {
+    var links = card.querySelectorAll('a[href*="item?id="]');
+    for (var i = 0; i < links.length; i++) {
+      var hrs = parseAgeHours(links[i].textContent);
+      if (hrs !== null) return hrs;
+    }
+    var ageEl = card.querySelector('.age, .feed-right-age, .feed-age');
+    if (ageEl) return parseAgeHours(ageEl.textContent);
+    return null;
+  }
+
+  function initReturnHabit () {
+    var nowMs = Date.now();
+    var prevMs = null;
+    try {
+      var sessVal = sessionStorage.getItem(SESSION_PREV_KEY);
+      if (sessVal) {
+        prevMs = parseInt(sessVal, 10);
+      } else {
+        var stored = localStorage.getItem(VISIT_KEY);
+        if (stored) {
+          prevMs = parseInt(stored, 10);
+          if (!isNaN(prevMs)) sessionStorage.setItem(SESSION_PREV_KEY, String(prevMs));
+        }
+        localStorage.setItem(VISIT_KEY, String(nowMs));
+      }
+    } catch (_) {}
+
+    if (!prevMs || isNaN(prevMs)) return;
+    var hrs = (nowMs - prevMs) / 3600000;
+    // Trigger returning-reader cue if they were last here 4h to 14d ago
+    if (hrs < 4 || hrs > 336) return;
+    prevVisitHoursAgo = hrs;
+    decorateReturnNewBadges();
+  }
+
+  function decorateReturnNewBadges () {
+    if (prevVisitHoursAgo === null) return;
+    var feedIntro = document.getElementById('feed-intro');
+    if (!feedIntro) return;
+    var cards = document.querySelectorAll('#bigbox .feed-card');
+    if (!cards.length) return;
+
+    var newCount = 0;
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var ageH = extractCardAgeHours(card);
+      var isFresh = (ageH !== null && ageH <= prevVisitHoursAgo);
+      card.classList.toggle('rk-is-new-since', isFresh);
+      if (isFresh) {
+        newCount++;
+        if (!card.querySelector('.rk-new-badge')) {
+          var sub = card.querySelector('.feed-sub, .feed-foot');
+          if (sub) {
+            var b = document.createElement('span');
+            b.className = 'rk-new-badge';
+            b.textContent = 'NEW';
+            b.title = 'Published since your last visit';
+            sub.insertBefore(b, sub.firstChild);
+          }
+        }
+      }
+    }
+
+    if (newCount > 0 && !document.getElementById('rk-catchup-bar')) {
+      var bar = document.createElement('div');
+      bar.id = 'rk-catchup-bar';
+      bar.className = 'rk-catchup-bar';
+      bar.innerHTML =
+        '<span class="rk-catchup-left">' +
+          '<span class="rk-catchup-dot" aria-hidden="true"></span>' +
+          '<strong>' + newCount + ' new ' + (newCount === 1 ? 'story' : 'stories') + '</strong>' +
+          '<span> since ' + esc(formatSinceAgo(prevVisitHoursAgo)) + '</span>' +
+        '</span>' +
+        '<span class="rk-catchup-actions">' +
+          '<button type="button" class="rk-catchup-btn" data-rk-new-only="1">Show new only</button>' +
+          '<a class="rk-catchup-link" href="/this-week" data-hub-link="catchup:this-week">This Week →</a>' +
+          '<button type="button" class="rk-catchup-close" data-rk-catchup-close="1" aria-label="Dismiss">×</button>' +
+        '</span>';
+      feedIntro.appendChild(bar);
+    }
+  }
+
+  function setNewOnlyFilter (active) {
+    newOnlyActive = !!active;
+    var rows = document.querySelectorAll('#bigbox tr.athing.submission');
+    for (var i = 0; i < rows.length; i++) {
+      var card = rows[i].querySelector('.feed-card');
+      var isNew = !!(card && card.classList.contains('rk-is-new-since'));
+      rows[i].style.display = (newOnlyActive && !isNew) ? 'none' : '';
+    }
+    var btn = document.querySelector('[data-rk-new-only]');
+    if (btn) {
+      btn.classList.toggle('is-active', newOnlyActive);
+      btn.textContent = newOnlyActive ? 'Showing new only ✓' : 'Show new only';
+    }
+    if (newOnlyActive) trackPulse('return_catchup', { l: 'filter_new' });
+  }
+
+  function closeRssModal () {
+    var existing = document.getElementById('rk-rss-backdrop');
+    if (existing) existing.remove();
+  }
+
+  function openRssModal () {
+    closeRssModal();
+    trackPulse('rss_open', { l: siteSlug });
+    var rssUrl = location.origin + '/rss';
+    var encUrl = encodeURIComponent(rssUrl);
+    var extraHub = siteSlug === 'ml-news'
+      ? { href: '/explainers', label: 'Browse Visual Paper Explainers →' }
+      : siteSlug === 'trader-news'
+      ? { href: '/mega-caps', label: 'Browse Global Mega-Caps & Sectors →' }
+      : { href: '/biggest-rounds', label: 'Browse Biggest Funding Rounds →' };
+
+    var backdrop = document.createElement('div');
+    backdrop.id = 'rk-rss-backdrop';
+    backdrop.className = 'rk-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Subscribe to ' + siteTitle + ' via RSS');
+    backdrop.innerHTML =
+      '<div class="rk-rss-modal">' +
+        '<div class="rk-rss-head">' +
+          '<div>' +
+            '<div class="rk-rss-title">Follow ' + esc(siteTitle) + ' via RSS</div>' +
+            '<div class="rk-rss-sub">Updated daily · zero tracking · works in any feed reader</div>' +
+          '</div>' +
+          '<button type="button" class="rk-rss-close" data-rk-rss-close="1" aria-label="Close">×</button>' +
+        '</div>' +
+        '<div class="rk-rss-copy-row">' +
+          '<input type="text" class="rk-rss-input" readonly value="' + esc(rssUrl) + '" aria-label="RSS Feed URL">' +
+          '<button type="button" class="rk-rss-copy-btn" data-rk-rss-copy="1">Copy URL</button>' +
+        '</div>' +
+        '<div class="rk-rss-readers">' +
+          '<a class="rk-rss-reader-btn" href="https://feedly.com/i/subscription/feed/' + encUrl + '" target="_blank" rel="noopener" data-hub-link="rss:feedly">Open in Feedly ↗</a>' +
+          '<a class="rk-rss-reader-btn" href="https://www.inoreader.com/?add_feed=' + encUrl + '" target="_blank" rel="noopener" data-hub-link="rss:inoreader">Open in Inoreader ↗</a>' +
+          '<a class="rk-rss-reader-btn" href="/rss" target="_blank" rel="noopener" data-hub-link="rss:xml">View Raw XML ↗</a>' +
+        '</div>' +
+        '<div class="rk-rss-foot">' +
+          '<a href="/this-week" data-hub-link="rss:this-week">Read This Week’s Digest →</a>' +
+          '<a href="' + extraHub.href + '" data-hub-link="rss:extra">' + esc(extraHub.label) + '</a>' +
+        '</div>' +
+      '</div>';
+
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop || ev.target.closest('[data-rk-rss-close]')) {
+        closeRssModal();
+        return;
+      }
+      var copyBtn = ev.target.closest('[data-rk-rss-copy]');
+      if (copyBtn) {
+        trackPulse('rss_copy', { l: siteSlug });
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(rssUrl).then(function () {
+            copyBtn.textContent = 'Copied ✓';
+            copyBtn.classList.add('is-copied');
+            window.setTimeout(function () {
+              copyBtn.textContent = 'Copy URL';
+              copyBtn.classList.remove('is-copied');
+            }, 1800);
+          }).catch(function () {});
+        } else {
+          var inp = backdrop.querySelector('.rk-rss-input');
+          if (inp) { inp.select(); try { document.execCommand('copy'); copyBtn.textContent = 'Copied ✓'; } catch (_) {} }
+        }
+      }
+    });
+    document.body.appendChild(backdrop);
+  }
+
+  function wireDay6Events () {
+    document.addEventListener('click', function (ev) {
+      var rssTrigger = ev.target && ev.target.closest ? ev.target.closest('[data-rss-modal]') : null;
+      if (rssTrigger) {
+        ev.preventDefault();
+        openRssModal();
+        return;
+      }
+      var hubEl = ev.target && ev.target.closest ? ev.target.closest('[data-hub-link]') : null;
+      if (hubEl) {
+        trackPulse('hub_click', { l: hubEl.getAttribute('data-hub-link') || '' });
+      }
+      var newBtn = ev.target && ev.target.closest ? ev.target.closest('[data-rk-new-only]') : null;
+      if (newBtn) {
+        setNewOnlyFilter(!newOnlyActive);
+        return;
+      }
+      var closeCatch = ev.target && ev.target.closest ? ev.target.closest('[data-rk-catchup-close]') : null;
+      if (closeCatch) {
+        if (newOnlyActive) setNewOnlyFilter(false);
+        var bar = document.getElementById('rk-catchup-bar');
+        if (bar) bar.remove();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.getElementById('rk-rss-backdrop')) {
+        closeRssModal();
+      }
+    });
+  }
+
   function boot () {
     loadLocal();
     injectFeedControls();
     decorateAllCards(document);
     syncAccountSaved();
+    wireDay6Events();
+    initReturnHabit();
 
     document.addEventListener('keydown', onKeyDown);
 

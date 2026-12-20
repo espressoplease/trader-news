@@ -920,9 +920,39 @@
 (def footer ()
   (when (me) (referral-banner))
   (tag (div class "site-footer")
+    (pr "<div class=\"footer-hub-dir\" aria-label=\"Explore Trader News hubs\">"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Digests &amp; Screens</span>"
+          "<a href=\"/this-week\" data-hub-link=\"footer:this-week\">This Week</a>"
+          "<a href=\"/mega-caps\" data-hub-link=\"footer:mega-caps\">Mega-Caps</a>"
+          "<a href=\"/dividends\" data-hub-link=\"footer:dividends\">High Dividends</a>"
+          "<a href=\"/value\" data-hub-link=\"footer:value\">Low P/E Value</a>"
+          "<a href=\"/movers\" data-hub-link=\"footer:movers\">Top Movers</a>"
+          "<a href=\"/rss\" data-rss-modal=\"1\" data-hub-link=\"footer:rss\">RSS Feed</a>"
+          "<a href=\"/llms.txt\" data-hub-link=\"footer:llms\">llms.txt</a>"
+        "</div>"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Global Indexes</span>"
+          "<a href=\"/index/sp500\" data-hub-link=\"footer:idx-sp500\">S&amp;P 500</a>"
+          "<a href=\"/index/nasdaq-100\" data-hub-link=\"footer:idx-ndx\">Nasdaq-100</a>"
+          "<a href=\"/index/dow30\" data-hub-link=\"footer:idx-dow\">Dow 30</a>"
+          "<a href=\"/index/ftse-100\" data-hub-link=\"footer:idx-ftse\">FTSE 100</a>"
+          "<a href=\"/index/dax\" data-hub-link=\"footer:idx-dax\">DAX 40</a>"
+          "<a href=\"/index/nikkei-225\" data-hub-link=\"footer:idx-nikkei\">Nikkei 225</a>"
+          "<a href=\"/indexes\" data-hub-link=\"footer:indexes\">All 14 Indexes</a>"
+        "</div>"
+        "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Regions &amp; Sectors</span>"
+          "<a href=\"/region/us\" data-hub-link=\"footer:reg-us\">US Markets</a>"
+          "<a href=\"/region/europe\" data-hub-link=\"footer:reg-eu\">Europe Markets</a>"
+          "<a href=\"/region/asia\" data-hub-link=\"footer:reg-asia\">Asia-Pacific</a>"
+          "<a href=\"/?sectors=1\" data-hub-link=\"footer:sectors\">Browse by Sector</a>"
+          "<a href=\"/?sector=tech\" data-hub-link=\"footer:sec-tech\">Technology Stocks</a>"
+          "<a href=\"/?sector=financials\" data-hub-link=\"footer:sec-fin\">Financials</a>"
+          "<a href=\"/?sector=healthcare\" data-hub-link=\"footer:sec-health\">Healthcare</a>"
+        "</div>"
+        "</div>")
     (spanclass yclinks
       (w/bars
         (link "Home"      "/")
+        (link "This Week" "/this-week")
         (link "Indexes"   "/indexes")
         (link "Movers"    "/movers")
         (link "Mega-Caps" "/mega-caps")
@@ -1610,9 +1640,11 @@
           (pr "Company"))
         (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
           (pr "Podcasts")))
-      (tag (span class "tn-intro-quiet")
-        (tag (span class "tn-intro-dot"))
-        (pr "Updated daily · No login to upvote")))
+      (pr "<div class=\"feed-quick-links\" aria-label=\"Digests and feeds\">"
+          "<a class=\"feed-ql-pill\" href=\"/this-week\" data-hub-link=\"top:this-week\">This Week</a>"
+          "<a class=\"feed-ql-pill\" href=\"/mega-caps\" data-hub-link=\"top:mega-caps\">Mega-Caps</a>"
+          "<button type=\"button\" class=\"feed-ql-pill feed-rss-btn\" data-rss-modal=\"1\" title=\"Subscribe via RSS\" aria-label=\"Subscribe via RSS\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></svg><span>RSS</span></button>"
+          "</div>"))
     (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
         "<div class=\"uf-bar\">"
           "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"

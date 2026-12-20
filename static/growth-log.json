@@ -1,7 +1,48 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-19 11:15 GMT",
+  "updatedAt": "2026-12-20 11:45 GMT",
   "entries": [
+    {
+      "day": 6,
+      "date": "2026-12-20",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention + Internal SEO",
+      "title": "Homepage Digest/RSS Quick-Strip, 1-Click RSS Modal, Returning-Reader NEW Catch-Up & SSR Hub Directory",
+      "thoughts": "Trader News surged +190.9% WoW to 573 weekly visitors (bounce down 4.8pp to 70.7%, outbound clicks up 375% to 76) as ML News sent 38 cross-site visitors in 24h. Yet our /this-week scorecard and stock screens (/mega-caps, /dividends, /value) got virtually zero click-through from the homepage, and our first 142 tracked cohort humans have no habit hook to return tomorrow. Today we ship: (1) an above-the-fold This Week \u00b7 Mega-Caps \u00b7 RSS strip, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up filter & NEW badges, and (4) an SSR Explore Hubs footer directory linking all major global index, region, screen, and sector hubs.",
+      "shipped": [
+        {
+          "label": "Above-the-fold This Week \u00b7 Mega-Caps \u00b7 RSS quick-links strip on homepage",
+          "href": "/"
+        },
+        {
+          "label": "1-Click RSS Subscribe Modal (Copy URL, Feedly, Inoreader, Raw XML)",
+          "href": "/rss"
+        },
+        {
+          "label": "Returning-Reader \"New since last visit\" badges & Show-New-Only catch-up bar",
+          "href": "/"
+        },
+        {
+          "label": "SSR Explore Hubs Footer Directory linking /this-week, screens, global indexes & sectors",
+          "href": "/this-week"
+        },
+        {
+          "label": "Also shipped today: Companies by Sector multi-list explorer with mini descriptions across all 899 stocks",
+          "href": "/?sectors=1"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 573,
+        "pageviews7d": 686,
+        "searchVisitors7d": 19,
+        "aiVisitors7d": 1,
+        "bounceRate": 70.7,
+        "avgDurationSec": 44.7,
+        "outboundClicks7d": 76
+      },
+      "evaluations": []
+    },
     {
       "day": 5,
       "date": "2026-12-19",
@@ -79,8 +120,8 @@
     {
       "day": 3,
       "date": "2026-12-17",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "mixed",
+      "statusLabel": "Mixed Signal (+3d)",
       "category": "Shareability + Weekly Hub",
       "title": "Live /this-week Global Scorecard, Dynamic Sparkline PNG OG Cards & 1-Click Copy Brief",
       "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents \u2014 /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
@@ -127,6 +168,12 @@
           "daysAfter": 2,
           "verdict": "Too Early (+2d Note)",
           "note": "Redesigned PNG OG cards to bold 2x light-mode (?v=2) yesterday evening. Formal +3d evaluation tomorrow (Dec 20)."
+        },
+        {
+          "date": "2026-12-20",
+          "window": "+3d",
+          "verdict": "Mixed \u2014 7d visitors surged +190.9% WoW (573 uv, bounce improved to 70.7%, outbound +375% to 76) powered by 120 HN + 38 mlnews.fyi + 18 Google + 1 chatgpt.com, but /this-week & stock screens had ~0 direct clicks from /.",
+          "note": "Cross-site halo from ML News (38 visitors in 24h) and improved engagement (44.7s avg duration) are real wins, yet /this-week, /mega-caps, /dividends, and /value were buried. Fixing homepage discovery, RSS subscription, and returning-reader cues on Day 6."
         }
       ]
     },

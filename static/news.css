@@ -9706,3 +9706,387 @@ html[data-theme="dark"] .tn-sec-back-btn {
 html[data-theme="dark"] .tn-sec-back-btn:hover {
   background: #253046;
 }
+
+/* =========================================================================
+   DAY 6: QUICK DIGEST/RSS STRIP, RETURNING-READER CATCH-UP & FOOTER HUB DIR
+   ========================================================================= */
+.feed-quick-links {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: auto;
+}
+.feed-ql-pill,
+.feed-ql-pill:link,
+.feed-ql-pill:visited {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  border: 1px solid #e1ddd1;
+  background: #ffffff;
+  color: #4b4942 !important;
+  font: 600 11.5px/1.2 var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+  text-decoration: none !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+.feed-ql-pill:hover {
+  background: #f4f2ec;
+  border-color: #c8c3b4;
+  color: #161816 !important;
+}
+.feed-ql-pill.feed-rss-btn {
+  color: #b45309 !important;
+  border-color: #f2d7b2;
+  background: #fffaf2;
+}
+.feed-ql-pill.feed-rss-btn:hover {
+  background: #fef1dc;
+  border-color: #e4b878;
+  color: #92400e !important;
+}
+html[data-theme="dark"] .feed-ql-pill,
+html[data-theme="dark"] .feed-ql-pill:link,
+html[data-theme="dark"] .feed-ql-pill:visited {
+  background: #171d29;
+  border-color: #293346;
+  color: #b8c4d9 !important;
+}
+html[data-theme="dark"] .feed-ql-pill:hover {
+  background: #20293a;
+  border-color: #3d4c68;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] .feed-ql-pill.feed-rss-btn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.34);
+  color: #fbbf24 !important;
+}
+html[data-theme="dark"] .feed-ql-pill.feed-rss-btn:hover {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a !important;
+}
+
+/* Returning-Reader "New Since Last Visit" Catch-Up Strip & Badge */
+.rk-catchup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+  font: 500 12.5px/1.3 var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+.rk-catchup-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rk-catchup-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+.rk-catchup-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-catchup-btn {
+  appearance: none;
+  border: 1px solid #86efac;
+  background: #ffffff;
+  color: #15803d;
+  font: 600 11.5px var(--font-sans, sans-serif);
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rk-catchup-btn.is-active {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+.rk-catchup-link,
+.rk-catchup-link:visited {
+  font-weight: 600;
+  color: #15803d !important;
+  text-decoration: none;
+}
+.rk-catchup-link:hover {
+  text-decoration: underline;
+}
+.rk-catchup-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #166534;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.rk-new-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  margin-right: 5px;
+  border-radius: 4px;
+  background: #dcfce7;
+  color: #15803d;
+  font: 700 9.5px/1.2 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+html[data-theme="dark"] .rk-catchup-bar {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(74, 222, 128, 0.3);
+  color: #dcfce7;
+}
+html[data-theme="dark"] .rk-catchup-btn {
+  background: #14221a;
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #86efac;
+}
+html[data-theme="dark"] .rk-catchup-btn.is-active {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #052e16;
+}
+html[data-theme="dark"] .rk-catchup-link,
+html[data-theme="dark"] .rk-catchup-link:visited {
+  color: #86efac !important;
+}
+html[data-theme="dark"] .rk-catchup-close {
+  color: #86efac;
+}
+html[data-theme="dark"] .rk-new-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+/* 1-Click RSS Subscribe Modal */
+.rk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(12, 16, 28, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+.rk-rss-modal {
+  width: 100%;
+  max-width: 460px;
+  background: #ffffff;
+  border: 1px solid #e2ddd0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 20px 50px rgba(10, 15, 30, 0.22);
+  text-align: left;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+.rk-rss-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rk-rss-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #141816;
+}
+.rk-rss-sub {
+  font-size: 12.5px;
+  color: #6b685f;
+  margin-top: 2px;
+}
+.rk-rss-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #6b685f;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.rk-rss-copy-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.rk-rss-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #dad5c8;
+  border-radius: 8px;
+  background: #faf8f3;
+  color: #1c1e1c;
+  font: 500 12.5px var(--font-mono, ui-monospace, monospace);
+}
+.rk-rss-copy-btn {
+  appearance: none;
+  border: 0;
+  background: #171a18;
+  color: #ffffff;
+  font: 600 12.5px var(--font-sans, sans-serif);
+  padding: 0 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rk-rss-copy-btn.is-copied {
+  background: #15803d;
+}
+.rk-rss-readers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.rk-rss-reader-btn,
+.rk-rss-reader-btn:visited {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #e1ddd1;
+  background: #faf9f5;
+  color: #2b2d29 !important;
+  font: 600 12px var(--font-sans, sans-serif);
+  text-decoration: none !important;
+}
+.rk-rss-reader-btn:hover {
+  background: #efede6;
+}
+.rk-rss-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #ece8dd;
+  font-size: 12.5px;
+}
+.rk-rss-foot a,
+.rk-rss-foot a:visited {
+  color: #2563eb !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rk-rss-foot a:hover {
+  text-decoration: underline;
+}
+html[data-theme="dark"] .rk-rss-modal {
+  background: #151a24;
+  border-color: #2a3448;
+}
+html[data-theme="dark"] .rk-rss-title {
+  color: #f1f5f9;
+}
+html[data-theme="dark"] .rk-rss-sub,
+html[data-theme="dark"] .rk-rss-close {
+  color: #94a3b8;
+}
+html[data-theme="dark"] .rk-rss-input {
+  background: #0f131c;
+  border-color: #2a3448;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .rk-rss-copy-btn {
+  background: #eef2ff;
+  color: #0f172a;
+}
+html[data-theme="dark"] .rk-rss-copy-btn.is-copied {
+  background: #22c55e;
+  color: #052e16;
+}
+html[data-theme="dark"] .rk-rss-reader-btn,
+html[data-theme="dark"] .rk-rss-reader-btn:visited {
+  background: #1c2434;
+  border-color: #2d3950;
+  color: #dce4f2 !important;
+}
+html[data-theme="dark"] .rk-rss-reader-btn:hover {
+  background: #253046;
+}
+html[data-theme="dark"] .rk-rss-foot {
+  border-top-color: #252f42;
+}
+html[data-theme="dark"] .rk-rss-foot a,
+html[data-theme="dark"] .rk-rss-foot a:visited {
+  color: #93c5fd !important;
+}
+
+/* SSR Explore Hubs Footer Directory (SEO Internal Link Graph + Discovery) */
+.footer-hub-dir {
+  max-width: 1120px;
+  margin: 0 auto 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #e5e0d4;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.footer-hub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  font: 500 12px/1.4 var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+.footer-hub-k {
+  font: 700 10.5px/1.2 var(--font-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7c786e;
+  min-width: 112px;
+  flex-shrink: 0;
+}
+.footer-hub-row a,
+.footer-hub-row a:visited {
+  color: #363934 !important;
+  text-decoration: none;
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+.footer-hub-row a:hover {
+  background: #efede6;
+  color: #141816 !important;
+}
+html[data-theme="dark"] .footer-hub-dir {
+  background: rgba(21, 26, 36, 0.85);
+  border-color: #262f40;
+}
+html[data-theme="dark"] .footer-hub-k {
+  color: #8492ac;
+}
+html[data-theme="dark"] .footer-hub-row a,
+html[data-theme="dark"] .footer-hub-row a:visited {
+  color: #c7d2e6 !important;
+}
+html[data-theme="dark"] .footer-hub-row a:hover {
+  background: #20293a;
+  color: #ffffff !important;
+}
