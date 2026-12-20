@@ -9394,6 +9394,22 @@ html[data-theme="dark"] .pane-size-btn.is-active {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.tn-sec-avg.is-positive,
+.tn-sec-item-chg.is-positive {
+  color: #16794b;
+}
+.tn-sec-avg.is-negative,
+.tn-sec-item-chg.is-negative {
+  color: #c4362c;
+}
+html[data-theme="dark"] .tn-sec-avg.is-positive,
+html[data-theme="dark"] .tn-sec-item-chg.is-positive {
+  color: #4ade80;
+}
+html[data-theme="dark"] .tn-sec-avg.is-negative,
+html[data-theme="dark"] .tn-sec-item-chg.is-negative {
+  color: #f87171;
+}
 .tn-sec-open-ico {
   display: inline-flex;
   align-items: center;

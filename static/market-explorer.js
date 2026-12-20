@@ -3132,6 +3132,27 @@
     return p;
   }
 
+  var FX_TO_USD = {
+    USD: 1, EUR: 1.08, GBP: 1.27, GBp: 0.0127, GBX: 0.0127,
+    JPY: 0.0065, KRW: 0.00070, HKD: 0.128, INR: 0.0118,
+    AUD: 0.64, CHF: 1.12, CAD: 0.71, SEK: 0.095, DKK: 0.145, NOK: 0.091, CNY: 0.138
+  };
+
+  function marketCapUsd(q) {
+    if (!q || !finite(q.marketCap) || q.marketCap <= 0) return -1;
+    var ccy = q.marketCapCurrency || q.currency || 'USD';
+    var rate = Object.prototype.hasOwnProperty.call(FX_TO_USD, ccy) ? FX_TO_USD[ccy] : 1;
+    return q.marketCap * rate;
+  }
+
+  function formatUsdCap(usd) {
+    if (!finite(usd) || usd <= 0) return '';
+    if (usd >= 1e12) return '$' + (usd / 1e12).toFixed(usd >= 10e12 ? 1 : 2) + 'T';
+    if (usd >= 1e9) return '$' + (usd / 1e9).toFixed(usd >= 100e9 ? 0 : 1) + 'B';
+    if (usd >= 1e6) return '$' + (usd / 1e6).toFixed(0) + 'M';
+    return '';
+  }
+
   function formatSectorPrice(q) {
     if (!q || !finite(q.price)) return '';
     var p = q.price;
@@ -3202,10 +3223,11 @@
     idxTag.className = 'tn-sec-item-idx';
     idxTag.textContent = item.primaryMarket;
     meta.appendChild(idxTag);
-    if (q && finite(q.marketCap)) {
+    var usdCap = marketCapUsd(q);
+    if (usdCap > 0) {
       var capTag = document.createElement('span');
       capTag.className = 'tn-sec-item-cap';
-      capTag.textContent = shortMarketCap(q);
+      capTag.textContent = formatUsdCap(usdCap);
       meta.appendChild(capTag);
     }
     if (showSectorPill) {
@@ -3253,9 +3275,9 @@
         var vb = finite(mb) ? Math.abs(mb) : -1;
         if (vb !== va) return vb - va;
       } else {
-        // Largest by Market Cap (with sensible fallback to flagship index order)
-        var ca = finite(qa.marketCap) ? qa.marketCap : -1;
-        var cb = finite(qb.marketCap) ? qb.marketCap : -1;
+        // Largest by USD-normalized Market Cap (so global companies rank apples-to-apples)
+        var ca = marketCapUsd(qa);
+        var cb = marketCapUsd(qb);
         if (cb !== ca) return cb - ca;
       }
       return a.orderRank - b.orderRank;
