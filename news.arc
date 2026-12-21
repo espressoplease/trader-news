@@ -1641,12 +1641,7 @@
         (tag (button id "feed-mode-company" class "feed-mode-btn" type "button")
           (pr "Company"))
         (tag (button id "feed-mode-podcasts" class "feed-mode-btn" type "button")
-          (pr "Podcasts")))
-      (pr "<div class=\"feed-quick-links\" aria-label=\"Digests and feeds\">"
-          "<a class=\"feed-ql-pill\" href=\"/this-week\" data-hub-link=\"top:this-week\">This Week</a>"
-          "<a class=\"feed-ql-pill\" href=\"/mega-caps\" data-hub-link=\"top:mega-caps\">Mega-Caps</a>"
-          "<button type=\"button\" class=\"feed-ql-pill feed-rss-btn\" data-rss-modal=\"1\" title=\"Subscribe via RSS\" aria-label=\"Subscribe via RSS\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11a9 9 0 0 1 9 9\"/><path d=\"M4 4a16 16 0 0 1 16 16\"/><circle cx=\"5\" cy=\"19\" r=\"1\"/></svg><span>RSS</span></button>"
-          "</div>"))
+          (pr "Podcasts"))))
     (pr "<div id=\"universal-filter-shell\" class=\"uf-shell\">"
         "<div class=\"uf-bar\">"
           "<div id=\"uf-search-wrap\" class=\"uf-search-wrap\" role=\"search\" aria-label=\"Search stories\">"

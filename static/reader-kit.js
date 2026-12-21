@@ -293,6 +293,37 @@
     });
     foot.appendChild(dot);
     foot.appendChild(btn);
+
+    // Mobile-only compact age + tap-to-expand "More" details pill
+    if (!foot.querySelector('.mob-age')) {
+      var ageSrc = card.querySelector('.feed-meta-age a, .feed-meta-age, .age');
+      var ageTxt = ageSrc ? String(ageSrc.textContent || '').trim() : '';
+      if (ageTxt) {
+        var ageSpan = document.createElement('span');
+        ageSpan.className = 'mob-age';
+        ageSpan.textContent = ageTxt;
+        foot.appendChild(ageSpan);
+      }
+    }
+    if (!foot.querySelector('.mob-more-btn')) {
+      var moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'mob-more-btn';
+      moreBtn.setAttribute('aria-expanded', 'false');
+      moreBtn.setAttribute('aria-label', 'More info');
+      moreBtn.innerHTML = '<span>More</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      moreBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var expanded = card.classList.toggle('is-mob-expanded');
+        moreBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        moreBtn.setAttribute('aria-label', expanded ? 'Less info' : 'More info');
+        moreBtn.innerHTML = expanded
+          ? '<span>Less</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>'
+          : '<span>More</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      });
+      foot.appendChild(moreBtn);
+    }
   }
 
   function decorateAllCards (root) {
@@ -622,140 +653,12 @@
   }
 
   /* =========================================================================
-   * DAY 6 RETENTION & DISCOVERY:
-   *  1. 1-Click RSS Subscribe Modal (Copy URL + Feedly + Inoreader + Raw XML)
-   *  2. Returning-Reader "New Since Last Visit" Badges + Catch-Up Filter Bar
-   *  3. Hub & Digest Click Telemetry via window.sitePulse
+   * RSS SUBSCRIBE MODAL (Footer Link) & HUB CLICK TELEMETRY
    * ========================================================================= */
-  var VISIT_KEY = siteSlug + '.lastVisitTs.v1';
-  var SESSION_PREV_KEY = siteSlug + '.prevVisitTs.session.v1';
-  var prevVisitHoursAgo = null;
-  var newOnlyActive = false;
-
   function trackPulse (evName, extra) {
     try {
       if (typeof window.sitePulse === 'function') window.sitePulse(evName, extra || {});
     } catch (_) {}
-  }
-
-  function parseAgeHours (text) {
-    var s = String(text || '').trim().toLowerCase();
-    if (!s) return null;
-    var m = s.match(/^(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|week|weeks)\b/);
-    if (!m) return null;
-    var n = parseInt(m[1], 10);
-    if (isNaN(n)) return null;
-    var u = m[2][0];
-    if (u === 'm') return n / 60;
-    if (u === 'h') return n;
-    if (u === 'd') return n * 24;
-    if (u === 'w') return n * 168;
-    return null;
-  }
-
-  function formatSinceAgo (hrs) {
-    if (hrs < 24) return Math.max(1, Math.round(hrs)) + 'h ago';
-    var days = Math.round(hrs / 24);
-    return days === 1 ? 'yesterday' : (days + 'd ago');
-  }
-
-  function extractCardAgeHours (card) {
-    var links = card.querySelectorAll('a[href*="item?id="]');
-    for (var i = 0; i < links.length; i++) {
-      var hrs = parseAgeHours(links[i].textContent);
-      if (hrs !== null) return hrs;
-    }
-    var ageEl = card.querySelector('.age, .feed-right-age, .feed-age');
-    if (ageEl) return parseAgeHours(ageEl.textContent);
-    return null;
-  }
-
-  function initReturnHabit () {
-    var nowMs = Date.now();
-    var prevMs = null;
-    try {
-      var sessVal = sessionStorage.getItem(SESSION_PREV_KEY);
-      if (sessVal) {
-        prevMs = parseInt(sessVal, 10);
-      } else {
-        var stored = localStorage.getItem(VISIT_KEY);
-        if (stored) {
-          prevMs = parseInt(stored, 10);
-          if (!isNaN(prevMs)) sessionStorage.setItem(SESSION_PREV_KEY, String(prevMs));
-        }
-        localStorage.setItem(VISIT_KEY, String(nowMs));
-      }
-    } catch (_) {}
-
-    if (!prevMs || isNaN(prevMs)) return;
-    var hrs = (nowMs - prevMs) / 3600000;
-    // Trigger returning-reader cue if they were last here 4h to 14d ago
-    if (hrs < 4 || hrs > 336) return;
-    prevVisitHoursAgo = hrs;
-    decorateReturnNewBadges();
-  }
-
-  function decorateReturnNewBadges () {
-    if (prevVisitHoursAgo === null) return;
-    var feedIntro = document.getElementById('feed-intro');
-    if (!feedIntro) return;
-    var cards = document.querySelectorAll('#bigbox .feed-card');
-    if (!cards.length) return;
-
-    var newCount = 0;
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      var ageH = extractCardAgeHours(card);
-      var isFresh = (ageH !== null && ageH <= prevVisitHoursAgo);
-      card.classList.toggle('rk-is-new-since', isFresh);
-      if (isFresh) {
-        newCount++;
-        if (!card.querySelector('.rk-new-badge')) {
-          var sub = card.querySelector('.feed-sub, .feed-foot');
-          if (sub) {
-            var b = document.createElement('span');
-            b.className = 'rk-new-badge';
-            b.textContent = 'NEW';
-            b.title = 'Published since your last visit';
-            sub.insertBefore(b, sub.firstChild);
-          }
-        }
-      }
-    }
-
-    if (newCount > 0 && !document.getElementById('rk-catchup-bar')) {
-      var bar = document.createElement('div');
-      bar.id = 'rk-catchup-bar';
-      bar.className = 'rk-catchup-bar';
-      bar.innerHTML =
-        '<span class="rk-catchup-left">' +
-          '<span class="rk-catchup-dot" aria-hidden="true"></span>' +
-          '<strong>' + newCount + ' new ' + (newCount === 1 ? 'story' : 'stories') + '</strong>' +
-          '<span> since ' + esc(formatSinceAgo(prevVisitHoursAgo)) + '</span>' +
-        '</span>' +
-        '<span class="rk-catchup-actions">' +
-          '<button type="button" class="rk-catchup-btn" data-rk-new-only="1">Show new only</button>' +
-          '<a class="rk-catchup-link" href="/this-week" data-hub-link="catchup:this-week">This Week →</a>' +
-          '<button type="button" class="rk-catchup-close" data-rk-catchup-close="1" aria-label="Dismiss">×</button>' +
-        '</span>';
-      feedIntro.appendChild(bar);
-    }
-  }
-
-  function setNewOnlyFilter (active) {
-    newOnlyActive = !!active;
-    var rows = document.querySelectorAll('#bigbox tr.athing.submission');
-    for (var i = 0; i < rows.length; i++) {
-      var card = rows[i].querySelector('.feed-card');
-      var isNew = !!(card && card.classList.contains('rk-is-new-since'));
-      rows[i].style.display = (newOnlyActive && !isNew) ? 'none' : '';
-    }
-    var btn = document.querySelector('[data-rk-new-only]');
-    if (btn) {
-      btn.classList.toggle('is-active', newOnlyActive);
-      btn.textContent = newOnlyActive ? 'Showing new only ✓' : 'Show new only';
-    }
-    if (newOnlyActive) trackPulse('return_catchup', { l: 'filter_new' });
   }
 
   function closeRssModal () {
@@ -842,17 +745,6 @@
       if (hubEl) {
         trackPulse('hub_click', { l: hubEl.getAttribute('data-hub-link') || '' });
       }
-      var newBtn = ev.target && ev.target.closest ? ev.target.closest('[data-rk-new-only]') : null;
-      if (newBtn) {
-        setNewOnlyFilter(!newOnlyActive);
-        return;
-      }
-      var closeCatch = ev.target && ev.target.closest ? ev.target.closest('[data-rk-catchup-close]') : null;
-      if (closeCatch) {
-        if (newOnlyActive) setNewOnlyFilter(false);
-        var bar = document.getElementById('rk-catchup-bar');
-        if (bar) bar.remove();
-      }
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && document.getElementById('rk-rss-backdrop')) {
@@ -867,7 +759,6 @@
     decorateAllCards(document);
     syncAccountSaved();
     wireDay6Events();
-    initReturnHabit();
 
     document.addEventListener('keydown', onKeyDown);
 

@@ -10137,3 +10137,163 @@ html[data-theme="dark"] .footer-hub-row a:hover {
   background: #20293a;
   color: #ffffff !important;
 }
+
+/* =========================================================================
+   COMPACT MOBILE ARTICLE CARDS + TAP-TO-EXPAND "MORE" DETAILS (ALL 3 SITES)
+   ========================================================================= */
+.mob-age,
+.mob-more-btn {
+  display: none;
+}
+
+@media only screen and (max-width: 680px) {
+  tr.athing.submission > td.feed-card-cell {
+    padding: 0 0 4px 0 !important;
+  }
+  .feed-card {
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 7px 9px 7px 5px !important;
+    border-radius: 8px !important;
+  }
+  .feed-card.is-company-article,
+  .vn-feed-card {
+    margin-bottom: 4px !important;
+  }
+  .feed-card .feed-stub {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-height: 28px !important;
+    padding: 2px 1px !important;
+    gap: 1px !important;
+  }
+  .feed-card .feed-stub-ico {
+    width: 10px !important;
+    height: 10px !important;
+  }
+  .feed-card .feed-vote-count {
+    font-size: 10.5px !important;
+  }
+  .feed-card-inner {
+    gap: 4px !important;
+  }
+  .feed-hl {
+    font-size: 13.5px !important;
+    line-height: 1.32 !important;
+  }
+
+  /* Compact collapsed state: 1 quiet line (comments + 1 tag + age + More button) */
+  .feed-card:not(.is-mob-expanded) .feed-meta-col {
+    display: none !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    margin-top: 4px !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    min-width: 0 !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot > *:not(.feed-foot-link):not(.feed-topic-row):not(.mob-age):not(.mob-more-btn) {
+    display: none !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot > a.feed-foot-link:not([href*="item?id="]) {
+    display: none !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-foot-link[href*="item?id="] {
+    display: inline-flex !important;
+    align-items: center;
+    font-size: 11.5px !important;
+    line-height: 1.2;
+    color: #6b7280;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-row {
+    display: inline-flex !important;
+    align-items: center;
+    margin: 0 !important;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:not(:first-child) {
+    display: none !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:first-child {
+    display: inline-flex !important;
+    font-size: 10.5px !important;
+    padding: 1.5px 6px !important;
+    line-height: 1.2 !important;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .feed-card:not(.is-mob-expanded) .mob-age {
+    display: inline-flex !important;
+    align-items: center;
+    font: 500 11px/1.2 var(--font-mono, ui-monospace, monospace) !important;
+    color: #8b91a0;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .feed-card:not(.is-mob-expanded) .podcast-listen-row,
+  .feed-card:not(.is-mob-expanded) .vn-sub-meta-row {
+    display: none !important;
+  }
+
+  /* Compact "More / Less" toggle pill */
+  .mob-more-btn {
+    appearance: none;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid #e2dfd6;
+    background: #faf9f6;
+    color: #555966;
+    font: 600 10.5px/1.2 var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif) !important;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .feed-card.is-mob-expanded .mob-more-btn {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    color: #2b3a9f;
+    margin-top: 3px;
+  }
+  .feed-card.is-mob-expanded .mob-age {
+    display: none !important;
+  }
+  .feed-card.is-mob-expanded .feed-foot {
+    margin-top: 5px;
+    row-gap: 4px;
+  }
+  .feed-card.is-mob-expanded .feed-meta-col {
+    margin-top: 4px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  html[data-theme="dark"] .mob-more-btn {
+    background: #1b2232;
+    border-color: #2d374e;
+    color: #a6b2cc;
+  }
+  html[data-theme="dark"] .feed-card.is-mob-expanded .mob-more-btn {
+    background: rgba(99, 118, 255, 0.18);
+    border-color: rgba(129, 146, 255, 0.4);
+    color: #c7d2fe;
+  }
+  html[data-theme="dark"] .feed-card.is-mob-expanded .feed-meta-col {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+  html[data-theme="dark"] .feed-card:not(.is-mob-expanded) .mob-age {
+    color: #8490aa;
+  }
+}
