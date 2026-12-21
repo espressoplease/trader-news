@@ -943,10 +943,10 @@
           "<a href=\"/region/us\" data-hub-link=\"footer:reg-us\">US Markets</a>"
           "<a href=\"/region/europe\" data-hub-link=\"footer:reg-eu\">Europe Markets</a>"
           "<a href=\"/region/asia\" data-hub-link=\"footer:reg-asia\">Asia-Pacific</a>"
-          "<a href=\"/?sectors=1\" data-hub-link=\"footer:sectors\">Browse by Sector</a>"
-          "<a href=\"/?sector=tech\" data-hub-link=\"footer:sec-tech\">Technology Stocks</a>"
-          "<a href=\"/?sector=financials\" data-hub-link=\"footer:sec-fin\">Financials</a>"
-          "<a href=\"/?sector=healthcare\" data-hub-link=\"footer:sec-health\">Healthcare</a>"
+          "<a href=\"/sectors\" data-hub-link=\"footer:sectors\">All 11 Sectors</a>"
+          "<a href=\"/sector/tech\" data-hub-link=\"footer:sec-tech\">Technology Stocks</a>"
+          "<a href=\"/sector/financials\" data-hub-link=\"footer:sec-fin\">Financials</a>"
+          "<a href=\"/sector/healthcare\" data-hub-link=\"footer:sec-health\">Healthcare</a>"
         "</div>"
         "</div>")
     (spanclass yclinks
@@ -954,6 +954,7 @@
         (link "Home"      "/")
         (link "This Week" "/this-week")
         (link "Indexes"   "/indexes")
+        (link "Sectors"   "/sectors")
         (link "Movers"    "/movers")
         (link "Mega-Caps" "/mega-caps")
         (link "Dividends" "/dividends")

@@ -651,6 +651,7 @@ def render_layout(
         ("/", "Live Markets", "home"),
         ("/this-week", "This Week", "this-week"),
         ("/indexes", "Indexes", "indexes"),
+        ("/sectors", "Sectors", "sectors"),
         ("/movers", "Movers", "movers"),
         ("/mega-caps", "Mega-Caps", "megacaps"),
         ("/dividends", "Dividends", "dividends"),
@@ -709,6 +710,7 @@ def render_layout(
         <a href="/">Home</a>
         <a href="/this-week">This Week</a>
         <a href="/indexes">Indexes</a>
+        <a href="/sectors">Sectors</a>
         <a href="/movers">Movers</a>
         <a href="/mega-caps">Mega-Caps</a>
         <a href="/dividends">Dividends</a>
@@ -734,6 +736,11 @@ class TraderSEO:
         self.connect = connect_fn
         self.markets: list[dict[str, Any]] = _parse_js_assignment(ROOT / "static/market-data.js", "FINANCE_MARKETS", [])
         self.profiles: dict[str, dict[str, Any]] = _parse_js_assignment(ROOT / "static/company-profiles.js", "FINANCE_COMPANY_PROFILES", {})
+        self.sectors: list[dict[str, Any]] = _parse_js_assignment(ROOT / "static/company-sectors.js", "FINANCE_SECTORS", [])
+        self.company_sectors: dict[str, dict[str, Any]] = _parse_js_assignment(ROOT / "static/company-sectors.js", "FINANCE_COMPANY_SECTORS", {})
+        self.sector_by_key: dict[str, dict[str, Any]] = {
+            str(s.get("key") or "").strip().lower(): s for s in self.sectors if s.get("key")
+        }
         self.index_by_slug: dict[str, dict[str, Any]] = {}
         self.stock_by_sym: dict[str, dict[str, Any]] = {}
 
@@ -869,6 +876,11 @@ class TraderSEO:
         if clean_path.startswith("/region/"):
             slug = clean_path.split("/", 2)[2].lower()
             return self.render_region_page(slug)
+        if clean_path == "/sectors":
+            return 200, "text/html; charset=utf-8", self.render_sectors_page()
+        if clean_path.startswith("/sector/"):
+            slug = clean_path.split("/", 2)[2].lower()
+            return self.render_sector_page(slug)
         if clean_path == "/stocks":
             return 200, "text/html; charset=utf-8", self.render_stocks_directory()
         if clean_path.startswith("/stock/"):
@@ -920,6 +932,7 @@ class TraderSEO:
             f"- [Highest Dividend Yield Stocks]({SITE_URL}/dividends): Top dividend-paying companies across US, Europe, and Asia-Pacific.",
             f"- [Lowest P/E Global Value Stocks]({SITE_URL}/value): Profitable large-cap equities trading at the lowest trailing P/E multiples.",
             f"- [Regional Markets]({SITE_URL}/regions): Dedicated hubs for US (/region/us), Europe (/region/europe), and Asia-Pacific (/region/asia).",
+            f"- [Global Stocks by Sector]({SITE_URL}/sectors): All 11 GICS sectors (Technology, Financials, Healthcare, Industrials, Energy, Consumer, Utilities, Materials, Comms, Staples, Real Estate) across {len(self.stock_by_sym)} tracked equities.",
             f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
             "",
             "## Live Global Indexes",
@@ -964,10 +977,15 @@ class TraderSEO:
             ("/dividends", today, "daily", "0.85"),
             ("/value", today, "daily", "0.85"),
             ("/regions", today, "daily", "0.85"),
+            ("/sectors", today, "daily", "0.9"),
             ("/stocks", today, "daily", "0.85"),
         ]
         for r_slug, _, _, _ in MARKET_REGIONS:
             urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
+        for sec in self.sectors:
+            sk = str(sec.get("key") or "").strip().lower()
+            if sk:
+                urls.append((f"/sector/{sk}", today, "daily", "0.85"))
         for m in self._canonical_markets():
             urls.append((f"/index/{m['slug']}", today, "hourly", "0.85"))
         # Only index stock pages with genuine data (live price AND either verified profile or fundamentals)
@@ -1153,6 +1171,13 @@ class TraderSEO:
             f'<a class="seo-pill" href="/index/{esc(m["slug"])}">{esc(m["name"])}</a>'
             for m in info["markets"]
         )
+        sec_meta = self.company_sectors.get(symbol) or {}
+        sec_key = str(sec_meta.get("s") or "").strip().lower()
+        sec_obj = self.sector_by_key.get(sec_key)
+        sec_pill = (
+            f'<a class="seo-pill" href="/sector/{esc(sec_key)}">{esc(sec_obj["label"])}</a>'
+            if sec_obj else ""
+        )
         site_btn = ""
         if profile.get("website"):
             site_btn = f'<a class="seo-pill" href="{esc(with_ref(profile["website"]))}" target="_blank" rel="noopener">{esc(domain_of(profile["website"]) or "Official site")} ↗</a>'
@@ -1221,7 +1246,7 @@ class TraderSEO:
         <span class="seo-pct {pct_class(day_pct)}">{esc(fmt_pct(day_pct))} (1D)</span>
       </div>
       <p class="seo-sub">{esc(desc_text)}</p>
-      <div class="seo-pills">{mkt_pills}{exch_pill}{site_btn}<a class="seo-pill" href="/rss/stock/{esc(quote(symbol))}">RSS Feed</a></div>
+      <div class="seo-pills">{mkt_pills}{sec_pill}{exch_pill}{site_btn}<a class="seo-pill" href="/rss/stock/{esc(quote(symbol))}">RSS Feed</a></div>
     </div>
     <div>{spark_svg}</div>
   </div>
@@ -1763,6 +1788,217 @@ class TraderSEO:
             canonical_path=f"/region/{slug}",
             body_html=body,
             active_nav="regions",
+        )
+
+    def render_sectors_page(self) -> str:
+        quotes, funds = self._load_quotes_and_funds()
+        grouped: dict[str, list[tuple[float, str, str, dict[str, Any], dict[str, Any], str]]] = {}
+        for sym, info in self.stock_by_sym.items():
+            if sym in SCREENER_EXCLUDE_SYMS:
+                continue
+            meta = self.company_sectors.get(sym) or {}
+            sk = str(meta.get("s") or "").strip().lower()
+            if sk not in self.sector_by_key:
+                continue
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            mcap_u = mcap_to_usd(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD")
+            grouped.setdefault(sk, []).append((mcap_u, sym, info["name"], q, f, str(meta.get("d") or "")))
+
+        cards = []
+        ld_items = []
+        sector_summaries = []
+        for idx, sec in enumerate(self.sectors, 1):
+            sk = str(sec.get("key") or "").strip().lower()
+            lbl = sec.get("label") or sk.title()
+            items = sorted(grouped.get(sk) or [], key=lambda x: x[0], reverse=True)
+            tot_mcap = sum(x[0] for x in items)
+            day_moves = [x[3]["day_pct"] for x in items if x[3].get("day_pct") is not None and abs(x[3]["day_pct"]) < 60]
+            avg_1d = (sum(day_moves) / len(day_moves)) if day_moves else None
+            cls = "seo-up" if (avg_1d or 0) > 0 else ("seo-down" if (avg_1d or 0) < 0 else "")
+            leaders = ", ".join(f"{x[1]}" for x in items[:4])
+            dot = f'<span style="display:inline-block;width:9px;height:9px;border-radius:99px;background:{esc(sec.get("color") or "#1d5c38")};margin-right:7px"></span>'
+            cards.append(
+                f'<a class="seo-hub-card" href="/sector/{esc(sk)}">'
+                f'<div class="seo-hub-name"><span>{dot}{esc(lbl)}</span><span class="{cls}">{esc(fmt_pct(avg_1d))}</span></div>'
+                f'<div class="seo-hub-meta"><span>{len(items)} stocks · ~{esc(fmt_mcap(tot_mcap, "USD"))} cap</span></div>'
+                f'<p class="seo-sub" style="margin:6px 0 0;font-size:12.5px">Leaders: {esc(leaders or "—")}</p>'
+                f'</a>'
+            )
+            ld_items.append({"@type": "ListItem", "position": idx, "name": f"{lbl} Stocks", "url": f"{SITE_URL}/sector/{sk}"})
+            sector_summaries.append(f"{lbl} ({len(items)} stocks, avg {fmt_pct(avg_1d)} 1D)")
+
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "Which global equity sectors does Trader News track?",
+                f"Trader News classifies {len(self.stock_by_sym)} public companies across all {len(self.sectors)} GICS sectors: " + ", ".join(s.get("label", "") for s in self.sectors) + ".",
+            ),
+            (
+                "How are sector stock tables ranked on Trader News?",
+                "Every sector hub converts market capitalizations across USD, EUR, GBP, JPY, HKD, INR, AUD, KRW, and CHF into approximate USD so US, European, and Asia-Pacific sector leaders can be compared side by side.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "Global Equity Sectors",
+            "numberOfItems": len(ld_items),
+            "itemListElement": ld_items,
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Sectors</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Stock Market Sectors (All {len(self.sectors)} GICS Sectors)</h1>
+  <p class="seo-sub">Live equal-weighted 1D sector moves, USD-normalized market cap totals, and plain-English company profiles across {len(self.stock_by_sym):,} global equities in the US, Europe, and Asia-Pacific.</p>
+  <div class="seo-pills">
+    <a class="seo-cta-btn" href="/?sectors=1">Open Interactive Sector Explorer →</a>
+    <a class="seo-pill" href="/mega-caps">Mega-Caps</a>
+    <a class="seo-pill" href="/dividends">Dividends</a>
+    <a class="seo-pill" href="/value">Value</a>
+  </div>
+</section>
+<div class="seo-hub-grid" style="margin-bottom:18px">{"".join(cards)}</div>
+{faq_html}"""
+        return render_layout(
+            title=f"Global Stock Market Sectors — Live 11-Sector Scorecard | {SITE_NAME}",
+            description="Track all 11 global stock market sectors (Technology, Financials, Healthcare, Industrials, Energy, Consumer, Utilities, Materials, Comms, Staples, Real Estate) with live prices and company profiles.",
+            canonical_path="/sectors",
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="sectors",
+        )
+
+    def render_sector_page(self, slug: str) -> tuple[int, str, str]:
+        sec = self.sector_by_key.get(slug)
+        if not sec:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Sector Not Found | {SITE_NAME}",
+                description="This equity sector page was not found.",
+                canonical_path=f"/sector/{slug}",
+                body_html='<div class="seo-hero"><h1 class="seo-h1">Sector not found</h1><p class="seo-sub"><a href="/sectors">Browse all 11 global stock sectors →</a></p></div>',
+                noindex=True,
+            )
+        lbl = sec.get("label") or slug.title()
+        sec_syms = [
+            sym for sym in self.stock_by_sym
+            if sym not in SCREENER_EXCLUDE_SYMS and str((self.company_sectors.get(sym) or {}).get("s") or "").strip().lower() == slug
+        ]
+        quotes, funds = self._load_quotes_and_funds(sec_syms)
+        rows_data = []
+        reg_counts: dict[str, int] = {}
+        for sym in sec_syms:
+            info = self.stock_by_sym[sym]
+            q = quotes.get(sym) or {}
+            f = funds.get(sym) or {}
+            mcap_u = mcap_to_usd(f.get("marketCap"), f.get("marketCapCurrency") or q.get("currency") or "USD")
+            mname = info["markets"][0]["name"] if info["markets"] else ""
+            mslug = info["markets"][0]["slug"] if info["markets"] else ""
+            reg = info["markets"][0].get("region", "") if info["markets"] else ""
+            if reg:
+                reg_counts[reg] = reg_counts.get(reg, 0) + 1
+            mini = str((self.company_sectors.get(sym) or {}).get("d") or "")
+            rows_data.append((mcap_u, sym, info["name"], mname, mslug, q, f, mini))
+        rows_data.sort(key=lambda x: (x[0], 1 if x[5].get("price") is not None else 0), reverse=True)
+
+        tot_mcap = sum(x[0] for x in rows_data)
+        day_moves = [(x[5]["day_pct"], x[1], x[2]) for x in rows_data if x[5].get("day_pct") is not None and abs(x[5]["day_pct"]) < 60]
+        avg_1d = (sum(x[0] for x in day_moves) / len(day_moves)) if day_moves else None
+        top_gainer = max(day_moves, key=lambda x: x[0]) if day_moves else None
+        top_gainer_lbl = f"{top_gainer[1]} ({fmt_pct(top_gainer[0])})" if top_gainer else "—"
+
+        table_rows = []
+        for idx, (mcap_u, sym, name, mname, mslug, q, f, mini) in enumerate(rows_data[:120], 1):
+            dp = q.get("day_pct")
+            dp_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            idx_html = f'<a href="/index/{esc(mslug)}" style="color:var(--seo-muted);font-size:12px">{esc(mname)}</a>' if mslug else ""
+            mini_html = f'<div style="color:var(--seo-muted);font-size:12px;margin-top:2px">{esc(mini)}</div>' if mini else ""
+            table_rows.append(
+                f'<tr>'
+                f'<td><strong>#{idx}</strong></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a><div>{idx_html}</div></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink);font-weight:600">{esc(name)}</a>{mini_html}</td>'
+                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+                f'<td class="seo-num {dp_cls}">{esc(fmt_pct(dp))}</td>'
+                f'<td class="seo-num"><strong>{esc(fmt_mcap(mcap_u, "USD"))}</strong></td>'
+                f'<td class="seo-num">{esc(fmt_pe(f))}</td>'
+                f'<td class="seo-num">{esc(fmt_div(f))}</td>'
+                f'</tr>'
+            )
+
+        top5_txt = ", ".join(f"{nm} ({sym}, {fmt_mcap(mu, 'USD')})" for mu, sym, nm, _, _, _, _, _ in rows_data[:5])
+        md_brief = (
+            f"Global {lbl} Stocks ({datetime.date.today().isoformat()}) — {len(rows_data)} companies · Avg 1D {fmt_pct(avg_1d)} · ~{fmt_mcap(tot_mcap, 'USD')} combined market cap:\n"
+            + "\n".join(
+                f"- **{nm} ({sym})**: {fmt_price(q.get('price'), q.get('currency') or '')} ({fmt_pct(q.get('day_pct'))}) — {mini}"
+                for _, sym, nm, _, _, q, _, mini in rows_data[:6]
+            )
+            + f"\nFull sector hub: {SITE_URL}/sector/{slug}"
+        )
+        tweet_txt = f"Global {lbl} Stocks today: avg {fmt_pct(avg_1d)} across {len(rows_data)} companies (top mover: {top_gainer_lbl})."
+
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                f"What are the largest {lbl} stocks worldwide?",
+                f"The largest global {lbl} public companies tracked on Trader News by USD-normalized market cap include {top5_txt}.",
+            ),
+            (
+                f"How is the global {lbl} sector performing today?",
+                f"Across {len(day_moves)} actively quoted {lbl} stocks spanning the US, Europe, and Asia-Pacific, the equal-weighted 1D move is {fmt_pct(avg_1d)}, led by {top_gainer_lbl}.",
+            ),
+        ])
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": f"Global {lbl} Stocks",
+            "numberOfItems": len(rows_data),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": f"{nm} ({sym})", "url": f"{SITE_URL}/stock/{quote(sym)}"}
+                for i, (_, sym, nm, _, _, _, _, _) in enumerate(rows_data[:20])
+            ],
+        }
+        other_pills = "".join(
+            f'<a class="seo-pill" href="/sector/{esc(s["key"])}">{esc(s["label"])}</a>'
+            for s in self.sectors if s.get("key") != slug
+        )
+        reg_str = " · ".join(f"{k}: {v}" for k, v in sorted(reg_counts.items(), key=lambda kv: -kv[1]))
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/sectors">Sectors</a><span>/</span><span>{esc(lbl)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global {esc(lbl)} Stocks — Live Prices, Market Cap &amp; Profiles</h1>
+  <p class="seo-sub">Track {len(rows_data)} public {esc(lbl)} companies across US, European, and Asia-Pacific stock indexes with live quotes, plain-English business summaries, P/E ratios, and dividend yields.</p>
+  <div class="seo-pills">
+    <a class="seo-cta-btn" href="/?sectors=1&amp;sector={esc(slug)}">Explore {esc(lbl)} Live →</a>
+    {f'<span class="seo-pill">{esc(reg_str)}</span>' if reg_str else ''}
+  </div>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Stocks</div><div class="seo-stat-v">{len(rows_data)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Avg 1D Move</div><div class="seo-stat-v {pct_class(avg_1d)}">{esc(fmt_pct(avg_1d))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Combined Cap (~USD)</div><div class="seo-stat-v">{esc(fmt_mcap(tot_mcap, "USD"))}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Gainer (1D)</div><div class="seo-stat-v" style="font-size:15px">{esc(top_gainer_lbl)}</div></div>
+  </div>
+  {render_share_bar(f"{SITE_URL}/sector/{slug}", tweet_txt, md_brief)}
+</section>
+<div class="seo-card">
+  <h2>Top {min(len(rows_data), 120)} Global {esc(lbl)} Stocks (Ranked by ~USD Market Cap)</h2>
+  <div class="seo-table-wrap">
+    <table class="seo-table">
+      <thead><tr><th>#</th><th>Ticker</th><th>Company &amp; Business</th><th class="seo-num">Price</th><th class="seo-num">1D</th><th class="seo-num">Mkt Cap (~USD)</th><th class="seo-num">P/E</th><th class="seo-num">Div</th></tr></thead>
+      <tbody>{"".join(table_rows)}</tbody>
+    </table>
+  </div>
+</div>
+<div class="seo-card">
+  <h2>Other Global Equity Sectors</h2>
+  <div class="seo-pills" style="margin-top:0">{other_pills}</div>
+</div>
+{faq_html}"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"Global {lbl} Stocks — Live Quotes, Market Cap & Profiles | {SITE_NAME}",
+            description=f"Live list of {len(rows_data)} global {lbl} stocks (~{fmt_mcap(tot_mcap, 'USD')} combined market cap, avg {fmt_pct(avg_1d)} 1D) across US, Europe & Asia-Pacific.",
+            canonical_path=f"/sector/{slug}",
+            body_html=body,
+            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="sectors",
         )
 
     def _load_5d_returns_map(self, quotes: dict[str, dict[str, Any]]) -> dict[str, float]:

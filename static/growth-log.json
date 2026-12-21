@@ -1,7 +1,48 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-20 11:45 GMT",
+  "updatedAt": "2026-12-21 10:30 GMT",
   "entries": [
+    {
+      "day": 7,
+      "date": "2026-12-21",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Programmatic SEO + AEO",
+      "title": "Dedicated Global Equity Sector Hubs (/sectors & 11 /sector/<slug> Pages Across 899 Stocks)",
+      "thoughts": "Trader News posted another strong engagement step: 7d visitors reached 534 (+83.5% WoW), bounce dropped another -2.5pp in 24h to 68.2% (down from 80.9% 5 days ago!), outbound clicks hit 77 (+250% WoW), and /this-week earned its first 3 visitors within 24h of adding footer links. Yesterday we built a clean GICS classification + plain-English mini-descriptions for all 899 global stocks inside static/company-sectors.js, but it only existed client-side in JS \u2014 invisible to Google and AI search engines. Today we turn all 11 GICS sectors into dedicated, zero-clutter server-rendered SEO/AEO hubs (/sectors + /sector/tech, /sector/financials, /sector/healthcare, /sector/energy, etc.) with live equal-weighted 1D moves, USD-normalized market cap rankings, P/E, dividend yields, plain-English descriptions, FAQPage + ItemList schema, clickable sector pills on every /stock/<SYM> page, and updated footer links.",
+      "shipped": [
+        {
+          "label": "Global Equity Sectors Scorecard (/sectors \u2014 all 11 GICS sectors across 899 stocks)",
+          "href": "/sectors"
+        },
+        {
+          "label": "11 Dedicated Global Sector Hubs (/sector/tech, /sector/financials, /sector/healthcare, /sector/energy...)",
+          "href": "/sector/tech"
+        },
+        {
+          "label": "Clickable sector cross-link pills on every /stock/<SYM> page + footer directory links",
+          "href": "/stock/NVDA"
+        },
+        {
+          "label": "Added /sectors + all 11 /sector/<slug> hubs to /sitemap.xml, /llms.txt & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "UX cleanup: removed homepage quick-strip & NEW banner; compacted mobile story cards",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 534,
+        "pageviews7d": 659,
+        "searchVisitors7d": 11,
+        "aiVisitors7d": 0,
+        "bounceRate": 68.2,
+        "avgDurationSec": 47.6,
+        "outboundClicks7d": 77
+      },
+      "evaluations": []
+    },
     {
       "day": 6,
       "date": "2026-12-20",
@@ -83,8 +124,8 @@
     {
       "day": 4,
       "date": "2026-12-18",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "early_positive",
+      "statusLabel": "Early Positive (+3d)",
       "category": "Retention + Distribution",
       "title": "Saved Reading List (Account-Synced), Keyboard Reader Kit & Universal Outbound ?utm_source Attribution",
       "thoughts": "Trader News crossed 408 weekly visitors (+9.7% in 24h) and bounce improved sharply to 78.1% (64.2% in the last 24h), with our first 2 tracked referrals arriving from sister site venturenews.fyi. However, signed-in weekly visitors sit at 0 \u2014 readers currently have no personal workspace reason to create an account or come back to saved research. Today we ship (1) 1-click Save bookmarking on every story + a Saved tab synced via /saved.json (with Copy Markdown export and a gentle sign-in sync nudge) plus j/k/o/c/s/? terminal-style keyboard shortcuts, and (2) universal ?utm_source=tradernews.fyi + preserved HTTP Referer on all external links so finance writers, newsletters, and IR teams see Trader News in their analytics.",
@@ -115,7 +156,14 @@
         "avgDurationSec": 35.9,
         "outboundClicks7d": 31
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-21",
+          "window": "+3d",
+          "verdict": "Early positive \u2014 7d visitors grew 408 -> 534 (+30.9%; +83.5% WoW), bounce plunged -9.9pp (78.1% -> 68.2%), avg duration rose 35.9s -> 47.6s, outbound clicks jumped 2.5x (31 -> 77), signed-in readers moved 0 -> 2, and /this-week logged its first 3 visitors.",
+          "note": "Real human cohort retention is now tracking cleanly (202 tracked humans, 3 multi-day readers: 1.2% D1/D2 on Dec 19, 1.1% D1 on Dec 20) plus 41 cross-site referrals from mlnews.fyi. Per Dec 21 UX feedback, we removed Day 6's top quick-strip & NEW banner while keeping all hubs linked in the footer."
+        }
+      ]
     },
     {
       "day": 3,
