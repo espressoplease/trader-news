@@ -62,41 +62,39 @@ function vurl (id, how, auth, _goto) {
 }
 
 function applyVoteUI (id, how, auth, _goto) {
+  if (how == 'un') return;
   var upEl = $('up_' + id);
   if (upEl) {
     var votedUp = how == 'up';
     remClass(upEl, 'nosee');
-    (votedUp ? addClass : remClass)(upEl, 'is-voted');
-    upEl.href = vurl(id, votedUp ? 'un' : 'up', auth, _goto).replace('&js=t', '');
-    upEl.title = votedUp ? 'Remove upvote' : 'Upvote';
-  }
-  vis($('down_' + id), how == 'un');
-  var unvEl = $('unv_' + id);
-  if (unvEl) {
-    var unv = '';
-    if (how != 'un') {
-      unv = " | <a id='un_" + id + "' class='clicky' " +
-        "href='" + vurl(id, 'un', auth, _goto) + "'>" +
-        (how == 'up' ? 'unvote' : 'undown') + "</a>";
+    if (votedUp) {
+      addClass(upEl, 'is-voted');
+      addClass(upEl, 'is-static');
+      remClass(upEl, 'clicky');
+      upEl.removeAttribute('href');
+      upEl.title = 'Upvoted';
+      upEl.setAttribute('aria-pressed', 'true');
     }
-    unvEl.innerHTML = unv;
   }
+  vis($('down_' + id), false);
+  var unvEl = $('unv_' + id);
+  if (unvEl) unvEl.innerHTML = '';
 }
 
 function vote (id, how, auth, _goto) {
+  if (how == 'un') return;
   applyVoteUI(id, how, auth, _goto);
   var scoreEl = $('score_' + id);
   if (scoreEl) {
     var current = tonum(scoreEl.textContent);
     if (current !== null) {
-      var delta = how == 'up' ? 1 : (how == 'down' || how == 'un' ? -1 : 0);
+      var delta = how == 'up' ? 1 : (how == 'down' ? -1 : 0);
       setScoreText(id, Math.max(0, current + delta));
     }
   }
-  if (!$('logout')) {
+  if (!$('logout') && how == 'up') {
     var stored = readAnonVotes();
-    if (how == 'un') delete stored[id];
-    else if (how == 'up') stored[id] = { voted: true, at: Date.now() };
+    stored[id] = { voted: true, at: Date.now() };
     writeAnonVotes(stored);
   }
   fetch(vurl(id, how, auth, _goto), {
@@ -126,9 +124,8 @@ function restoreAnonVotes () {
     var up = $('up_' + id);
     if (!up) return;
     var entry = stored[id];
-    var u = new URL(up.href, location);
-    var p = u.searchParams;
-    applyVoteUI(id, 'up', p.get('auth') || '', p.get('goto') || '');
+    var p = up.href ? new URL(up.href, location).searchParams : null;
+    applyVoteUI(id, 'up', p ? (p.get('auth') || '') : '', p ? (p.get('goto') || '') : '');
     if (entry && typeof entry.score === 'number') {
       var scoreEl = $('score_' + id);
       var current = scoreEl ? tonum(scoreEl.textContent) : null;

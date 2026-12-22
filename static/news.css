@@ -10226,7 +10226,7 @@ html[data-theme="dark"] .footer-hub-row a:hover {
     line-height: 1 !important;
     min-width: 0 !important;
   }
-  .feed-card:not(.is-mob-expanded) .feed-foot > *:not(.mob-cat-pill):not(.feed-foot-link):not(.rk-save-btn):not(.feed-topic-row):not(.mob-age):not(.mob-more-btn) {
+  .feed-card:not(.is-mob-expanded) .feed-foot > *:not(.mob-cat-pill):not(.feed-foot-link):not(.rk-save-btn):not(.feed-topic-row):not(.pod-listen-row):not(.mob-age):not(.mob-more-btn) {
     display: none !important;
   }
   .feed-card:not(.is-mob-expanded) .feed-foot .rk-save-btn {
@@ -10726,12 +10726,21 @@ html[data-theme="dark"] .feed-card.is-visited-card {
   }
 
   .feed-card:not(.is-mob-expanded) .feed-foot {
+    flex-wrap: wrap !important;
     gap: 5px !important;
     margin-top: 4.5px !important;
   }
-  .feed-card:not(.is-mob-expanded) .pod-listen-row,
-  .feed-card:not(.is-mob-expanded) .podcast-listen-row {
-    display: none !important;
+  .feed-card:not(.is-mob-expanded) .feed-foot > .pod-listen-row,
+  .feed-card:not(.is-mob-expanded) .pod-listen-row.is-inline-foot {
+    display: flex !important;
+    flex-basis: 100%;
+    order: 20;
+    margin: 2px 0 0 0 !important;
+    gap: 5px !important;
+  }
+  .feed-card:not(.is-mob-expanded) .pod-listen-row .pod-listen-pill {
+    font-size: 11px !important;
+    padding: 1.5px 7px !important;
   }
   .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:first-child {
     max-width: 96px;

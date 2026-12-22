@@ -2090,14 +2090,20 @@
           (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))
         (and (cansee s) (or (~me) (canvote s 'up t)))
         (let already (if (me) (voted s) (anon-voted s))
-          (let nextdir (if already 'un 'up)
-            (tag (a id    (string 'up_ s!id)
-                    class (string "clicky vote-btn feed-stub" (if already " is-voted"))
-                    title (if already "Remove upvote" "Upvote")
-                    rel   "nofollow"
-                    href  (vote-url s nextdir whence))
-              (lucide-triangle-svg)
-              (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))))
+          (if already
+              (tag (span id    (string 'up_ s!id)
+                         class "vote-btn feed-stub is-voted is-static"
+                         title "Upvoted"
+                         aria-pressed "true")
+                (lucide-triangle-svg)
+                (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))
+              (tag (a id    (string 'up_ s!id)
+                      class "clicky vote-btn feed-stub"
+                      title "Upvote"
+                      rel   "nofollow"
+                      href  (vote-url s 'up whence))
+                (lucide-triangle-svg)
+                (when sc (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc))))))
         (when sc
           (tag (span class "feed-stub is-static")
             (tag (span class "score feed-vote-count" id (+ "score_" s!id)) (pr sc)))))))
@@ -2538,19 +2544,22 @@
 (def votelink (i whence dir)
   (let canclick (or (me) (is dir 'up))
     (let already (if (me) (voted i) (and (is dir 'up) (anon-voted i)))
-      (let nextdir (if (and already (is dir 'up)) 'un dir)
-        (tag (a id    (if canclick (string dir '_ i!id))
-                ; hn.js's click handler catches .clicky; for upvotes we keep
-                ; the button visible in .is-voted state so clicking toggles unvote.
-                class (if canclick
-                          (if (is dir 'up)
-                              (string "clicky vote-btn" (if already " is-voted"))
-                              (string 'clicky (if already " nosee"))))
-                rel   "nofollow"
-                href  (vote-url i nextdir whence))
-          (if (is dir 'up)
-              (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
-              (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote")))))))))))
+      (if (and already (is dir 'up))
+          (tag (span id    (if canclick (string dir '_ i!id))
+                     class "vote-btn is-voted is-static"
+                     title "Upvoted"
+                     aria-pressed "true")
+            (pr (com (tostring (tag (div class "votearrow" title "upvoted"))))))
+          (tag (a id    (if canclick (string dir '_ i!id))
+                  class (if canclick
+                            (if (is dir 'up)
+                                "clicky vote-btn"
+                                (string 'clicky (if already " nosee"))))
+                  rel   "nofollow"
+                  href  (vote-url i dir whence))
+            (if (is dir 'up)
+                (pr (com (tostring (tag (div class "votearrow"           title "upvote")))))
+                (pr (com (tostring (tag (div class "votearrow rotate180" title "downvote")))))))))))
 
 ; hn.js reads id/how/auth/goto from the vote link's href.
 
@@ -2590,20 +2599,15 @@
          is-js  (is arg!js "t"))
     (if (no i)
          (flink {pr "No such item."})
-        (no (in how 'up 'down 'un))
-         (flink {pr "Can't make that vote."})
+        (no (in how 'up 'down))
+         (if is-js (vote-json-response i (if user (voted i) (anon-voted i)))
+             (flink {pr "Can't make that vote."}))
         (no user)
          (if (is how 'up)
               (if (anon-vote-allowed? is-js)
                   (do (anon-vote-for i)
                       (logvote i)
                       (if is-js (vote-json-response i t) whence))
-                  (if is-js (vote-json-response i (anon-voted i)) whence))
-             (is how 'un)
-              (if (anon-vote-allowed? is-js)
-                  (do (anon-unvote-for i)
-                      (logvote i)
-                      (if is-js (vote-json-response i nil) whence))
                   (if is-js (vote-json-response i (anon-voted i)) whence))
               (flink
                 {login-page 'both "You have to be logged in to downvote."
@@ -2614,15 +2618,12 @@
                                   whence)}))
         (~good-auth user i!id auth)
          (flink {pr "User mismatch."})
-        (is how 'un)
-         (do (unvote-for i)
-             (logvote i)
-             (if is-js (vote-json-response i nil) whence))
         (canvote i how)
          (do (vote-for i how)
              (logvote i)
              (if is-js (vote-json-response i (is how 'up)) whence))
-         (flink {pr "Can't make that vote."}))))
+         (if is-js (vote-json-response i (voted i))
+             (flink {pr "Can't make that vote."})))))
 
 
 ; Hiding.
@@ -2789,23 +2790,7 @@
     (link (text-age:item-age i) (item-or-hn-url i!id))))
 
 (def unvotelink (i (o whence))
-  ; hn.js injects the "unvote" link here after a live vote; render it
-  ; server-side too when the user has already voted, so it persists
-  ; across refreshes.
-  (tag (span id (string "unv_" i!id))
-    ; not (author i): you auto-upvote your own items but can't unvote them
-    (iflet vote (and (me) (~author i) (voted i))
-           (do (pr bar*)
-               (tag (a id    (string "un_" i!id)
-                       class 'clicky
-                       href  (vote-url i 'un (or whence "news")))
-                 (pr (if (is vote!3 'up) "unvote" "undown"))))
-           (anon-voted i)
-           (do (pr bar*)
-               (tag (a id    (string "un_" i!id)
-                       class 'clicky
-                       href  (vote-url i 'un (or whence "news")))
-                 (pr "unvote"))))))
+  nil)
 
 (= noob-color* (color 60 150 60))
 
