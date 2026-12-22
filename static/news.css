@@ -4651,8 +4651,8 @@ tr.athing.submission + tr.spacer {
 /* Zone 3: Divider-Free Right-Aligned Metadata Column */
 .feed-meta-col {
   flex: 0 0 auto;
-  min-width: 124px;
-  max-width: 168px;
+  min-width: 72px;
+  max-width: 148px;
   overflow: hidden;
   padding: 0;
   border: 0;
@@ -4750,12 +4750,7 @@ tr.athing.submission + tr.spacer {
   min-width: 0;
 }
 .feed-meta-sub {
-  font-size: 11.5px;
-  color: #706c64;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+  display: none !important;
 }
 .feed-meta-sub a {
   color: inherit;
@@ -4781,12 +4776,7 @@ tr.athing.submission + tr.spacer {
   flex-shrink: 0;
 }
 .feed-meta-sub + .feed-meta-age::before {
-  content: "·";
-  display: inline-block;
-  margin: 0 5px;
-  opacity: 0.55;
-  font-family: var(--font-sans);
-  font-weight: 600;
+  content: none !important;
 }
 .feed-meta-age a:hover { text-decoration: underline; }
 
