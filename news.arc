@@ -923,6 +923,7 @@
   (tag (div class "site-footer")
     (pr "<div class=\"footer-hub-dir\" aria-label=\"Explore Trader News hubs\">"
         "<div class=\"footer-hub-row\"><span class=\"footer-hub-k\">Digests &amp; Screens</span>"
+          "<a href=\"/today\" data-hub-link=\"footer:today\">Today</a>"
           "<a href=\"/this-week\" data-hub-link=\"footer:this-week\">This Week</a>"
           "<a href=\"/mega-caps\" data-hub-link=\"footer:mega-caps\">Mega-Caps</a>"
           "<a href=\"/dividends\" data-hub-link=\"footer:dividends\">High Dividends</a>"
@@ -953,6 +954,7 @@
     (spanclass yclinks
       (w/bars
         (link "Home"      "/")
+        (link "Today"     "/today")
         (link "This Week" "/this-week")
         (link "Indexes"   "/indexes")
         (link "Sectors"   "/sectors")

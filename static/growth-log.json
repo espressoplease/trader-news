@@ -1,7 +1,48 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-21 10:30 GMT",
+  "updatedAt": "2026-12-22 10:15 GMT",
   "entries": [
+    {
+      "day": 8,
+      "date": "2026-12-22",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Freshness SEO + Social Distribution",
+      "title": "Live /today Global Markets Daily Briefing, /og/today.png & 1-Click X Thread / Slack / Markdown Share Bar",
+      "thoughts": "Trader News held its sharp engagement gains: 516 7d visitors (+42.5% WoW; 30d=878), 68.1% bounce (down -12.8pp from 80.9% six days ago!), 82 outbound clicks (+182.8% WoW), and human cohorts now show 4 multi-day readers (2.3% D1 on Dec 20). While engagement is strong, Google organic search (11/wk) is still under-indexed compared to our sister sites. Today we ship /today \u2014 a live, date-stamped Global Markets Daily Briefing combining all 14 global equity indexes (1D), all 11 equal-weighted GICS sectors, Top 10 global gainers & losers, and today's curated macro/technical/podcast reads, backed by NewsArticle + FAQPage JSON-LD, a live /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
+      "shipped": [
+        {
+          "label": "Live /today Global Markets Daily Briefing (14 Indexes, 11 Sectors, Top 1D Movers & Curated Reads)",
+          "href": "/today"
+        },
+        {
+          "label": "Dynamic 1200x630 /og/today.png Daily Market Tape Card + NewsArticle & FAQPage JSON-LD",
+          "href": "/og/today.png"
+        },
+        {
+          "label": "1-Click Copy X Thread, Copy Slack Brief, Copy Markdown & Share on X bar",
+          "href": "/today"
+        },
+        {
+          "label": "Added /today to footer directory, /sitemap.xml (hourly), /llms.txt & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "UX polish today: icon-only comments & save cluster, hid redundant right-col source labels, broadcaster-prefixed podcast titles & removed ads",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 516,
+        "pageviews7d": 643,
+        "searchVisitors7d": 11,
+        "aiVisitors7d": 0,
+        "bounceRate": 68.1,
+        "avgDurationSec": 41.3,
+        "outboundClicks7d": 82
+      },
+      "evaluations": []
+    },
     {
       "day": 7,
       "date": "2026-12-21",
@@ -87,8 +128,8 @@
     {
       "day": 5,
       "date": "2026-12-19",
-      "status": "watching",
-      "statusLabel": "Shipped \u00b7 Watching",
+      "status": "positive",
+      "statusLabel": "Validated (+3d)",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
       "thoughts": "Trader News surged +14% in 24h to 465 weekly visitors (with 7d bounce dropping sharply from 78.1% -> 75.5% and 8 weekly referrals arriving from mlnews.fyi and venturenews.fyi). With real repeat traffic accelerating across our 3-site network, measuring true human D1/D7/W1 retention cleanly is critical. Today we strip out the legacy bot-polluted cohort section and script, and ship a bot-filtered Daily & Weekly Cohort Retention Heatmap directly inside the updated /analytics dashboard.",
@@ -119,7 +160,14 @@
         "avgDurationSec": 34.5,
         "outboundClicks7d": 40
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-22",
+          "window": "+3d",
+          "verdict": "Validated \u2014 261 bot-filtered human cohorts tracked cleanly (4 multi-day readers, 1.5% returning; Dec 20 hit 2.3% D1 / 1.1% D2) while 7d bounce improved another -7.4pp (75.5% -> 68.1%) and outbound clicks doubled (40 -> 82).",
+          "note": "Clean cohort telemetry is live and already distinguishing real repeat market readers from crawlers."
+        }
+      ]
     },
     {
       "day": 4,
