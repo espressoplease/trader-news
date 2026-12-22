@@ -8849,19 +8849,45 @@ html[data-theme="dark"] .sdoc-explainer-pill:hover {
 
 
 /* ==== Day 4 Power-Reader Kit: Saved Reading List + Keyboard Navigation ==== */
+.feed-comment-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  color: #6b7280 !important;
+  text-decoration: none !important;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+.feed-comment-btn:hover {
+  color: var(--ink, #1a1a18) !important;
+  background: rgba(127, 127, 127, 0.12);
+}
+.feed-comment-btn .feed-act-cnt {
+  font: 600 11.5px/1 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.feed-ico-svg {
+  display: block;
+  flex-shrink: 0;
+}
 .rk-save-btn {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
+  justify-content: center;
+  height: 22px;
+  width: 22px;
+  padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  color: inherit;
+  color: #6b7280;
   font: inherit;
-  font-weight: 500;
   cursor: pointer;
-  vertical-align: baseline;
+  vertical-align: middle;
   transition: color 0.14s ease, background 0.14s ease;
 }
 .rk-save-btn:hover {
@@ -8870,10 +8896,24 @@ html[data-theme="dark"] .sdoc-explainer-pill:hover {
 }
 .rk-save-btn.is-saved {
   color: #b45309;
-  font-weight: 600;
+}
+html[data-theme="dark"] .feed-comment-btn,
+html[data-theme="dark"] .rk-save-btn {
+  color: #959fae !important;
+}
+html[data-theme="dark"] .feed-comment-btn:hover,
+html[data-theme="dark"] .rk-save-btn:hover {
+  color: #eef1fa !important;
+  background: rgba(255, 255, 255, 0.1);
 }
 html[data-theme="dark"] .rk-save-btn.is-saved {
-  color: #fbbf24;
+  color: #fbbf24 !important;
+}
+.feed-foot .rk-save-btn + .ml-sdoc-pill,
+.feed-foot .rk-save-btn + .feed-topic-row,
+.feed-foot .feed-comment-btn + .ml-sdoc-pill,
+.feed-foot .feed-comment-btn + .feed-topic-row {
+  margin-left: 5px;
 }
 .rk-saved-tab {
   display: inline-flex !important;
@@ -10196,8 +10236,12 @@ html[data-theme="dark"] .footer-hub-row a:hover {
     line-height: 1 !important;
     min-width: 0 !important;
   }
-  .feed-card:not(.is-mob-expanded) .feed-foot > *:not(.feed-foot-link):not(.feed-topic-row):not(.mob-age):not(.mob-more-btn) {
+  .feed-card:not(.is-mob-expanded) .feed-foot > *:not(.feed-foot-link):not(.rk-save-btn):not(.feed-topic-row):not(.mob-age):not(.mob-more-btn) {
     display: none !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot .rk-save-btn {
+    display: inline-flex !important;
+    flex-shrink: 0;
   }
   .feed-card:not(.is-mob-expanded) .feed-foot > a.feed-foot-link:not([href*="item?id="]) {
     display: none !important;

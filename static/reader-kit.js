@@ -15,8 +15,9 @@
                 : 'Venture News';
   var STORAGE_KEY = siteSlug + '.saved.v1';
 
-  var BOOKMARK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
-  var BOOKMARK_FILLED_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var BOOKMARK_SVG = '<svg class="feed-ico-svg" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var BOOKMARK_FILLED_SVG = '<svg class="feed-ico-svg" width="13.5" height="13.5" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>';
+  var COMMENT_SVG = '<svg class="feed-ico-svg" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>';
 
   var savedItems = []; // [{key, url, title, source, id, ts}]
   var savedByKey = {};
@@ -267,8 +268,22 @@
   function applyBtnState (btn, isSaved) {
     btn.classList.toggle('is-saved', !!isSaved);
     btn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
-    btn.title = isSaved ? 'Saved in reading list (click or press s to remove)' : 'Save to reading list (s)';
-    btn.innerHTML = (isSaved ? BOOKMARK_FILLED_SVG : BOOKMARK_SVG) + '<span>' + (isSaved ? 'Saved' : 'Save') + '</span>';
+    var lbl = isSaved ? 'Saved in reading list (click or press s to remove)' : 'Save to reading list (s)';
+    btn.title = lbl;
+    btn.setAttribute('aria-label', isSaved ? 'Saved' : 'Save');
+    btn.innerHTML = isSaved ? BOOKMARK_FILLED_SVG : BOOKMARK_SVG;
+  }
+
+  function iconizeCommentLink (link) {
+    if (!link || link.querySelector('svg')) return;
+    var raw = String(link.textContent || '').trim();
+    var m = raw.match(/(\d+)/);
+    var n = m ? parseInt(m[1], 10) : 0;
+    var lbl = n > 0 ? (n + ' comment' + (n === 1 ? '' : 's')) : 'Comments';
+    link.classList.add('feed-comment-btn');
+    link.title = lbl;
+    link.setAttribute('aria-label', lbl);
+    link.innerHTML = COMMENT_SVG + (n > 0 ? '<span class="feed-act-cnt">' + n + '</span>' : '');
   }
 
   function decorateCard (card) {
@@ -278,9 +293,8 @@
     if (!foot || !meta) return;
     card.setAttribute('data-rk-done', '1');
     var key = normUrl(meta.url);
-    var dot = document.createElement('span');
-    dot.className = 'feed-dot rk-save-dot';
-    dot.textContent = ' · ';
+    var cLink = foot.querySelector('a.feed-foot-link[href*="item?id="]');
+    if (cLink) iconizeCommentLink(cLink);
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'rk-save-btn';
@@ -291,8 +305,24 @@
       ev.stopPropagation();
       toggleSave(extractCardMeta(card) || meta);
     });
-    foot.appendChild(dot);
-    foot.appendChild(btn);
+    if (cLink && cLink.parentNode === foot) {
+      cLink.insertAdjacentElement('afterend', btn);
+    } else {
+      var domEl = foot.querySelector('.feed-foot-domain-dot') || foot.querySelector('.feed-foot-domain');
+      if (domEl && domEl.parentNode === foot) {
+        if (!domEl.classList.contains('feed-foot-domain-dot')) {
+          var sep = document.createElement('span');
+          sep.className = 'feed-dot rk-save-dot';
+          sep.textContent = ' · ';
+          domEl.insertAdjacentElement('afterend', sep);
+          sep.insertAdjacentElement('afterend', btn);
+        } else {
+          domEl.insertAdjacentElement('afterend', btn);
+        }
+      } else {
+        foot.appendChild(btn);
+      }
+    }
 
     // Mobile-only compact age + tap-to-expand "More" details pill
     if (!foot.querySelector('.mob-age')) {
