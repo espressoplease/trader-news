@@ -882,7 +882,8 @@
        (tag (script src (static-src "market-explorer.js")))
        (tag (script src (static-src "pulse.js")))
        (tag (script src (static-src "referral.js")))
-       (tag (script src (static-src "smalldocs-ad.js"))))
+       (when (and (bound 'ads-enabled) (ads-enabled))
+         (tag (script src (static-src "smalldocs-ad.js")))))
      (tag body 
        (center
          (tag (table id 'hnmain border 0 cellpadding 0 cellspacing 0 width "85%"

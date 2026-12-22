@@ -12,7 +12,7 @@
    ads-cache-path*   nil)
 
 (= ads-default-config*
-   (obj enabled t
+   (obj enabled nil
         slots (list
                 (obj id "smalldocs-feed"
                      placement "feed"
