@@ -10726,9 +10726,12 @@ html[data-theme="dark"] .feed-card.is-visited-card {
   }
 
   .feed-card:not(.is-mob-expanded) .feed-foot {
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     gap: 5px !important;
     margin-top: 4.5px !important;
+  }
+  .feed-card:not(.is-mob-expanded) .feed-foot:has(.pod-listen-row) {
+    flex-wrap: wrap !important;
   }
   .feed-card:not(.is-mob-expanded) .feed-foot > .pod-listen-row,
   .feed-card:not(.is-mob-expanded) .pod-listen-row.is-inline-foot {
