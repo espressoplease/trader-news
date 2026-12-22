@@ -2339,6 +2339,46 @@
                              "&"))
               (string base sep "utm_source=" ref-source-host* frag))))))
 
+(def clean-broadcaster-name (raw)
+  (when (and raw (~blank raw))
+    (let s (trim raw)
+      (aif (posmatch " (" s)
+        (let tail (downcase (cut s it))
+          (when (or (posmatch "youtube" tail)
+                    (posmatch "apple" tail)
+                    (posmatch "spotify" tail)
+                    (posmatch "podcast" tail)
+                    (posmatch "video" tail)
+                    (posmatch "audio" tail))
+            (= s (trim (cut s 0 it))))))
+      (let low (downcase s)
+        (unless (or (blank s)
+                    (in low "podcast" "podcasts" "episode" "video" "youtube"
+                            "apple podcasts" "spotify" "substack" "medium"
+                            "ml news" "trader news" "venture news" "startup" "essay"))
+          s)))))
+
+(def generic-broadcaster-host (site)
+  (when site
+    (in (downcase site)
+        "youtube.com" "youtu.be" "podcasts.apple.com" "open.spotify.com"
+        "spotify.com" "overcast.fm" "pocketcasts.com" "transistor.fm"
+        "simplecast.com" "megaphone.fm" "omny.fm" "anchor.fm"
+        "vimeo.com" "medium.com" "substack.com")))
+
+(def story-title-prefix (s)
+  (let tags (or s!tags (and s!url (bound 'backlog-url-tags) (backlog-url-tags s!url)))
+    (let site (sitename s!url)
+      (when (or (mem "podcast" tags) (generic-broadcaster-host site))
+        (let raw-src (and s!url (bound 'backlog-url-source) (backlog-url-source s!url))
+          (whenlet b (clean-broadcaster-name raw-src)
+            (let tl (downcase (or s!title ""))
+              (let bl (downcase b)
+                (let firstw (car (tokens bl))
+                  (unless (or (posmatch bl tl)
+                              (and firstw (>= (len firstw) 5) (headmatch firstw tl)))
+                    b))))))))))
+
 (def titlelink (s url)
   (let toself (blank url)
     (tag (a href   (if toself
@@ -2352,6 +2392,9 @@
                        (> (realscore s) follow-threshold*)
                         "noopener"
                         "nofollow noopener"))
+      (whenlet pfx (story-title-prefix s)
+        (presc pfx)
+        (pr ": "))
       (presc s!title))))
       
 (def pseudo-text (i)

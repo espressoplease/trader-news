@@ -1337,7 +1337,16 @@
     link.href = article.url;
     link.target = '_blank';
     link.rel = 'noopener';
-    link.textContent = article.title;
+    var dispTitle = String(article.title || '');
+    var rawBroadcaster = String(article.source || '').replace(/\s*\((?:youtube|apple(?:\s+podcasts)?|spotify|podcast|video|audio)\)\s*$/i, '').trim();
+    var isPodOrGeneric = (article.category === 'podcast') || /^(?:youtube\.com|youtu\.be|podcasts\.apple\.com|open\.spotify\.com|spotify\.com|overcast\.fm|pocketcasts\.com|transistor\.fm|simplecast\.com|megaphone\.fm|omny\.fm|anchor\.fm|vimeo\.com|medium\.com|substack\.com)$/i.test(host || '');
+    if (isPodOrGeneric && rawBroadcaster && !/^(?:podcast|podcasts|episode|video|youtube|apple podcasts|spotify|substack|medium|trader news)$/i.test(rawBroadcaster)) {
+      var tl0 = dispTitle.toLowerCase(), sl0 = rawBroadcaster.toLowerCase(), fw0 = sl0.split(/\s+/)[0] || '';
+      if (tl0.indexOf(sl0) < 0 && !(fw0.length >= 5 && tl0.indexOf(fw0) === 0)) {
+        dispTitle = rawBroadcaster + ': ' + dispTitle;
+      }
+    }
+    link.textContent = dispTitle;
     if (loadVisitedUrls()[normVisitedUrl(article.url)]) decorateVisitedLink(link);
     headline.appendChild(link);
 
@@ -4215,7 +4224,7 @@
     var t = String(title || '').replace(/\s+/g, ' ').trim();
     if (t.indexOf(' | ') > 18) t = t.split(' | ')[0].trim();
     t = t.replace(/\s+[—–-]\s+(?:podcast|episode)$/i, '').replace(/["“”]/g, '').trim();
-    var show = String(showName || '').replace(/\s+/g, ' ').trim();
+    var show = String(showName || '').replace(/\s*\((?:youtube|apple(?:\s+podcasts)?|spotify|podcast|video|audio)\)\s*$/i, '').replace(/\s+/g, ' ').trim();
     if (show && /^(?:episode|podcast|macro|company|technical|show)$/i.test(show)) show = '';
     var q = t;
     if (show && t.toLowerCase().indexOf(show.toLowerCase()) < 0) {
