@@ -4285,8 +4285,21 @@
       var showEl = card.querySelector('.feed-meta-sub');
       var showName = showEl ? showEl.textContent : '';
       var row = buildListenRow(hl.textContent, showName, href);
-      var host = card.querySelector('.feed-content') || card.querySelector('.feed-body');
-      if (row && host) host.appendChild(row);
+      var foot = card.querySelector('.feed-foot');
+      if (row && foot) {
+        row.classList.add('is-inline-foot');
+        var moreBtn = foot.querySelector('.mob-more-btn');
+        var mobAge = foot.querySelector('.mob-age');
+        var anchor = mobAge || moreBtn;
+        if (anchor && anchor.parentNode === foot) {
+          foot.insertBefore(row, anchor);
+        } else {
+          foot.appendChild(row);
+        }
+      } else {
+        var host = card.querySelector('.feed-content') || card.querySelector('.feed-body');
+        if (row && host) host.appendChild(row);
+      }
     }
     var fat = root.querySelector ? root.querySelector('table.fatitem') : null;
     if (fat && fat.dataset.podLinksDone !== '1') {

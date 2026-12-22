@@ -324,6 +324,19 @@
       }
     }
 
+    // Mobile-only compact category pill (colored tag always visible on mobile)
+    if (!foot.querySelector('.mob-cat-pill')) {
+      var srcPill = card.querySelector('.feed-meta-col .feed-pill');
+      if (srcPill) {
+        var mobPill = document.createElement('span');
+        mobPill.className = srcPill.className + ' mob-cat-pill';
+        var st = srcPill.getAttribute('style');
+        if (st) mobPill.setAttribute('style', st);
+        mobPill.textContent = String(srcPill.textContent || '').trim();
+        foot.insertBefore(mobPill, foot.firstChild);
+      }
+    }
+
     // Mobile-only compact age + tap-to-expand "More" details pill
     if (!foot.querySelector('.mob-age')) {
       var ageSrc = card.querySelector('.feed-meta-age a, .feed-meta-age, .age');
