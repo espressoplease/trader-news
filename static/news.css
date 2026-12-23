@@ -11365,7 +11365,7 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
   .feed-card .feed-foot,
   .feed-card:not(.is-mob-expanded) .feed-foot,
   .feed-card.is-mob-expanded .feed-foot {
-    row-gap: 5px !important;
+    row-gap: 0 !important;
     column-gap: 5px !important;
     margin-top: 5px !important;
   }
@@ -11376,13 +11376,13 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     height: 18px !important;
     min-height: 18px !important;
   }
-  /* Cancel the extra flex row-gap caused by the 0px line-break item */
+  /* Zero-height flex line break with zero row-gap overhead */
   .feed-card .feed-foot > .mob-dock-break {
     height: 0 !important;
-    margin: -5px 0 0 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
   }
-  /* Exact 20.0px height parity across SmallDocs explainer, Spotify/Apple, and topic tags */
+  /* Exact 20.0px height parity + crisp 5px top spacing (no double row-gap) */
   .feed-card .feed-foot .feed-topic-pill,
   .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill,
   .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:first-child,
@@ -11398,6 +11398,7 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     min-height: 20px !important;
     max-height: 20px !important;
     padding: 0 6.5px !important;
+    margin: 5px 0 0 0 !important;
     font-size: 11px !important;
     font-weight: 500 !important;
     line-height: 1 !important;
