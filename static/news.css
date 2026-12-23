@@ -11109,17 +11109,24 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
 }
 
 /* =========================================================================
-   MOBILE & NARROW-TABLET TOPBAR TIDY-UP (Single-Row, Zero-Clipping, 28px Grid)
+   MOBILE SCROLLABLE TOPBAR (FULL LABELS + SISTER LINKS) & SINGLE-LINE SEARCH
    ========================================================================= */
 @media only screen and (max-width: 960px) {
   .trader-topbar-inner {
-    padding: 9px 14px !important;
-    gap: 10px !important;
+    padding: 8px 14px !important;
+    gap: 8px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
-}
-@media only screen and (max-width: 880px) {
+  .trader-topbar-inner::-webkit-scrollbar {
+    display: none;
+  }
+  .trader-topbar-left,
+  .trader-topbar-right,
   .topbar-sister-link {
-    display: none !important;
+    flex-shrink: 0 !important;
   }
 }
 @media only screen and (max-width: 720px) {
@@ -11130,24 +11137,30 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    overflow: visible !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     padding: 7px 12px !important;
-    gap: 5px !important;
+    gap: 6px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
+  .trader-topbar-inner::-webkit-scrollbar {
+    display: none;
+  }
   .trader-topbar-left {
-    display: flex !important;
+    display: inline-flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
+    flex: 0 0 auto !important;
     width: auto !important;
+    min-width: auto !important;
     order: 0 !important;
     margin: 0 !important;
-    gap: 5px !important;
+    gap: 6px !important;
   }
   .trader-topbar-left > a:first-child {
     order: 0 !important;
@@ -11159,19 +11172,26 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     border-radius: 6px !important;
   }
   .trader-topbar-left .hnname {
-    order: 1 !important;
-    font-size: 14.5px !important;
+    order: 0 !important;
+    font-size: 15px !important;
     font-weight: 750 !important;
     letter-spacing: -0.02em !important;
-    margin: 0 auto 0 1px !important;
+    margin: 0 2px 0 0 !important;
     white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    min-width: 0 !important;
-    flex: 0 1 auto !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    flex: 0 0 auto !important;
+  }
+  .theme-toggle-btn {
+    order: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    flex-shrink: 0 !important;
   }
   .trader-topbar-links {
-    order: 2 !important;
+    order: 0 !important;
     display: inline-flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
@@ -11181,61 +11201,24 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     padding: 0 !important;
     gap: 5px !important;
   }
-  .topbar-nav-link.is-home {
-    display: none !important;
-  }
-  .topbar-nav-link.is-chat,
-  .topbar-nav-link.is-threads,
-  .topbar-nav-link.is-new {
-    width: 28px !important;
+  .topbar-nav-link {
+    display: inline-flex !important;
+    align-items: center !important;
     height: 28px !important;
-    padding: 0 !important;
-    justify-content: center !important;
+    padding: 0 9px !important;
+    gap: 4px !important;
+    font-size: 12.5px !important;
     border-radius: 8px !important;
-    border: 1px solid var(--surface-border-strong) !important;
-    background: var(--surface-card) !important;
-    color: var(--text-strong) !important;
     box-sizing: border-box !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
-  .topbar-nav-link.is-chat.is-active,
-  .topbar-nav-link.is-threads.is-active,
-  .topbar-nav-link.is-new.is-active {
-    background: var(--brand-accent-soft) !important;
-    border-color: var(--brand-accent-border) !important;
-    color: var(--brand-accent-text) !important;
-  }
-  .topbar-nav-link.is-chat span,
-  .topbar-nav-link.is-threads span,
-  .topbar-nav-link.is-new span {
-    display: none !important;
-  }
-  .topbar-nav-link.is-chat .topbar-ico,
-  .topbar-nav-link.is-threads .topbar-ico,
-  .topbar-nav-link.is-new .topbar-ico {
-    width: 14px !important;
-    height: 14px !important;
-    opacity: 0.85 !important;
+  .topbar-nav-link .topbar-ico {
+    width: 13px !important;
+    height: 13px !important;
   }
   .topbar-nav-link.is-submit {
-    height: 28px !important;
-    padding: 0 8px !important;
     margin-left: 0 !important;
-    gap: 3px !important;
-    font-size: 12px !important;
-    border-radius: 8px !important;
-    box-sizing: border-box !important;
-  }
-  .topbar-nav-link.is-submit .topbar-ico {
-    width: 12px !important;
-    height: 12px !important;
-  }
-  .theme-toggle-btn {
-    order: 3 !important;
-    width: 28px !important;
-    height: 28px !important;
-    padding: 0 !important;
-    border-radius: 8px !important;
-    flex-shrink: 0 !important;
   }
   .trader-topbar-right {
     display: inline-flex !important;
@@ -11244,38 +11227,54 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     flex: 0 0 auto !important;
     width: auto !important;
     order: 0 !important;
-    margin-left: 0 !important;
-    padding-right: 0 !important;
-    gap: 5px !important;
+    margin-left: auto !important;
+    padding-right: 4px !important;
+    gap: 6px !important;
   }
   .topbar-sister-link {
-    display: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
   .trader-topbar-account {
     display: inline-flex !important;
     align-items: center !important;
-    gap: 4px !important;
+    gap: 5px !important;
     margin-left: 0 !important;
     flex-shrink: 0 !important;
   }
-  .topbar-auth-btn.is-login {
+  .topbar-auth-btn.is-login,
+  .topbar-auth-btn.is-logout,
+  .topbar-logout-btn {
     height: 28px !important;
     padding: 0 9px !important;
     font-size: 12px !important;
     border-radius: 8px !important;
     white-space: nowrap !important;
     box-sizing: border-box !important;
+    flex-shrink: 0 !important;
   }
   .topbar-user-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: auto !important;
     height: 28px !important;
-    padding: 0 7px 0 4px !important;
+    padding: 0 8px 0 4px !important;
     font-size: 12px !important;
     border-radius: 8px !important;
     gap: 5px !important;
     box-sizing: border-box !important;
+    flex-shrink: 0 !important;
   }
   .topbar-user-name {
-    max-width: 56px;
+    display: inline !important;
+    max-width: 110px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -11283,34 +11282,45 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
   .topbar-user-karma {
     display: none !important;
   }
-  .topbar-auth-btn.is-logout,
-  .topbar-logout-btn {
-    height: 28px !important;
-    padding: 0 7px !important;
-    font-size: 11.5px !important;
-    border-radius: 8px !important;
-    white-space: nowrap !important;
+}
+
+@media only screen and (max-width: 680px) {
+  /* Single-line mobile search box (never wraps icon over input) */
+  .uf-bar {
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  .uf-search-wrap {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
     box-sizing: border-box !important;
   }
-}
-@media only screen and (max-width: 370px) {
-  .trader-topbar-inner {
-    padding: 7px 8px !important;
-    gap: 4px !important;
+  .uf-search-wrap:has(.uf-bar-tokens:not(.is-empty)) {
+    height: auto !important;
+    flex-wrap: wrap !important;
+    padding: 5px 10px !important;
   }
-  .trader-topbar-left {
-    gap: 4px !important;
+  .uf-input {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: 0 !important;
+    height: 32px !important;
+    font-size: 13px !important;
   }
-  .trader-topbar-left .hnname {
-    font-size: 13.5px !important;
+  .uf-input::placeholder {
+    color: transparent !important;
   }
-  .trader-topbar-links {
-    gap: 4px !important;
-  }
-  .topbar-nav-link.is-submit,
-  .topbar-auth-btn.is-login {
-    padding: 0 7px !important;
-    font-size: 11.5px !important;
+  .uf-toggle-btn {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+    box-sizing: border-box !important;
   }
 }
 
@@ -11340,24 +11350,6 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
   width: 11px !important;
   height: 11px !important;
   flex-shrink: 0 !important;
-}
-
-@media only screen and (max-width: 720px) {
-  /* Keep signed-in mobile topbar cleanly within 360px-390px with zero clipping */
-  .topbar-nav-link.is-threads {
-    display: none !important;
-  }
-  .topbar-user-pill {
-    width: 28px !important;
-    height: 28px !important;
-    padding: 0 !important;
-    justify-content: center !important;
-    gap: 0 !important;
-  }
-  .topbar-user-name,
-  .topbar-user-karma {
-    display: none !important;
-  }
 }
 
 @media only screen and (max-width: 680px) {
