@@ -11313,3 +11313,94 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     font-size: 11.5px !important;
   }
 }
+
+/* =========================================================================
+   UNIFORM PILL HEIGHT PARITY (DESKTOP + MOBILE) & TIGHTER MOBILE DOCK GAP
+   ========================================================================= */
+.feed-card .feed-foot .feed-topic-pill,
+.feed-card .feed-foot .sdoc-explainer-pill,
+.feed-card .feed-foot .ml-sdoc-pill,
+.feed-card .feed-foot .pod-listen-pill {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 21px !important;
+  min-height: 21px !important;
+  max-height: 21px !important;
+  padding: 0 7px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  border-radius: 5px !important;
+  vertical-align: middle !important;
+}
+.feed-card .feed-foot .sdoc-explainer-pill .sdoc-explainer-ico,
+.feed-card .feed-foot .ml-sdoc-pill .ml-sdoc-ico,
+.feed-card .feed-foot .pod-listen-pill svg {
+  width: 11px !important;
+  height: 11px !important;
+  flex-shrink: 0 !important;
+}
+
+@media only screen and (max-width: 720px) {
+  /* Keep signed-in mobile topbar cleanly within 360px-390px with zero clipping */
+  .topbar-nav-link.is-threads {
+    display: none !important;
+  }
+  .topbar-user-pill {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+  .topbar-user-name,
+  .topbar-user-karma {
+    display: none !important;
+  }
+}
+
+@media only screen and (max-width: 680px) {
+  /* Tighten Row 2 (domain + icons) -> Row 3 (tags / explainer) vertical gap */
+  .feed-card .feed-foot,
+  .feed-card:not(.is-mob-expanded) .feed-foot,
+  .feed-card.is-mob-expanded .feed-foot {
+    row-gap: 5px !important;
+    column-gap: 5px !important;
+    margin-top: 5px !important;
+  }
+  .feed-card .feed-foot > .feed-comment-btn,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .feed-comment-btn,
+  .feed-card .feed-foot > .rk-save-btn,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .rk-save-btn {
+    height: 18px !important;
+    min-height: 18px !important;
+  }
+  /* Cancel the extra flex row-gap caused by the 0px line-break item */
+  .feed-card .feed-foot > .mob-dock-break {
+    height: 0 !important;
+    margin: -5px 0 0 0 !important;
+    padding: 0 !important;
+  }
+  /* Exact 20.0px height parity across SmallDocs explainer, Spotify/Apple, and topic tags */
+  .feed-card .feed-foot .feed-topic-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:first-child,
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:not(:first-child),
+  .feed-card .feed-foot > .sdoc-explainer-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .sdoc-explainer-pill,
+  .feed-card .feed-foot > .ml-sdoc-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .ml-sdoc-pill,
+  .feed-card .feed-foot .pod-listen-row .pod-listen-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .pod-listen-row .pod-listen-pill {
+    box-sizing: border-box !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    padding: 0 6.5px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    border-radius: 5px !important;
+  }
+}
