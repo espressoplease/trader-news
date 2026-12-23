@@ -10367,7 +10367,7 @@ tr.athing.submission > td.feed-card-cell {
 
 .feed-card {
   gap: 8px;
-  padding: 9.5px 13px 9.5px 6px;
+  padding: 16px 13px 16px 6px;
   background: #ffffff;
   border: 0;
   border-left: 1px solid #dfe2ec;
@@ -10419,7 +10419,7 @@ tr.athing.submission:not([style*="display: none"]):not(:has(~ tr.athing.submissi
   flex: 0 0 32px;
   width: 32px;
   min-height: 28px;
-  padding: 2px 2px;
+  padding: 6px 2px;
   gap: 1px;
   border-radius: 6px;
   font-size: 11px;
@@ -10676,7 +10676,7 @@ html[data-theme="dark"] .feed-card.is-visited-card {
   .feed-card {
     align-items: flex-start !important;
     gap: 5px !important;
-    padding: 8.5px 10px 8.5px 5px !important;
+    padding: 12px 10px 12px 5px !important;
     border-radius: 0 !important;
   }
   .feed-card.is-company-article {
@@ -10704,7 +10704,7 @@ html[data-theme="dark"] .feed-card.is-visited-card {
     flex: 0 0 26px !important;
     width: 26px !important;
     min-height: 24px !important;
-    padding: 2px 0 !important;
+    padding: 4px 0 !important;
   }
   .feed-hl,
   .feed-hl.titleline,
@@ -10780,5 +10780,63 @@ html[data-theme="dark"] .feed-card.is-visited-card {
   .feed-card.is-mob-expanded .pod-listen-row.is-inline-foot {
     display: inline-flex !important;
     margin-left: 0;
+  }
+}
+
+/* ==========================================================================
+   SmallDocs Explainer Pill Parity (exact same font size & scale as tag pills)
+   ========================================================================== */
+.feed-foot .sdoc-explainer-pill,
+.sdoc-explainer-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  padding: 1px 6.5px !important;
+  margin-left: 0 !important;
+  border-radius: 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.25 !important;
+  background: rgba(37, 99, 235, 0.065) !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  text-decoration: none !important;
+  vertical-align: middle;
+}
+.feed-foot .sdoc-explainer-pill:hover,
+.sdoc-explainer-pill:hover {
+  background: rgba(37, 99, 235, 0.12) !important;
+  border-color: rgba(37, 99, 235, 0.36) !important;
+  color: #1e40af !important;
+}
+.sdoc-explainer-pill .sdoc-explainer-ico {
+  width: 11px !important;
+  height: 11px !important;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.sdoc-explainer-pill .sdoc-explainer-ext {
+  font-size: 10px !important;
+  opacity: 0.72;
+  margin-left: -1px;
+}
+html[data-theme="dark"] .feed-foot .sdoc-explainer-pill,
+html[data-theme="dark"] .sdoc-explainer-pill {
+  background: rgba(59, 130, 246, 0.12) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+}
+html[data-theme="dark"] .feed-foot .sdoc-explainer-pill:hover,
+html[data-theme="dark"] .sdoc-explainer-pill:hover {
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.48) !important;
+  color: #bfdbfe !important;
+}
+@media only screen and (max-width: 680px) {
+  .feed-foot .sdoc-explainer-pill,
+  .sdoc-explainer-pill {
+    font-size: 11px !important;
+    padding: 1px 5.5px !important;
   }
 }

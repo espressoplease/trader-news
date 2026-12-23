@@ -1,7 +1,48 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-22 10:15 GMT",
+  "updatedAt": "2026-12-23 10:15 GMT",
   "entries": [
+    {
+      "day": 9,
+      "date": "2026-12-23",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Programmatic SEO + Retention RSS",
+      "title": "Curated Topic SEO Hubs (/topics & /topic/<slug>), Per-Topic RSS Feeds & Feed Card Polish",
+      "thoughts": "Trader News engagement continues trending up (516 7d visitors +30% WoW, 56.7s avg duration, 82 outbound clicks +173% WoW, 7 multi-day human readers at 2.3% returning), yet Google organic search is still only 12/wk despite 129 rich curated topic tags already attached to live stories (semiconductors, ai-infrastructure, earnings, valuation, m-and-a, energy, credit). Previously those topic pills only filtered client-side on / \u2014 invisible to search engines and RSS readers. Today we turn every active topic (>=2 stories) into a server-rendered SEO/AEO hub (/topics + /topic/<slug>) with related-topic co-occurrence links, CollectionPage + ItemList + FAQPage JSON-LD, and dedicated per-topic RSS 2.0 feeds (/rss/topic/<slug>), alongside today's approved article card spacing & SmallDocs explainer pill sizing polish (zero ads).",
+      "shipped": [
+        {
+          "label": "Curated Market Topics Directory (/topics \u2014 100+ active themes)",
+          "href": "/topics"
+        },
+        {
+          "label": "Dedicated /topic/<slug> SEO/AEO Hubs (e.g. /topic/semiconductors, /topic/earnings, /topic/ai-infrastructure)",
+          "href": "/topic/semiconductors"
+        },
+        {
+          "label": "Per-Topic RSS 2.0 Feeds (/rss/topic/<slug>) + Copy Markdown Brief button",
+          "href": "/rss/topic/semiconductors"
+        },
+        {
+          "label": "Added /topics + top 80 /topic/<slug> hubs to /sitemap.xml, /llms.txt, footer & pinged IndexNow",
+          "href": "/sitemap.xml"
+        },
+        {
+          "label": "Article card spacing polish (.feed-card / .feed-stub padding) & SmallDocs explainer pill font parity",
+          "href": "/"
+        }
+      ],
+      "baseline": {
+        "visitors7d": 516,
+        "pageviews7d": 644,
+        "searchVisitors7d": 12,
+        "aiVisitors7d": 0,
+        "bounceRate": 68.6,
+        "avgDurationSec": 56.7,
+        "outboundClicks7d": 82
+      },
+      "evaluations": []
+    },
     {
       "day": 8,
       "date": "2026-12-22",
@@ -123,7 +164,14 @@
         "avgDurationSec": 44.7,
         "outboundClicks7d": 76
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-23",
+          "window": "+3d",
+          "verdict": "Iterated & solid retention lift \u2014 avg duration jumped 41.3s -> 56.7s, multi-day human readers rose 4 -> 7 (2.3% returning, 1.3% D1), and outbound clicks stayed strong at 82 (+173% WoW).",
+          "note": "Top quick-strip and NEW banner were intentionally removed per Dec 21 UX declutter while SSR footer hubs remain live."
+        }
+      ]
     },
     {
       "day": 5,
@@ -314,6 +362,12 @@
       },
       "evaluations": [
         {
+          "date": "2026-12-23",
+          "window": "+7d",
+          "verdict": "Positive on engagement, early on organic \u2014 7d visitors reached 516 (+30% WoW; 30d=919), bounce held at 68.6% (down from 80.9% baseline), and /index/nasdaq-100 entered top pages.",
+          "note": "Google organic search is 12/wk so far; programmatic screens & sector hubs need +14d/+30d crawl maturation."
+        },
+        {
           "date": "2026-12-17",
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
@@ -373,6 +427,12 @@
         "outboundClicks7d": 33
       },
       "evaluations": [
+        {
+          "date": "2026-12-23",
+          "window": "+7d",
+          "verdict": "Too early on AI referrals \u2014 /item is #2 visited page (25 views) and /llms.txt is live, with 0 tracked AI referrer visits in the 7d window.",
+          "note": "Will re-evaluate at +14d as answer engines re-crawl /today and /topics."
+        },
         {
           "date": "2026-12-16",
           "daysAfter": 0,

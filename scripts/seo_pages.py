@@ -79,6 +79,30 @@ _ARTICLES_LOCK = threading.Lock()
 _ARTICLES_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
 
 
+
+_TOPIC_ACRONYMS = {
+    "ai": "AI", "ml": "ML", "llm": "LLM", "llms": "LLMs", "gpu": "GPU", "gpus": "GPUs",
+    "cpu": "CPU", "tpu": "TPU", "npu": "NPU", "ev": "EV", "evs": "EVs", "etf": "ETF",
+    "etfs": "ETFs", "ipo": "IPO", "vc": "VC", "pe": "PE", "fx": "FX", "fed": "Fed",
+    "ecb": "ECB", "boe": "BoE", "boj": "BoJ", "bis": "BIS", "sec": "SEC", "fda": "FDA",
+    "us": "US", "uk": "UK", "eu": "EU", "gdp": "GDP", "cpi": "CPI", "pce": "PCE",
+    "saas": "SaaS", "b2b": "B2B", "b2c": "B2C", "api": "API", "sdk": "SDK", "rag": "RAG",
+    "rl": "RL", "rlhf": "RLHF", "nlp": "NLP", "cv": "CV", "3d": "3D", "vlm": "VLM",
+    "vlms": "VLMs", "moe": "MoE", "kv": "KV", "cuda": "CUDA", "fp8": "FP8", "fp4": "FP4",
+    "lng": "LNG", "esg": "ESG", "defi": "DeFi", "web3": "Web3", "bci": "BCI", "dna": "DNA",
+    "rna": "RNA", "m-and-a": "M&A", "r-and-d": "R&D", "glp-1": "GLP-1", "s-and-p": "S&P",
+}
+
+def format_topic_label(slug: str) -> str:
+    s = (slug or "").strip().lower()
+    if s in _TOPIC_ACRONYMS:
+        return _TOPIC_ACRONYMS[s]
+    parts = [p for p in re.split(r"[-_]+", s) if p]
+    out = []
+    for p in parts:
+        out.append(_TOPIC_ACRONYMS.get(p, p.capitalize()))
+    return " ".join(out) or s.title()
+
 def slugify(text: str) -> str:
     s = (text or "").lower().replace("s&p ", "sp")
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -851,11 +875,21 @@ class TraderSEO:
             if sym in self.stock_by_sym:
                 return 200, "application/rss+xml; charset=utf-8", self.render_rss(None, sym)
             return 404, "text/plain; charset=utf-8", "Unknown stock RSS feed"
+        if clean_path.startswith("/rss/topic/"):
+            tslug = unquote(clean_path.split("/", 3)[3]).strip().lower()
+            if tslug.endswith(".xml"):
+                tslug = tslug[:-4]
+            return self.render_topic_rss(tslug)
         if clean_path.startswith("/rss/"):
             cat = clean_path.split("/", 2)[2].lower()
             if cat in ("macro", "company", "technical", "podcasts"):
                 return 200, "application/rss+xml; charset=utf-8", self.render_rss(cat, None)
             return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
+        if clean_path == "/topics":
+            return 200, "text/html; charset=utf-8", self.render_topics_page()
+        if clean_path.startswith("/topic/"):
+            tslug = unquote(clean_path.split("/", 2)[2]).strip().lower()
+            return self.render_topic_page(tslug)
         if clean_path == "/indexes":
             return 200, "text/html; charset=utf-8", self.render_indexes_page()
         if clean_path.startswith("/index/"):
@@ -939,6 +973,7 @@ class TraderSEO:
             f"- [Regional Markets]({SITE_URL}/regions): Dedicated hubs for US (/region/us), Europe (/region/europe), and Asia-Pacific (/region/asia).",
             f"- [Global Stocks by Sector]({SITE_URL}/sectors): All 11 GICS sectors (Technology, Financials, Healthcare, Industrials, Energy, Consumer, Utilities, Materials, Comms, Staples, Real Estate) across {len(self.stock_by_sym)} tracked equities.",
             f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
+            f"- [Curated Market Topics]({SITE_URL}/topics): Dedicated topic hubs and per-topic RSS feeds (`/topic/<slug>`, `/rss/topic/<slug>`) across semiconductors, AI infrastructure, earnings, valuation, energy, credit, and more.",
             "",
             "## Live Global Indexes",
         ]
@@ -985,7 +1020,10 @@ class TraderSEO:
             ("/regions", today, "daily", "0.85"),
             ("/sectors", today, "daily", "0.9"),
             ("/stocks", today, "daily", "0.85"),
+            ("/topics", today, "daily", "0.85"),
         ]
+        for tslug, tinfo in self._top_topics(min_count=2, limit=80):
+            urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
         for r_slug, _, _, _ in MARKET_REGIONS:
             urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
         for sec in self.sectors:
@@ -2049,6 +2087,194 @@ class TraderSEO:
                 if math.isfinite(pct) and abs(pct) < 85.0:
                     out[sym] = pct
         return out
+
+    def _build_topic_index(self) -> dict[str, dict[str, Any]]:
+        skip = {"macro", "opinion", "technical", "company", "podcast", "funding", "news", "trendfocus"}
+        arts = fetch_arc_articles()
+        topics: dict[str, dict[str, Any]] = {}
+        for a in arts:
+            tags = [str(t).strip().lower() for t in (a.get("tags") or []) if str(t).strip()]
+            clean = [t for t in tags if t not in skip and not t.startswith("geo:") and re.match(r"^[a-z0-9][a-z0-9-]{1,48}$", t)]
+            ts = int(a.get("time") or 0)
+            dt = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d") if ts else ""
+            for t in set(clean):
+                entry = topics.setdefault(t, {"slug": t, "label": format_topic_label(t), "articles": [], "related": Counter(), "latest_ts": 0, "latest_date": ""})
+                entry["articles"].append(a)
+                if ts > entry["latest_ts"]:
+                    entry["latest_ts"] = ts
+                    entry["latest_date"] = dt
+                for other in set(clean):
+                    if other != t:
+                        entry["related"][other] += 1
+        for entry in topics.values():
+            entry["articles"].sort(key=lambda x: int(x.get("time") or 0), reverse=True)
+        return topics
+
+    def _top_topics(self, min_count: int = 2, limit: int = 100) -> list[tuple[str, dict[str, Any]]]:
+        tmap = self._build_topic_index()
+        ranked = [(k, v) for k, v in tmap.items() if len(v["articles"]) >= min_count]
+        ranked.sort(key=lambda kv: (len(kv[1]["articles"]), kv[1]["latest_ts"]), reverse=True)
+        return ranked[:limit]
+
+    def render_topic_rss(self, slug: str) -> tuple[int, str, str]:
+        tmap = self._build_topic_index()
+        info = tmap.get(slug)
+        if not info:
+            return 404, "text/plain; charset=utf-8", "Unknown topic RSS feed"
+        items_xml = []
+        for a in info["articles"][:50]:
+            title = a.get("title") or "Untitled"
+            link = a.get("url") or f"{SITE_URL}/"
+            comments = f"{SITE_URL}/item?id={a['id']}" if a.get("id") else SITE_URL
+            ts = int(a.get("time") or time.time())
+            pub_date = email.utils.formatdate(ts, usegmt=True)
+            src = a.get("source") or domain_of(link)
+            desc = f"{src} — {info['label']} coverage on Trader News." if src else f"{info['label']} coverage on Trader News."
+            items_xml.append("\n".join([
+                "    <item>",
+                f"      <title>{esc(title)}</title>",
+                f"      <link>{esc(link)}</link>",
+                f'      <guid isPermaLink="false">{esc(link)}</guid>',
+                f"      <pubDate>{esc(pub_date)}</pubDate>",
+                f"      <comments>{esc(comments)}</comments>",
+                f"      <description>{esc(desc)}</description>",
+                "    </item>",
+            ]))
+        xml = "\n".join([
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+            "  <channel>",
+            f"    <title>{esc(info['label'])} Market News | {SITE_NAME}</title>",
+            f"    <link>{SITE_URL}/topic/{esc(quote(slug))}</link>",
+            f'    <atom:link href="{SITE_URL}/rss/topic/{esc(quote(slug))}" rel="self" type="application/rss+xml" />',
+            f"    <description>Curated {esc(info['label'])} articles, research, and podcasts on {SITE_NAME}.</description>",
+            *items_xml,
+            "  </channel>",
+            "</rss>",
+        ])
+        return 200, "application/rss+xml; charset=utf-8", xml
+
+    def render_topics_page(self) -> str:
+        ranked = self._top_topics(min_count=2, limit=120)
+        chips = "".join(
+            f'<a class="seo-chip" href="/topic/{esc(quote(slug))}"><strong>{esc(info["label"])}</strong> '
+            f'<span style="color:var(--seo-muted);font-size:12px">({len(info["articles"])})</span></a>'
+            for slug, info in ranked
+        )
+        rows = "".join(
+            f'<tr><td><a href="/topic/{esc(quote(slug))}"><strong>{esc(info["label"])}</strong></a></td>'
+            f'<td class="seo-num">{len(info["articles"])}</td>'
+            f'<td>{esc(info["latest_date"] or "—")}</td>'
+            f'<td><a href="/rss/topic/{esc(quote(slug))}">RSS ↗</a></td></tr>'
+            for slug, info in ranked[:40]
+        )
+        ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Curated Market Topics | {SITE_NAME}",
+            "url": f"{SITE_URL}/topics",
+            "description": f"Browse {len(ranked)} curated market, macro, and sector research topics with dedicated RSS feeds on {SITE_NAME}.",
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Topics</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Curated Market &amp; Finance Topics</h1>
+  <p class="seo-sub">Browse {len(ranked)} active research themes across macroeconomics, equities, semiconductors, energy, credit, and quantitative finance—each with its own archive and RSS feed.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Active Topics</div><div class="seo-stat-v">{len(ranked)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Theme</div><div class="seo-stat-v" style="font-size:15px">{esc(ranked[0][1]["label"]) if ranked else "—"}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Per-Topic RSS</div><div class="seo-stat-v">100%</div></div>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>All Topics ({len(ranked)})</h2>
+  <div class="seo-chip-list">{chips}</div>
+</div>
+<div class="seo-card">
+  <h2>Most Active Research Beats</h2>
+  <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Topic</th><th class="seo-num">Stories</th><th>Latest</th><th>Feed</th></tr></thead><tbody>{rows}</tbody></table></div>
+</div>"""
+        return render_layout(
+            title=f"Market & Finance Topics Directory ({len(ranked)} Themes) | {SITE_NAME}",
+            description=f"Explore {len(ranked)} curated market and investing topics on Trader News including semiconductors, AI infrastructure, earnings, valuation, energy, and macro research.",
+            canonical_path="/topics",
+            body_html=body,
+            json_ld=[ld],
+            active_nav="topics",
+        )
+
+    def render_topic_page(self, slug: str) -> tuple[int, str, str]:
+        tmap = self._build_topic_index()
+        info = tmap.get(slug)
+        if not info:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Topic Not Found | {SITE_NAME}",
+                description="Topic not found on Trader News.",
+                canonical_path=f"/topic/{slug}",
+                body_html=f'<section class="seo-hero"><h1 class="seo-h1">Topic not found</h1><p class="seo-sub">Browse all active market themes in the <a href="/topics">Topics Directory</a>.</p></section>',
+            )
+        label = info["label"]
+        arts = info["articles"]
+        cats = Counter((a.get("category") or "markets").lower() for a in arts)
+        rel = [(rslug, cnt) for rslug, cnt in info["related"].most_common(12) if rslug in tmap and len(tmap[rslug]["articles"]) >= 2]
+        rel_chips = "".join(
+            f'<a class="seo-chip" href="/topic/{esc(quote(rs))}">{esc(tmap[rs]["label"])} <span style="color:var(--seo-muted);font-size:12px">({len(tmap[rs]["articles"])})</span></a>'
+            for rs, _ in rel
+        )
+        md_brief = "\n".join(
+            [f"## {label} — Trader News", ""]
+            + [f"- [{a.get('title', '')}]({a.get('url', '')}) ({a.get('source') or domain_of(a.get('url') or '')})" for a in arts[:8]]
+            + [f"\nFull archive: {SITE_URL}/topic/{slug}"]
+        )
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (f"What is the latest {label} market news?", f"Trader News tracks {len(arts)} curated {label} stories, including: " + "; ".join(str(a.get("title") or "") for a in arts[:3]) + "."),
+            (f"How can I follow {label} updates automatically?", f"Subscribe to the dedicated {label} RSS feed at {SITE_URL}/rss/topic/{slug} or filter live on {SITE_URL}/?q={slug}."),
+        ])
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{label} — Market News & Analysis",
+            "url": f"{SITE_URL}/topic/{slug}",
+            "dateModified": info["latest_date"] or datetime.date.today().isoformat(),
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(arts),
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": a.get("title") or "", "url": a.get("url") or f"{SITE_URL}/topic/{slug}"}
+                    for i, a in enumerate(arts[:15], 1)
+                ],
+            },
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/topics">Topics</a><span>/</span><span>{esc(label)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">{esc(label)} — Market News &amp; Analysis</h1>
+  <p class="seo-sub">Curated {esc(label)} research, company coverage, macro commentary, and podcasts tracked on Trader News.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Latest Update</div><div class="seo-stat-v" style="font-size:15px">{esc(info["latest_date"] or "—")}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Beat</div><div class="seo-stat-v" style="font-size:15px">{esc(cats.most_common(1)[0][0].title()) if cats else "Markets"}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-share-btn" href="/rss/topic/{esc(quote(slug))}">Topic RSS Feed</a>
+    <a class="seo-share-btn" href="/?q={esc(quote(slug))}">Filter on Live Feed →</a>
+    <button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Curated {esc(label)} Stories ({len(arts)})</h2>
+  <div class="seo-list">{"".join(self._article_row_html(a) for a in arts[:60])}</div>
+</div>
+{f'<div class="seo-card" style="margin-bottom:18px"><h2>Related Market Topics</h2><div class="seo-chip-list">{rel_chips}</div></div>' if rel_chips else ''}
+{faq_html}"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{label} Market News, Research & Analysis ({len(arts)} Stories) | {SITE_NAME}",
+            description=f"Follow {len(arts)} curated {label} market articles, institutional commentary, and podcasts on Trader News—plus a dedicated RSS feed.",
+            canonical_path=f"/topic/{slug}",
+            body_html=body,
+            json_ld=[col_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="topics",
+        )
 
     def render_today_page(self) -> str:
         mkts = self._canonical_markets()
