@@ -10840,3 +10840,393 @@ html[data-theme="dark"] .sdoc-explainer-pill:hover {
     padding: 1px 5.5px !important;
   }
 }
+
+/* ==========================================================================
+   SmallDocs Explainer (.sdoc-explainer-pill & .ml-sdoc-pill) + Podcast ↗ Parity
+   ========================================================================== */
+.feed-foot .ml-sdoc-pill,
+.ml-sdoc-pill {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  padding: 1px 6.5px !important;
+  margin-left: 0 !important;
+  border-radius: 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.25 !important;
+  background: rgba(37, 99, 235, 0.065) !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  text-decoration: none !important;
+  vertical-align: middle;
+}
+.feed-foot .ml-sdoc-pill:hover,
+.ml-sdoc-pill:hover {
+  background: rgba(37, 99, 235, 0.12) !important;
+  border-color: rgba(37, 99, 235, 0.36) !important;
+  color: #1e40af !important;
+}
+.ml-sdoc-pill .ml-sdoc-ico {
+  width: 11px !important;
+  height: 11px !important;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.ml-sdoc-pill .ml-sdoc-ext,
+.pod-listen-pill .pod-listen-ext {
+  font-size: 10px !important;
+  opacity: 0.72;
+  margin-left: -1px;
+  line-height: 1;
+}
+html[data-theme="dark"] .feed-foot .ml-sdoc-pill,
+html[data-theme="dark"] .ml-sdoc-pill {
+  background: rgba(59, 130, 246, 0.12) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+}
+html[data-theme="dark"] .feed-foot .ml-sdoc-pill:hover,
+html[data-theme="dark"] .ml-sdoc-pill:hover {
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.48) !important;
+  color: #bfdbfe !important;
+}
+
+.mob-dock-break {
+  display: none;
+}
+
+/* ==========================================================================
+   Mobile Redesign: Warm Editorial Sheet (#5) + Left Vote Spine (#2)
+   - Domain + favicon ALWAYS visible on Line 2
+   - Hero title + top-right cap-aligned category pill on Line 1
+   - Flush-left 0.0px-indent wrap dock on Line 3+ for explainers, podcasts & tags
+   ========================================================================== */
+@media only screen and (max-width: 680px) {
+  .mob-more-btn {
+    display: none !important;
+  }
+
+  .feed-card {
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 13px 12px 12px 7px !important;
+    background: #ffffff !important;
+    border-left: 1px solid #e6e1d6 !important;
+    border-right: 1px solid #e6e1d6 !important;
+    border-bottom: 1px solid #ece8df !important;
+    border-radius: 0 !important;
+  }
+  tr.athing.submission:not([style*="display: none"]) > td.feed-card-cell > .feed-card,
+  .feed-card.is-company-article:first-of-type {
+    border-top: 1px solid #e6e1d6 !important;
+    border-top-left-radius: 10px !important;
+    border-top-right-radius: 10px !important;
+  }
+  tr.athing.submission:not([style*="display: none"]) ~ tr.athing.submission > td.feed-card-cell > .feed-card {
+    border-top: 0 !important;
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+  }
+  tr.athing.submission:not([style*="display: none"]):not(:has(~ tr.athing.submission:not([style*="display: none"]))) > td.feed-card-cell > .feed-card,
+  .feed-card.is-company-article:last-of-type {
+    border-bottom: 1px solid #e6e1d6 !important;
+    border-bottom-left-radius: 10px !important;
+    border-bottom-right-radius: 10px !important;
+  }
+  .feed-card.is-visited-card {
+    background: #faf9f6 !important;
+  }
+
+  /* Left Vote Spine (Design 2) — cap-aligned to headline line 1 */
+  .feed-card .feed-stub {
+    flex: 0 0 26px !important;
+    width: 26px !important;
+    min-height: 26px !important;
+    padding: 3px 0 0 !important;
+    gap: 2px !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .feed-card .feed-stub-ico {
+    width: 10px !important;
+    height: 10px !important;
+  }
+  .feed-card .feed-vote-count {
+    font-size: 10.5px !important;
+    line-height: 1 !important;
+  }
+
+  .feed-card-inner {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 0 !important;
+  }
+  .feed-body,
+  .feed-content {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .feed-card .feed-meta-col {
+    display: none !important;
+  }
+
+  /* Row 1: Hero Title + Top-Right Cap-Aligned Category Pill (Design 5) */
+  .feed-hl,
+  .feed-hl.titleline {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    font-size: 15.25px !important;
+    line-height: 1.32 !important;
+    letter-spacing: -0.013em !important;
+  }
+  .feed-hl.titleline > a {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 15.25px !important;
+    font-weight: 500 !important;
+    line-height: 1.32 !important;
+    letter-spacing: -0.013em !important;
+    color: #1c1a17 !important;
+  }
+  .feed-hl.titleline > a:visited,
+  .feed-hl.titleline > a.is-visited {
+    color: #847e74 !important;
+    font-weight: 400 !important;
+  }
+  .feed-hl > .mob-cat-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+    margin-top: 2px !important;
+    padding: 1.5px 6px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    line-height: 1.25 !important;
+    border-radius: 4px !important;
+    max-width: 104px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+  }
+
+  /* Row 2 (Domain + Favicon + Age + Right-Aligned Icons) & Row 3+ (Flush-Left Dock) */
+  .feed-card .feed-foot,
+  .feed-card:not(.is-mob-expanded) .feed-foot,
+  .feed-card.is-mob-expanded .feed-foot {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    row-gap: 6px !important;
+    column-gap: 6px !important;
+    margin-top: 6px !important;
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    min-width: 0 !important;
+  }
+  .feed-card .feed-foot > .feed-dot,
+  .feed-card .feed-foot > .rk-save-dot,
+  .feed-card .feed-foot > .mob-cat-pill {
+    display: none !important;
+  }
+
+  /* Always-visible Favicon + Domain + Age (orders 1..3) */
+  .feed-card .feed-foot > .feed-fav,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .feed-fav {
+    display: inline-block !important;
+    order: 1 !important;
+    width: 13px !important;
+    height: 13px !important;
+    border-radius: 3px !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .feed-card .feed-foot > .feed-foot-domain,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .feed-foot-domain {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 2 !important;
+    min-width: 0 !important;
+    max-width: 162px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    color: #6f6a60 !important;
+  }
+  .feed-card .feed-foot > .feed-foot-domain a {
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    color: #6f6a60 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .feed-card .feed-foot > .mob-age,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .mob-age {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 3 !important;
+    font: 500 11px/1.2 var(--font-mono, ui-monospace, monospace) !important;
+    color: #8c867a !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+  .feed-card .feed-foot > .mob-age::before {
+    content: "·";
+    margin-right: 5px;
+    opacity: 0.55;
+  }
+
+  /* Right-aligned subtle icons on Row 2 (orders 4..5) */
+  .feed-card .feed-foot > .feed-comment-btn,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .feed-comment-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 4 !important;
+    margin-left: auto !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    color: #7c776d !important;
+    flex-shrink: 0 !important;
+  }
+  .feed-card .feed-foot > .rk-save-btn,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .rk-save-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 5 !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    padding: 0 3px !important;
+    margin: 0 !important;
+    color: #7c776d !important;
+    flex-shrink: 0 !important;
+  }
+  .feed-card .feed-foot:not(:has(.feed-comment-btn)) > .rk-save-btn {
+    margin-left: auto !important;
+  }
+
+  /* Clean line-break into Row 3+ ONLY when extra chips exist (0 wasted height otherwise) */
+  .feed-card .feed-foot > .mob-dock-break {
+    display: none !important;
+    order: 9 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .feed-card .feed-foot:has(.sdoc-explainer-pill, .ml-sdoc-pill, .pod-listen-row, .feed-topic-row) > .mob-dock-break {
+    display: block !important;
+  }
+
+  /* Row 3+ Uniform 20px Flush-Left Wrap Dock — GUARANTEED 0.0px indent! */
+  .feed-card .feed-foot > .sdoc-explainer-pill,
+  .feed-card .feed-foot > .ml-sdoc-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .sdoc-explainer-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .ml-sdoc-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 10 !important;
+    height: 20px !important;
+    padding: 0 6.5px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    border-radius: 5px !important;
+    gap: 4px !important;
+  }
+
+  .feed-card .feed-foot > .pod-listen-row,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .pod-listen-row,
+  .feed-card .feed-foot > .pod-listen-row.is-inline-foot,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .pod-listen-row.is-inline-foot {
+    display: contents !important;
+  }
+  .feed-card .feed-foot .pod-listen-row .pod-listen-lbl {
+    display: none !important;
+  }
+  .feed-card .feed-foot .pod-listen-row .pod-listen-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .pod-listen-row .pod-listen-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 11 !important;
+    height: 20px !important;
+    padding: 0 6.5px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    border-radius: 5px !important;
+    gap: 4px !important;
+  }
+
+  .feed-card .feed-foot > .feed-topic-row,
+  .feed-card:not(.is-mob-expanded) .feed-foot > .feed-topic-row {
+    display: contents !important;
+  }
+  .feed-card .feed-foot .feed-topic-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill,
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:not(:first-child),
+  .feed-card:not(.is-mob-expanded) .feed-foot .feed-topic-pill:first-child {
+    display: inline-flex !important;
+    align-items: center !important;
+    order: 12 !important;
+    height: 20px !important;
+    padding: 0 6.5px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    border-radius: 5px !important;
+    max-width: none !important;
+  }
+
+  /* Dark mode parity for Warm Editorial Sheet + Left Vote Spine */
+  html[data-theme="dark"] .feed-card {
+    background: #151a26 !important;
+    border-left-color: #252e42 !important;
+    border-right-color: #252e42 !important;
+    border-bottom-color: #1f2738 !important;
+  }
+  html[data-theme="dark"] tr.athing.submission:not([style*="display: none"]) > td.feed-card-cell > .feed-card,
+  html[data-theme="dark"] .feed-card.is-company-article:first-of-type {
+    border-top-color: #252e42 !important;
+  }
+  html[data-theme="dark"] tr.athing.submission:not([style*="display: none"]):not(:has(~ tr.athing.submission:not([style*="display: none"]))) > td.feed-card-cell > .feed-card,
+  html[data-theme="dark"] .feed-card.is-company-article:last-of-type {
+    border-bottom-color: #252e42 !important;
+  }
+  html[data-theme="dark"] .feed-card.is-visited-card {
+    background: #121722 !important;
+  }
+  html[data-theme="dark"] .feed-hl.titleline > a {
+    color: #eef1f6 !important;
+  }
+  html[data-theme="dark"] .feed-hl.titleline > a:visited,
+  html[data-theme="dark"] .feed-hl.titleline > a.is-visited {
+    color: #7c879b !important;
+  }
+  html[data-theme="dark"] .feed-card .feed-foot > .feed-foot-domain,
+  html[data-theme="dark"] .feed-card .feed-foot > .feed-foot-domain a {
+    color: #9ba5ba !important;
+  }
+  html[data-theme="dark"] .feed-card .feed-foot > .mob-age,
+  html[data-theme="dark"] .feed-card .feed-foot > .feed-comment-btn,
+  html[data-theme="dark"] .feed-card .feed-foot > .rk-save-btn {
+    color: #828ea6 !important;
+  }
+}

@@ -2116,7 +2116,7 @@
 (def story-explainer-pill-html (s)
   (let expl (and s!url (bound 'backlog-url-explainer) (backlog-url-explainer s!url))
     (when (and expl (~blank expl))
-      (pr " <a class=\"sdoc-explainer-pill\" href=\"")
+      (pr "<a class=\"sdoc-explainer-pill\" href=\"")
       (presc (outbound-ref-url expl))
       (pr "\" target=\"_blank\" rel=\"noopener\" title=\"Read the visual SmallDocs explainer\">"
           "<svg class=\"sdoc-explainer-ico\" width=\"13\" height=\"13\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\">"

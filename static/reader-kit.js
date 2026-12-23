@@ -324,20 +324,27 @@
       }
     }
 
-    // Mobile-only compact category pill (colored tag always visible on mobile)
-    if (!foot.querySelector('.mob-cat-pill')) {
+    // Mobile-only top-right category pill inside headline row (Design 5 + Design 2 blend)
+    var hlEl = card.querySelector('.feed-hl');
+    if (hlEl && !hlEl.querySelector('.mob-cat-pill')) {
       var srcPill = card.querySelector('.feed-meta-col .feed-pill');
       if (srcPill) {
-        var mobPill = document.createElement('span');
+        var mobPill = document.createElement('button');
+        mobPill.type = 'button';
         mobPill.className = srcPill.className + ' mob-cat-pill';
         var st = srcPill.getAttribute('style');
         if (st) mobPill.setAttribute('style', st);
         mobPill.textContent = String(srcPill.textContent || '').trim();
-        foot.insertBefore(mobPill, foot.firstChild);
+        mobPill.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (typeof srcPill.click === 'function') srcPill.click();
+        });
+        hlEl.appendChild(mobPill);
       }
     }
 
-    // Mobile-only compact age + tap-to-expand "More" details pill
+    // Mobile-only compact age beside domain + flush-left wrap dock break (no More button hiding)
     if (!foot.querySelector('.mob-age')) {
       var ageSrc = card.querySelector('.feed-meta-age a, .feed-meta-age, .age');
       var ageTxt = ageSrc ? String(ageSrc.textContent || '').trim() : '';
@@ -348,24 +355,11 @@
         foot.appendChild(ageSpan);
       }
     }
-    if (!foot.querySelector('.mob-more-btn')) {
-      var moreBtn = document.createElement('button');
-      moreBtn.type = 'button';
-      moreBtn.className = 'mob-more-btn';
-      moreBtn.setAttribute('aria-expanded', 'false');
-      moreBtn.setAttribute('aria-label', 'More info');
-      moreBtn.innerHTML = '<span>More</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-      moreBtn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        var expanded = card.classList.toggle('is-mob-expanded');
-        moreBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        moreBtn.setAttribute('aria-label', expanded ? 'Less info' : 'More info');
-        moreBtn.innerHTML = expanded
-          ? '<span>Less</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>'
-          : '<span>More</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-      });
-      foot.appendChild(moreBtn);
+    if (!foot.querySelector('.mob-dock-break')) {
+      var brk = document.createElement('span');
+      brk.className = 'mob-dock-break';
+      brk.setAttribute('aria-hidden', 'true');
+      foot.appendChild(brk);
     }
   }
 

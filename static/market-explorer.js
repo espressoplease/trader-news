@@ -4262,10 +4262,10 @@
     row.innerHTML =
       '<span class="pod-listen-lbl">Listen:</span>' +
       '<a class="pod-listen-pill is-spotify" href="' + spotifyUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Spotify">' +
-        SPOTIFY_SVG + '<span>Spotify</span>' +
+        SPOTIFY_SVG + '<span>Spotify</span><span class="pod-listen-ext" aria-hidden="true">↗</span>' +
       '</a>' +
       '<a class="pod-listen-pill is-apple" href="' + appleUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" title="Open on Apple Podcasts">' +
-        APPLE_SVG + '<span>Apple Podcasts</span>' +
+        APPLE_SVG + '<span>Apple Podcasts</span><span class="pod-listen-ext" aria-hidden="true">↗</span>' +
       '</a>';
     return row;
   }
