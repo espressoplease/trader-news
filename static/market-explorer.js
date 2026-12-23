@@ -319,9 +319,12 @@
         || (key === 'threads' && path === '/threads');
       var link = document.createElement('a');
       link.href = href;
-      link.className = 'topbar-nav-link' + (isActive ? ' is-active' : '') + (key === 'submit' ? ' is-submit' : '');
+      var safeKey = key.replace(/[^a-z0-9]+/g, '-');
+      link.className = 'topbar-nav-link' + (safeKey ? ' is-' + safeKey : '') + (isActive ? ' is-active' : '');
       if (isActive) link.setAttribute('aria-current', 'page');
       var labelText = NAV_LABELS[key] || a.textContent.trim();
+      link.setAttribute('aria-label', labelText);
+      link.setAttribute('title', labelText);
       var icon = NAV_ICONS[key] || '';
       link.innerHTML = icon + '<span>' + labelText.replace(/</g, '&lt;') + '</span>';
       navWrap.appendChild(link);

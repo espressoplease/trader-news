@@ -11107,3 +11107,209 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     color: #828ea6 !important;
   }
 }
+
+/* =========================================================================
+   MOBILE & NARROW-TABLET TOPBAR TIDY-UP (Single-Row, Zero-Clipping, 28px Grid)
+   ========================================================================= */
+@media only screen and (max-width: 960px) {
+  .trader-topbar-inner {
+    padding: 9px 14px !important;
+    gap: 10px !important;
+  }
+}
+@media only screen and (max-width: 880px) {
+  .topbar-sister-link {
+    display: none !important;
+  }
+}
+@media only screen and (max-width: 720px) {
+  .trader-topbar {
+    max-width: 100%;
+  }
+  .trader-topbar-inner {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: visible !important;
+    padding: 7px 12px !important;
+    gap: 5px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .trader-topbar-left {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    order: 0 !important;
+    margin: 0 !important;
+    gap: 5px !important;
+  }
+  .trader-topbar-left > a:first-child {
+    order: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .trader-topbar-left .trader-logo {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+  }
+  .trader-topbar-left .hnname {
+    order: 1 !important;
+    font-size: 14.5px !important;
+    font-weight: 750 !important;
+    letter-spacing: -0.02em !important;
+    margin: 0 auto 0 1px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+  }
+  .trader-topbar-links {
+    order: 2 !important;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin-left: 0 !important;
+    padding: 0 !important;
+    gap: 5px !important;
+  }
+  .topbar-nav-link.is-home {
+    display: none !important;
+  }
+  .topbar-nav-link.is-chat,
+  .topbar-nav-link.is-threads,
+  .topbar-nav-link.is-new {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--surface-border-strong) !important;
+    background: var(--surface-card) !important;
+    color: var(--text-strong) !important;
+    box-sizing: border-box !important;
+  }
+  .topbar-nav-link.is-chat.is-active,
+  .topbar-nav-link.is-threads.is-active,
+  .topbar-nav-link.is-new.is-active {
+    background: var(--brand-accent-soft) !important;
+    border-color: var(--brand-accent-border) !important;
+    color: var(--brand-accent-text) !important;
+  }
+  .topbar-nav-link.is-chat span,
+  .topbar-nav-link.is-threads span,
+  .topbar-nav-link.is-new span {
+    display: none !important;
+  }
+  .topbar-nav-link.is-chat .topbar-ico,
+  .topbar-nav-link.is-threads .topbar-ico,
+  .topbar-nav-link.is-new .topbar-ico {
+    width: 14px !important;
+    height: 14px !important;
+    opacity: 0.85 !important;
+  }
+  .topbar-nav-link.is-submit {
+    height: 28px !important;
+    padding: 0 8px !important;
+    margin-left: 0 !important;
+    gap: 3px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+  }
+  .topbar-nav-link.is-submit .topbar-ico {
+    width: 12px !important;
+    height: 12px !important;
+  }
+  .theme-toggle-btn {
+    order: 3 !important;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    flex-shrink: 0 !important;
+  }
+  .trader-topbar-right {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    order: 0 !important;
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+    gap: 5px !important;
+  }
+  .topbar-sister-link {
+    display: none !important;
+  }
+  .trader-topbar-account {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .topbar-auth-btn.is-login {
+    height: 28px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+  .topbar-user-pill {
+    height: 28px !important;
+    padding: 0 7px 0 4px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    gap: 5px !important;
+    box-sizing: border-box !important;
+  }
+  .topbar-user-name {
+    max-width: 56px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-user-karma {
+    display: none !important;
+  }
+  .topbar-auth-btn.is-logout,
+  .topbar-logout-btn {
+    height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 11.5px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+}
+@media only screen and (max-width: 370px) {
+  .trader-topbar-inner {
+    padding: 7px 8px !important;
+    gap: 4px !important;
+  }
+  .trader-topbar-left {
+    gap: 4px !important;
+  }
+  .trader-topbar-left .hnname {
+    font-size: 13.5px !important;
+  }
+  .trader-topbar-links {
+    gap: 4px !important;
+  }
+  .topbar-nav-link.is-submit,
+  .topbar-auth-btn.is-login {
+    padding: 0 7px !important;
+    font-size: 11.5px !important;
+  }
+}
