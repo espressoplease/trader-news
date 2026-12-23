@@ -10821,11 +10821,29 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
   .feed-card .feed-stub {
     flex: 0 0 26px !important;
     width: 26px !important;
-    min-height: 26px !important;
-    padding: 3px 0 0 !important;
+    min-height: 28px !important;
+    padding: 3px 0 !important;
     gap: 2px !important;
     background: transparent !important;
     border: 0 !important;
+    border-radius: 6px !important;
+  }
+  .feed-card .feed-stub.is-voted,
+  html[data-theme="dark"] .feed-card .feed-stub.is-voted {
+    background: var(--vote-accent) !important;
+    color: #ffffff !important;
+    padding: 4px 0 !important;
+    min-height: 30px !important;
+    border-radius: 6px !important;
+  }
+  .feed-card .feed-stub.is-voted .feed-stub-ico,
+  html[data-theme="dark"] .feed-card .feed-stub.is-voted .feed-stub-ico {
+    fill: #ffffff !important;
+    stroke: #ffffff !important;
+  }
+  .feed-card .feed-stub.is-voted .feed-vote-count,
+  html[data-theme="dark"] .feed-card .feed-stub.is-voted .feed-vote-count {
+    color: #ffffff !important;
   }
   .feed-card .feed-stub-ico {
     width: 10px !important;
