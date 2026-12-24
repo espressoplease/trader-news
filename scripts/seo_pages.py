@@ -888,6 +888,8 @@ class TraderSEO:
             return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
         if clean_path == "/topics":
             return 200, "text/html; charset=utf-8", self.render_topics_page()
+        if clean_path == "/podcasts":
+            return 200, "text/html; charset=utf-8", self.render_podcasts_page()
         if clean_path.startswith("/topic/"):
             tslug = unquote(clean_path.split("/", 2)[2]).strip().lower()
             return self.render_topic_page(tslug)
@@ -974,6 +976,7 @@ class TraderSEO:
             f"- [Regional Markets]({SITE_URL}/regions): Dedicated hubs for US (/region/us), Europe (/region/europe), and Asia-Pacific (/region/asia).",
             f"- [Global Stocks by Sector]({SITE_URL}/sectors): All 11 GICS sectors (Technology, Financials, Healthcare, Industrials, Energy, Consumer, Utilities, Materials, Comms, Staples, Real Estate) across {len(self.stock_by_sym)} tracked equities.",
             f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
+            f"- [Curated Trading & Macro Podcasts]({SITE_URL}/podcasts): Daily curated finance & macro podcast directory with direct Spotify & Apple Podcasts links and dedicated RSS (`/rss/podcasts`).",
             f"- [Curated Market Topics]({SITE_URL}/topics): Dedicated topic hubs and per-topic RSS feeds (`/topic/<slug>`, `/rss/topic/<slug>`) across semiconductors, AI infrastructure, earnings, valuation, energy, credit, and more.",
             "",
             "## Live Global Indexes",
@@ -1022,6 +1025,7 @@ class TraderSEO:
             ("/sectors", today, "daily", "0.9"),
             ("/stocks", today, "daily", "0.85"),
             ("/topics", today, "daily", "0.85"),
+            ("/podcasts", today, "daily", "0.85"),
         ]
         for tslug, tinfo in self._top_topics(min_count=2, limit=80):
             urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
@@ -1066,7 +1070,7 @@ class TraderSEO:
                 "podcasts": ("podcast", "Trader News — Investing & Markets Podcasts"),
             }
             want_cat, feed_title = cat_map[category]
-            filtered = [a for a in articles if (a.get("category") or "").lower() == want_cat]
+            filtered = [a for a in articles if (a.get("category") or "").lower() == want_cat or (want_cat == "podcast" and ("podcast" in [str(t).lower() for t in (a.get("tags") or [])] or "podcasts.apple.com" in str(a.get("url") or "").lower() or "open.spotify.com/" in str(a.get("url") or "").lower()))]
             self_url = f"{SITE_URL}/rss/{category}"
         else:
             feed_title = "Trader News — Global Markets, Company News & Podcasts"
@@ -2155,6 +2159,253 @@ class TraderSEO:
         ])
         return 200, "application/rss+xml; charset=utf-8", xml
 
+    def _collect_podcasts(self) -> list[dict[str, Any]]:
+        articles = fetch_arc_articles()
+        out: list[dict[str, Any]] = []
+        seen_urls: set[str] = set()
+        for a in articles:
+            cat = str(a.get("category") or "").strip().lower()
+            tags = [str(t).strip().lower() for t in (a.get("tags") or [])]
+            url = str(a.get("url") or "").strip()
+            ul = url.lower()
+            is_pod = (
+                cat == "podcast"
+                or "podcast" in tags
+                or "podcasts.apple.com" in ul
+                or "open.spotify.com/episode/" in ul
+                or "open.spotify.com/show/" in ul
+            )
+            if not is_pod:
+                continue
+            key = url or str(a.get("id") or a.get("title") or "")
+            if key in seen_urls:
+                continue
+            seen_urls.add(key)
+            title = str(a.get("title") or "Untitled Episode").strip()
+            src = str(a.get("source") or "").strip()
+            # Clean show name extraction
+            show = ""
+            if ":" in title:
+                prefix = title.split(":", 1)[0].strip()
+                if 2 <= len(prefix) <= 44 and len(prefix.split()) <= 6:
+                    show = prefix
+            if not show and src:
+                cleaned_src = re.sub(r"\s*\((?:Apple Podcasts|Spotify|YouTube|Podcast)\)\s*$", "", src, flags=re.I).strip()
+                if cleaned_src and cleaned_src.lower() not in ("youtube", "youtube.com", "apple podcasts", "spotify"):
+                    show = cleaned_src
+            if not show:
+                show = domain_of(url) or "Podcast"
+            # Build smart Spotify & Apple Podcasts URLs matching explorer JS
+            q_title = re.sub(r"\s*[\(\[]\s*(?:podcast|video|audio|episode|ep\.?\s*\d+)\s*[\)\]]", "", title, flags=re.I).strip()
+            q = q_title if (show.lower() in q_title.lower()) else f"{show} {q_title}"
+            if len(q) > 74:
+                cut = q[:74]
+                sp = cut.rfind(" ")
+                q = (cut[:sp] if sp > 35 else cut).strip()
+            spotify_url = url if "open.spotify.com/" in ul else f"https://open.spotify.com/search/{quote(q)}/episodes"
+            apple_url = url if "podcasts.apple.com" in ul else f"https://podcasts.apple.com/us/search?term={quote(q)}"
+            ts = int(a.get("time") or 0)
+            date_str = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).strftime("%b %d, %Y").replace(" 0", " ") if ts else ""
+            out.append({
+                "id": a.get("id"),
+                "title": title,
+                "url": url,
+                "show": show,
+                "show_slug": slugify(show) if "slugify" in globals() else re.sub(r"[^a-z0-9]+", "-", show.lower()).strip("-"),
+                "source": src or domain_of(url),
+                "tags": [t for t in tags if t not in ("podcast", "macro", "opinion", "technical", "company", "funding") and not t.startswith("geo:")][:3],
+                "time": ts,
+                "date_str": date_str,
+                "spotify_url": spotify_url,
+                "apple_url": apple_url,
+            })
+        out.sort(key=lambda x: x["time"], reverse=True)
+        return out
+
+    def render_podcasts_page(self) -> str:
+        pods = self._collect_podcasts()
+        show_counts: Counter = Counter(p["show"] for p in pods)
+        top_shows = show_counts.most_common(24)
+        now_ts = time.time()
+        fresh_7d = sum(1 for p in pods if p["time"] >= now_ts - 7 * 86400)
+        is_vn = "venture" in SITE_URL.lower()
+        site_noun = "Venture Capital, Startup & Founder" if is_vn else "Trading, Macro & Markets"
+        utm_src = "venturenews.fyi" if is_vn else "tradernews.fyi"
+        sub_copy = (
+            f"Daily curated founder interviews, VC deep dives, and startup operator podcasts — every episode paired with one-tap Spotify and Apple Podcasts links plus a dedicated RSS feed."
+            if is_vn else
+            f"Daily curated macroeconomics, markets, quant finance, and investing podcasts — every episode paired with one-tap Spotify and Apple Podcasts links plus a dedicated RSS feed."
+        )
+        show_chips = [
+            f'<button type="button" class="seo-chip is-pod-filter is-active" data-show="all" style="cursor:pointer;background:var(--seo-accent);color:#fff;border-color:var(--seo-accent)"><strong>All Shows</strong> ({len(pods)})</button>'
+        ]
+        for sname, scnt in top_shows:
+            sslug = re.sub(r"[^a-z0-9]+", "-", sname.lower()).strip("-")
+            show_chips.append(
+                f'<button type="button" class="seo-chip is-pod-filter" data-show="{esc(sslug)}" style="cursor:pointer">'
+                f'<strong>{esc(sname)}</strong> <span style="opacity:.7;font-size:12px">({scnt})</span></button>'
+            )
+        ep_cards = []
+        md_lines = [f"# {SITE_NAME} — Curated {site_noun} Podcasts", f"Live hub: {SITE_URL}/podcasts | RSS: {SITE_URL}/rss/podcasts", ""]
+        for p in pods[:80]:
+            out_url = p["url"]
+            if out_url and out_url.startswith("http") and "utm_source=" not in out_url:
+                sep = "&" if "?" in out_url else "?"
+                out_url = f"{out_url}{sep}utm_source={utm_src}&utm_medium=podcasts"
+            tag_html = "".join(
+                f'<a class="seo-chip" style="padding:2px 7px;font-size:11.5px" href="/topic/{esc(quote(t))}">#{esc(t)}</a>'
+                for t in p["tags"]
+            )
+            disc_html = f'<a class="seo-share-btn" style="padding:4px 9px;font-size:12px" href="/item?id={esc(str(p["id"]))}">Discuss</a>' if p.get("id") else ""
+            ep_cards.append(
+                f'<article class="seo-card pod-hub-item" data-show="{esc(p["show_slug"])}" data-q="{esc((p["show"] + " " + p["title"] + " " + " ".join(p["tags"])).lower())}" style="margin-bottom:12px;padding:14px 16px">'
+                f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">'
+                f'<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--seo-accent)">{esc(p["show"])}</span>'
+                f'<span style="font-size:12px;color:var(--seo-muted)">{esc(p["date_str"] or "Recent")}</span>'
+                f'</div>'
+                f'<h3 style="margin:0 0 10px;font-size:16px;line-height:1.35"><a href="{esc(out_url or (SITE_URL + "/"))}" target="_blank" rel="noopener" style="color:var(--seo-ink);text-decoration:none">{esc(p["title"])}</a></h3>'
+                f'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">'
+                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#edfbf2;border-color:#c6f0d6;color:#15803d" href="{esc(p["spotify_url"])}" target="_blank" rel="noopener">Spotify ↗</a>'
+                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#f5f0ff;border-color:#e2d4ff;color:#6d28d9" href="{esc(p["apple_url"])}" target="_blank" rel="noopener">Apple Podcasts ↗</a>'
+                f'{disc_html}{tag_html}'
+                f'</div></article>'
+            )
+            if len(md_lines) < 13:
+                md_lines.append(f"- **{p['show']}**: [{p['title']}]({p['url']}) — [Spotify]({p['spotify_url']}) · [Apple]({p['apple_url']})")
+        md_blob = "\n".join(md_lines)
+        tweet_text = f"Curated {site_noun} Podcasts ({len(pods)} episodes across {len(show_counts)} shows) with 1-tap Spotify & Apple links on {SITE_NAME}"
+        x_href = f"https://x.com/intent/tweet?text={quote(tweet_text)}&url={quote(SITE_URL + '/podcasts')}"
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Best {site_noun} Podcasts | {SITE_NAME}",
+            "url": f"{SITE_URL}/podcasts",
+            "description": sub_copy,
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(pods[:30]),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": idx + 1,
+                        "item": {
+                            "@type": "PodcastEpisode",
+                            "name": p["title"],
+                            "url": p["url"] or f"{SITE_URL}/podcasts",
+                            "partOfSeries": {"@type": "PodcastSeries", "name": p["show"]},
+                        },
+                    }
+                    for idx, p in enumerate(pods[:30])
+                ],
+            },
+        }
+        faq_ld = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": f"What are the best {site_noun.lower()} podcasts tracked on {SITE_NAME}?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": f"{SITE_NAME} currently tracks {len(pods)} curated episodes across {len(show_counts)} shows including " + (", ".join(s for s, _ in top_shows[:6]) or "leading industry podcasts") + ".",
+                    },
+                },
+                {
+                    "@type": "Question",
+                    "name": "Can I open episodes directly on Spotify or Apple Podcasts?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Yes. Every podcast card on the live feed and on /podcasts includes one-tap Spotify and Apple Podcasts links alongside the original episode URL and discussion thread.",
+                    },
+                },
+                {
+                    "@type": "Question",
+                    "name": f"Is there an RSS feed just for {SITE_NAME} podcasts?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": f"Yes — subscribe directly to {SITE_URL}/rss/podcasts in Feedly, Inoreader, NetNewsWire, or any RSS client.",
+                    },
+                },
+            ],
+        }
+        filter_script = """<script>
+(function(){
+  var chips=document.querySelectorAll(".is-pod-filter");
+  var items=document.querySelectorAll(".pod-hub-item");
+  var inp=document.getElementById("pod-hub-search");
+  var curShow="all";
+  function apply(){
+    var q=(inp&&inp.value||"").trim().toLowerCase();
+    items.forEach(function(el){
+      var okShow=(curShow==="all")||(el.getAttribute("data-show")===curShow);
+      var okQ=(!q)||(el.getAttribute("data-q")||"").indexOf(q)!==-1;
+      el.style.display=(okShow&&okQ)?"":"none";
+    });
+  }
+  chips.forEach(function(c){
+    c.addEventListener("click",function(){
+      curShow=c.getAttribute("data-show")||"all";
+      chips.forEach(function(x){
+        var on=(x===c);
+        x.classList.toggle("is-active",on);
+        x.style.background=on?"var(--seo-accent)":"";
+        x.style.color=on?"#fff":"";
+        x.style.borderColor=on?"var(--seo-accent)":"";
+      });
+      apply();
+    });
+  });
+  if(inp) inp.addEventListener("input",apply);
+  var copyBtn=document.getElementById("pod-copy-md");
+  if(copyBtn){
+    copyBtn.addEventListener("click",function(){
+      var txt=copyBtn.getAttribute("data-md")||"";
+      if(navigator.clipboard&&txt){navigator.clipboard.writeText(txt).then(function(){copyBtn.textContent="Copied Markdown ✓";setTimeout(function(){copyBtn.textContent="Copy Roundup (Markdown)";},1800);});}
+    });
+  }
+})();
+</script>"""
+        body = f"""
+<nav class="seo-crumb"><a href="/">{esc(SITE_NAME)}</a><span>/</span><span>Podcasts</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Curated {esc(site_noun)} Podcasts</h1>
+  <p class="seo-sub">{esc(sub_copy)}</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Curated Episodes</div><div class="seo-stat-v">{len(pods)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Tracked Shows</div><div class="seo-stat-v">{len(show_counts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Added (7D)</div><div class="seo-stat-v">{fresh_7d}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Podcasts RSS</div><div class="seo-stat-v"><a href="/rss/podcasts" style="color:inherit;text-decoration:none">/rss/podcasts</a></div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-share-btn" href="/?tab=podcast">Live Podcasts Tab →</a>
+    <a class="seo-share-btn" href="/rss/podcasts">Podcasts RSS Feed</a>
+    <a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener">Share on X ↗</a>
+    <button type="button" id="pod-copy-md" class="seo-share-btn" data-md="{esc(md_blob)}">Copy Roundup (Markdown)</button>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <h2 style="margin:0">Filter by Show ({len(top_shows)})</h2>
+    <input id="pod-hub-search" type="search" placeholder="Filter episodes, guests, or shows…" aria-label="Filter podcast episodes" style="padding:7px 11px;border:1px solid var(--seo-border);border-radius:8px;font:inherit;font-size:13px;min-width:220px;background:var(--seo-bg);color:var(--seo-ink)">
+  </div>
+  <div class="seo-chip-list">{"".join(show_chips)}</div>
+</div>
+<section aria-label="Curated podcast episodes">
+  {"".join(ep_cards) or '<div class="seo-card"><p>Fresh podcast episodes are curated daily — check back shortly.</p></div>'}
+</section>
+{filter_script}"""
+        return render_layout(
+            title=f"Best {site_noun} Podcasts ({len(pods)} Curated Episodes) | {SITE_NAME}",
+            description=sub_copy,
+            canonical_path="/podcasts",
+            body_html=body,
+            json_ld=[item_list_ld, faq_ld],
+            active_nav="podcasts",
+            og_image=f"{SITE_URL}/og/podcasts.png",
+        )
+
+
     def render_topics_page(self) -> str:
         ranked = self._top_topics(min_count=2, limit=120)
         chips = "".join(
@@ -2589,6 +2840,19 @@ class TraderSEO:
         if not og_cards or not og_cards.HAS_PIL:
             return 404, "text/plain; charset=utf-8", "OG image renderer unavailable"
         bucket = int(time.time() // 1200)
+
+        if subpath == "podcasts":
+            pods = self._collect_podcasts()
+            sc = Counter(p["show"] for p in pods)
+            tiles = [(s[:20], f"{c} ep", "Spotify · Apple", True) for s, c in sc.most_common(6)]
+            png = og_cards.render_market_board_card(
+                f"tn:podcasts:{bucket}",
+                badge="Curated Podcasts Directory",
+                title=f"Trading & Macro Podcasts",
+                subtitle=f"{len(pods)} curated episodes across {len(sc)} shows · 1-tap Spotify & Apple Podcasts + RSS",
+                tiles=tiles,
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
 
         if subpath in ("default", "this-week", "today"):
             mkts = self._canonical_markets()

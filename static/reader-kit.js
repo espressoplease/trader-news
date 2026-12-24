@@ -737,6 +737,7 @@
           '<a class="rk-rss-reader-btn" href="https://feedly.com/i/subscription/feed/' + encUrl + '" target="_blank" rel="noopener" data-hub-link="rss:feedly">Open in Feedly ↗</a>' +
           '<a class="rk-rss-reader-btn" href="https://www.inoreader.com/?add_feed=' + encUrl + '" target="_blank" rel="noopener" data-hub-link="rss:inoreader">Open in Inoreader ↗</a>' +
           '<a class="rk-rss-reader-btn" href="/rss" target="_blank" rel="noopener" data-hub-link="rss:xml">View Raw XML ↗</a>' +
+          '<a class="rk-rss-reader-btn" href="/rss/podcasts" target="_blank" rel="noopener" data-hub-link="rss:podcasts">Podcasts RSS ↗</a>' +
         '</div>' +
         '<div class="rk-rss-foot">' +
           '<a href="/this-week" data-hub-link="rss:this-week">Read This Week’s Digest →</a>' +
