@@ -2792,8 +2792,8 @@ class TraderSEO:
             if yp is not None and q.get("price") is not None:
                 mname = info["markets"][0]["name"] if info["markets"] else ""
                 stock_moves.append((yp, sym, info["name"], mname, q))
-                sk = self.sector_by_sym.get(sym)
-                if sk:
+                sk = str((self.company_sectors.get(sym) or {}).get("s") or "").strip().lower()
+                if sk in self.sector_by_key:
                     sec_vals.setdefault(sk, []).append(yp)
 
         sec_perf = []
