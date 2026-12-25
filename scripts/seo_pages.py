@@ -2782,7 +2782,7 @@ class TraderSEO:
             )
 
         # Equal-weighted 2026 YTD by GICS sector
-        sec_vals: dict[str, list[float]] = defaultdict(list)
+        sec_vals: dict[str, list[float]] = {}
         stock_moves = []
         for sym, info in self.stock_by_sym.items():
             if sym in SCREENER_EXCLUDE_SYMS:
@@ -2794,7 +2794,7 @@ class TraderSEO:
                 stock_moves.append((yp, sym, info["name"], mname, q))
                 sk = self.sector_by_sym.get(sym)
                 if sk:
-                    sec_vals[sk].append(yp)
+                    sec_vals.setdefault(sk, []).append(yp)
 
         sec_perf = []
         for sec in self.sectors:
