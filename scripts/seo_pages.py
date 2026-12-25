@@ -2806,10 +2806,11 @@ class TraderSEO:
         sec_perf.sort(key=lambda x: x[0], reverse=True)
         max_sec_abs = max((abs(x[0]) for x in sec_perf), default=10.0) or 10.0
         sec_bars = "".join(
-            f'<div class="seo-bar-row">'
-            f'<div class="seo-bar-head"><a href="/sector/{esc(sk)}" style="font-weight:600;color:var(--seo-ink)">{esc(lbl)}</a>'
-            f'<span class="{("seo-up" if avg_y >= 0 else "seo-down")}" style="font-size:12.5px;font-weight:700">{esc(fmt_pct(avg_y))} <span style="color:var(--seo-muted);font-weight:400">({cnt})</span></span></div>'
-            f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{min(100, max(6, int(abs(avg_y) / max_sec_abs * 100)))}%;background:{("#15803d" if avg_y >= 0 else "#dc2626")}"></div></div>'
+            f'<div style="margin-bottom:10px">'
+            f'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px;font-size:13px">'
+            f'<a href="/sector/{esc(sk)}" style="font-weight:600;color:var(--seo-ink)">{esc(lbl)}</a>'
+            f'<span class="{("seo-up" if avg_y >= 0 else "seo-down")}" style="font-size:12.5px;font-weight:700;white-space:nowrap">{esc(fmt_pct(avg_y))} <span style="color:var(--seo-muted);font-weight:400">({cnt})</span></span></div>'
+            f'<div style="height:7px;background:var(--seo-pill-bg);border-radius:999px;overflow:hidden"><div style="height:100%;border-radius:999px;width:{min(100, max(6, int(abs(avg_y) / max_sec_abs * 100)))}%;background:{("#15803d" if avg_y >= 0 else "#dc2626")}"></div></div>'
             f'</div>'
             for avg_y, sk, lbl, cnt in sec_perf
         )
