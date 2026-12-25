@@ -735,6 +735,7 @@ def render_layout(
       <div class="seo-foot-links">
         <a href="/">Home</a>
         <a href="/today">Today</a>
+        <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/indexes">Indexes</a>
         <a href="/sectors">Sectors</a>
@@ -908,6 +909,8 @@ class TraderSEO:
             return 200, "text/html; charset=utf-8", self.render_screener_page("value")
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
+        if clean_path == "/2026":
+            return 200, "text/html; charset=utf-8", self.render_year_review_2026()
         if clean_path == "/this-week":
             return 200, "text/html; charset=utf-8", self.render_this_week_page()
         if clean_path.startswith("/og/") and clean_path.endswith(".png"):
@@ -966,6 +969,7 @@ class TraderSEO:
             f"- Snapshot Date: {today} ({len(mkts)} global indexes, {len(self.stock_by_sym)} tracked equities)",
             "",
             "## Core Pages",
+            f"- [2026 Global Markets Year in Review]({SITE_URL}/2026): Full 2026 YTD performance across all 14 global equity indexes, all 11 GICS sectors, top 20 best & worst global stocks of 2026, and top curated macro & technical reads.",
             f"- [Global Markets Today — Live Daily Briefing]({SITE_URL}/today): Live 14-index global market tape, top 1D gainers & losers, 11-sector scorecard, and today's curated macro & company reads.",
             f"- [Global Markets This Week]({SITE_URL}/this-week): Live 5-day global index scorecard and top weekly gainers & losers across 14 markets.",
             f"- [Global Market Indexes]({SITE_URL}/indexes): Live benchmarks across US, Europe, and Asia-Pacific.",
@@ -1014,6 +1018,7 @@ class TraderSEO:
         quotes, funds = self._load_quotes_and_funds()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
             ("/this-week", today, "hourly", "0.95"),
             ("/indexes", today, "hourly", "0.9"),
@@ -2708,6 +2713,233 @@ class TraderSEO:
             og_image="/og/today.png",
         )
 
+    def _load_ytd_2026_returns_map(self, quotes: dict[str, dict[str, Any]]) -> dict[str, float]:
+        # 2026-01-01 00:00:00 UTC = 1767225600
+        start_2026 = 1767225600
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT b.symbol, b.close
+                FROM bars b
+                INNER JOIN (
+                    SELECT symbol, MIN(ts) AS min_ts
+                    FROM bars
+                    WHERE interval = '1d' AND ts >= ? AND close IS NOT NULL AND close > 0
+                    GROUP BY symbol
+                ) f ON b.symbol = f.symbol AND b.ts = f.min_ts AND b.interval = '1d'
+                """,
+                (start_2026,),
+            ).fetchall()
+        out: dict[str, float] = {}
+        for r in rows:
+            sym = r["symbol"]
+            first_close = float(r["close"] or 0)
+            q = quotes.get(sym) or {}
+            cur = q.get("price")
+            if first_close > 0 and isinstance(cur, (int, float)) and cur > 0:
+                pct = ((float(cur) - first_close) / first_close) * 100.0
+                if -98.0 <= pct <= 1500.0:
+                    out[sym] = round(pct, 2)
+        return out
+
+    def render_year_review_2026(self) -> str:
+        mkts = self._canonical_markets()
+        quotes, funds = self._load_quotes_and_funds()
+        ytd_map = self._load_ytd_2026_returns_map(quotes)
+
+        ranked_mkts = sorted(mkts, key=lambda m: ytd_map.get(m.get("symbol", ""), -999.0), reverse=True)
+        up_idx = sum(1 for m in mkts if (ytd_map.get(m.get("symbol", "")) or 0) >= 0)
+        down_idx = sum(1 for m in mkts if ytd_map.get(m.get("symbol", "")) is not None and ytd_map[m.get("symbol", "")] < 0)
+        best_idx = ranked_mkts[0] if ranked_mkts else None
+        worst_idx = ranked_mkts[-1] if ranked_mkts else None
+        best_lbl = f"{best_idx['name']} ({fmt_pct(ytd_map.get(best_idx.get('symbol', '')))})" if best_idx else "—"
+        worst_lbl = f"{worst_idx['name']} ({fmt_pct(ytd_map.get(worst_idx.get('symbol', '')))})" if worst_idx else "—"
+
+        max_abs_idx = max((abs(ytd_map.get(m.get("symbol", ""), 0.0) or 0.0) for m in mkts), default=10.0) or 10.0
+        idx_rows = []
+        scorecard_lines = []
+        for rank_i, m in enumerate(ranked_mkts, 1):
+            sym = m.get("symbol", "")
+            q = quotes.get(sym) or {}
+            p = q.get("price")
+            dp = q.get("day_pct")
+            yp = ytd_map.get(sym)
+            scorecard_lines.append(f"- #{rank_i} {m['name']} ({m.get('region', '')}): {fmt_pct(yp)} YTD ({fmt_price(p)})")
+            y_cls = "seo-up" if (yp or 0) > 0 else ("seo-down" if (yp or 0) < 0 else "")
+            d_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
+            bw = min(100, max(5, int(abs(yp or 0) / max_abs_idx * 100)))
+            bcol = "#15803d" if (yp or 0) >= 0 else "#dc2626"
+            idx_rows.append(
+                f'<tr>'
+                f'<td style="color:var(--seo-muted);font-weight:600">{rank_i}</td>'
+                f'<td><a href="/index/{esc(m["slug"])}"><strong>{esc(m["name"])}</strong></a>'
+                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(m.get("region", ""))}</span></td>'
+                f'<td class="seo-num">{esc(fmt_price(p))}</td>'
+                f'<td class="seo-num {d_cls}">{esc(fmt_pct(dp))}</td>'
+                f'<td class="seo-num {y_cls}"><strong>{esc(fmt_pct(yp))}</strong></td>'
+                f'<td style="width:120px"><div style="height:7px;background:var(--seo-pill-bg);border-radius:999px;overflow:hidden"><div style="width:{bw}%;height:100%;background:{bcol};border-radius:999px"></div></div></td>'
+                f'</tr>'
+            )
+
+        # Equal-weighted 2026 YTD by GICS sector
+        sec_vals: dict[str, list[float]] = defaultdict(list)
+        stock_moves = []
+        for sym, info in self.stock_by_sym.items():
+            if sym in SCREENER_EXCLUDE_SYMS:
+                continue
+            yp = ytd_map.get(sym)
+            q = quotes.get(sym) or {}
+            if yp is not None and q.get("price") is not None:
+                mname = info["markets"][0]["name"] if info["markets"] else ""
+                stock_moves.append((yp, sym, info["name"], mname, q))
+                sk = self.sector_by_sym.get(sym)
+                if sk:
+                    sec_vals[sk].append(yp)
+
+        sec_perf = []
+        for sec in self.sectors:
+            sk = str(sec.get("key") or "").strip().lower()
+            vals = sec_vals.get(sk) or []
+            if vals:
+                avg_y = round(sum(vals) / len(vals), 2)
+                sec_perf.append((avg_y, sk, sec.get("label") or sk.title(), len(vals)))
+        sec_perf.sort(key=lambda x: x[0], reverse=True)
+        max_sec_abs = max((abs(x[0]) for x in sec_perf), default=10.0) or 10.0
+        sec_bars = "".join(
+            f'<div class="seo-bar-row">'
+            f'<div class="seo-bar-head"><a href="/sector/{esc(sk)}" style="font-weight:600;color:var(--seo-ink)">{esc(lbl)}</a>'
+            f'<span class="{("seo-up" if avg_y >= 0 else "seo-down")}" style="font-size:12.5px;font-weight:700">{esc(fmt_pct(avg_y))} <span style="color:var(--seo-muted);font-weight:400">({cnt})</span></span></div>'
+            f'<div class="seo-bar-track"><div class="seo-bar-fill" style="width:{min(100, max(6, int(abs(avg_y) / max_sec_abs * 100)))}%;background:{("#15803d" if avg_y >= 0 else "#dc2626")}"></div></div>'
+            f'</div>'
+            for avg_y, sk, lbl, cnt in sec_perf
+        )
+
+        winners = sorted(stock_moves, key=lambda x: x[0], reverse=True)[:20]
+        laggards = sorted(stock_moves, key=lambda x: x[0])[:20]
+
+        def _srows(items):
+            return "".join(
+                f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
+                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a>'
+                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(mname)}</span></td>'
+                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
+                f'<td class="seo-num {("seo-up" if pct >= 0 else "seo-down")}"><strong>{esc(fmt_pct(pct))}</strong></td></tr>'
+                for pct, sym, name, mname, q in items
+            )
+
+        arts = [a for a in fetch_arc_articles() if (a.get("category") or "").lower() in ("macro", "opinion", "technical", "podcast")]
+        arts.sort(key=lambda x: (int(x.get("score") or 0), int(x.get("time") or 0)), reverse=True)
+        ed_rows = "".join(
+            f'<div class="seo-row-card"><div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-meta"><span class="seo-pill">{esc((a.get("category") or "macro").title())}</span><span>{esc(domain_of(a.get("url") or ""))}</span>'
+            + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
+            + f'</div></div></div>'
+            for a in arts[:8]
+        )
+
+        top_w_txt = ", ".join(f"{nm} ({sym}, {fmt_pct(pct)})" for pct, sym, nm, _, _ in winners[:5])
+        top_sec_lbl = f"{sec_perf[0][2]} ({fmt_pct(sec_perf[0][0])})" if sec_perf else "—"
+        md_brief = (
+            f"# 2026 Global Markets Year in Review — {SITE_NAME}\n"
+            f"- {up_idx}/{len(mkts)} major global indexes positive in 2026\n"
+            f"- Best Index: {best_lbl} | Lagging: {worst_lbl}\n"
+            f"- Leading Global Sector (Equal-Weighted): {top_sec_lbl}\n\n"
+            + "\n".join(scorecard_lines[:10])
+            + f"\n\nFull live 2026 report: {SITE_URL}/2026"
+        )
+        tweet_txt = f"2026 Global Markets Year in Review: {up_idx}/{len(mkts)} major indexes finished green YTD. Best: {best_lbl} · Top sector: {top_sec_lbl}."
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (
+                "How did global stock market indexes perform in 2026?",
+                f"Across all {len(mkts)} global equity benchmarks tracked by Trader News, {up_idx} are positive and {down_idx} are negative year-to-date in 2026. Strongest benchmark: {best_lbl}; lagging: {worst_lbl}.",
+            ),
+            (
+                "Which global stocks were the best performers of 2026?",
+                f"Top 2026 YTD global equity performers include {top_w_txt}.",
+            ),
+            (
+                "Which stock market sector led global markets in 2026?",
+                f"On an equal-weighted basis across {len(stock_moves)} tracked global stocks, {top_sec_lbl} led 2026 sector performance.",
+            ),
+        ])
+        news_ld = {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": f"2026 Global Markets Year in Review: {up_idx}/{len(mkts)} Major Indexes Positive YTD",
+            "datePublished": "2026-12-25T10:00:00Z",
+            "dateModified": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "mainEntityOfPage": f"{SITE_URL}/2026",
+            "image": [f"{SITE_URL}/og/2026.png"],
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+        }
+        item_list_ld = {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            "name": "2026 Global Stock Indexes Ranked by YTD Return",
+            "numberOfItems": len(ranked_mkts),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": m["name"], "url": f"{SITE_URL}/index/{m['slug']}"}
+                for i, m in enumerate(ranked_mkts)
+            ],
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>2026 Year in Review</span></nav>
+<section class="seo-hero">
+  <div class="seo-pills" style="margin:0 0 10px"><span class="seo-pill is-accent">2026 Year in Review</span><span class="seo-pill">Live YTD Returns</span></div>
+  <h1 class="seo-h1">2026 Global Stock Markets — Year in Review</h1>
+  <p class="seo-sub">Complete 2026 year-to-date scorecard across 14 US, European, and Asia-Pacific equity benchmarks, all 11 equal-weighted global GICS sectors, and the biggest stock winners &amp; laggards of 2026.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Indexes Positive (2026)</div><div class="seo-stat-v seo-up">{up_idx} / {len(mkts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Best Global Index</div><div class="seo-stat-v" style="font-size:15px">{esc(best_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Sector (EW)</div><div class="seo-stat-v" style="font-size:15px">{esc(top_sec_lbl)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Stocks Analyzed</div><div class="seo-stat-v">{len(stock_moves)}</div></div>
+  </div>
+  {render_share_bar(f"{SITE_URL}/2026", tweet_txt, md_brief)}
+</section>
+<div class="seo-grid">
+  <div>
+    <div class="seo-card">
+      <h2>14 Global Equity Indexes — 2026 YTD Leaderboard</h2>
+      <div class="seo-table-wrap">
+        <table class="seo-table">
+          <thead><tr><th>#</th><th>Index</th><th class="seo-num">Level</th><th class="seo-num">1D</th><th class="seo-num">2026 YTD</th><th>Return</th></tr></thead>
+          <tbody>{"".join(idx_rows)}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="seo-card">
+      <h2>Top 20 Best-Performing Global Stocks of 2026</h2>
+      <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">2026 YTD</th></tr></thead><tbody>{"".join(_srows(winners))}</tbody></table></div>
+    </div>
+    <div class="seo-card">
+      <h2>20 Worst-Performing Global Stocks of 2026</h2>
+      <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">2026 YTD</th></tr></thead><tbody>{"".join(_srows(laggards))}</tbody></table></div>
+    </div>
+    {faq_html}
+  </div>
+  <aside>
+    <div class="seo-card">
+      <h2>11 Global Sectors — 2026 YTD (Equal-Weighted)</h2>
+      {sec_bars}
+      <div style="margin-top:12px"><a class="seo-cta-btn" href="/sectors" style="width:100%;justify-content:center">Explore All Sectors →</a></div>
+    </div>
+    <div class="seo-card">
+      <h2>Top Curated Macro &amp; Quant Reads of 2026</h2>
+      <div class="seo-list">{ed_rows or '<span class="seo-row-desc">Browse all reads on <a href="/">Trader News</a>.</span>'}</div>
+    </div>
+  </aside>
+</div>"""
+        return render_layout(
+            title=f"2026 Global Markets Year in Review — 14 Indexes, Sectors & Top Stocks | {SITE_NAME}",
+            description=f"2026 global stock market year in review: {up_idx}/{len(mkts)} major indexes positive YTD. Best: {best_lbl}. Top sector: {top_sec_lbl}. Best & worst global stocks across US, Europe & Asia.",
+            canonical_path="/2026",
+            body_html=body,
+            json_ld=[news_ld, item_list_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="2026",
+            og_image="/og/2026.png",
+        )
+
     def render_this_week_page(self) -> str:
         mkts = self._canonical_markets()
         quotes, funds = self._load_quotes_and_funds()
@@ -2842,6 +3074,27 @@ class TraderSEO:
         if not og_cards or not og_cards.HAS_PIL:
             return 404, "text/plain; charset=utf-8", "OG image renderer unavailable"
         bucket = int(time.time() // 1200)
+
+        if subpath == "2026":
+            mkts = self._canonical_markets()
+            quotes, _ = self._load_quotes_and_funds([m["symbol"] for m in mkts if m.get("symbol")])
+            ytd_map = self._load_ytd_2026_returns_map(quotes)
+            ranked_m = sorted(mkts, key=lambda m: ytd_map.get(m.get("symbol", ""), -999.0), reverse=True)
+            tiles = []
+            for m in ranked_m[:6]:
+                sym = m.get("symbol", "")
+                q = quotes.get(sym) or {}
+                yp = ytd_map.get(sym)
+                tiles.append((m.get("display") or m["name"], fmt_price(q.get("price")), f"{fmt_pct(yp)} YTD", (yp or 0) >= 0))
+            up_cnt = sum(1 for m in mkts if (ytd_map.get(m.get("symbol", "")) or 0) >= 0)
+            png = og_cards.render_market_board_card(
+                f"tn:2026:{bucket}:{up_cnt}",
+                badge="2026 Year in Review",
+                title="2026 Global Markets Report",
+                subtitle=f"{up_cnt}/{len(mkts)} major global indexes positive in 2026 · 14 indexes, 11 GICS sectors & top global stocks",
+                tiles=tiles,
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
 
         if subpath == "podcasts":
             pods = self._collect_podcasts()
