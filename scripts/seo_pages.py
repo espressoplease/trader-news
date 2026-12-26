@@ -2221,7 +2221,7 @@ class TraderSEO:
         out.sort(key=lambda x: x["time"], reverse=True)
         try:
             import podcast_resolver as _pr
-            with self._connect() as conn:
+            with self.connect() as conn:
                 resolved = _pr.resolve_batch_cached(
                     conn,
                     [{"url": p["url"], "title": p["title"], "source": p["show"]} for p in out[:80]],
