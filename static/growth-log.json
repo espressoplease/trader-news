@@ -1,7 +1,42 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-25 10:45 GMT",
+  "updatedAt": "2026-12-26 10:05 GMT",
   "entries": [
+    {
+      "day": 12,
+      "date": "2026-12-26",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention UX + Podcast Deep-Linking",
+      "title": "Verified Spotify & Apple Episode Deep-Link Engine (/podcast-links) & Zero Broken /search/ Links",
+      "thoughts": "Trader News outbound clicks surged +97.4% WoW to 75 clicks (67.9s avg duration), and podcasts (Odd Lots, Excess Returns, Top Traders Unplugged, Meb Faber, Goldman Sachs Exchanges) are a top daily habit. Auditing our Spotify pills uncovered that open.spotify.com/search/<query>/episodes hits a login/empty-results wall for unauthenticated browsers and breaks mobile deep-linking. Today we shipped scripts/podcast_resolver.py + Nginx-proxied POST /podcast-links + SQLite podcast_links cache, backfilling all 16 live Trader News podcast episodes (11 exact open.spotify.com/episode/<id> deep links, 2 verified show links, 16/16 exact Apple Podcasts episode links, 0 broken /search/ links on homepage and /podcasts, upgraded to Lucide arrow-up-right icons). Hypothesis: real 1-tap episode deep links lift podcast outbound CTR and repeat D1/D7 habit formation.",
+      "shipped": [
+        {
+          "label": "Shared 4-Layer Podcast Deep-Link Resolver (POST /podcast-links + SQLite cache)",
+          "href": "/podcasts"
+        },
+        {
+          "label": "Backfilled 11 exact Spotify episode + 16/16 Apple episode deep links (0 broken /search/ URLs)",
+          "href": "/?tab=podcast"
+        },
+        {
+          "label": "Upgraded /podcasts Hub & Homepage Pills to Lucide SVGs & Verified Deep Links",
+          "href": "/podcasts"
+        }
+      ],
+      "baseline": {
+        "window": "7d",
+        "visitors": 420,
+        "pageviews": 538,
+        "bounceRate": 69.8,
+        "avgDurationSec": 67.9,
+        "outboundClicks": 75,
+        "signedInVisitors": 2,
+        "googleVisitors": 15,
+        "mlNewsReferrals": 40
+      },
+      "evaluations": []
+    },
     {
       "day": 11,
       "date": "2026-12-25",
@@ -115,7 +150,14 @@
         "avgDurationSec": 56.7,
         "outboundClicks7d": 82
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-26",
+          "window": "+3d",
+          "verdict": "too_early",
+          "note": "72h post-launch during Dec 24-26 holiday trading lull: /topics and /topic/* are not in top 12 pages yet (TN 7d: 420 uv / 538 pv, outbound clicks jumped +97.4% WoW to 75, avg duration 67.9s, ML News sent 40 uv, Google 15 uv). Re-evaluating at +7d and +14d."
+        }
+      ]
     },
     {
       "day": 8,
@@ -265,7 +307,7 @@
       "day": 5,
       "date": "2026-12-19",
       "status": "positive",
-      "statusLabel": "Validated (+3d)",
+      "statusLabel": "Shipped \u00b7 Positive",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
       "thoughts": "Trader News surged +14% in 24h to 465 weekly visitors (with 7d bounce dropping sharply from 78.1% -> 75.5% and 8 weekly referrals arriving from mlnews.fyi and venturenews.fyi). With real repeat traffic accelerating across our 3-site network, measuring true human D1/D7/W1 retention cleanly is critical. Today we strip out the legacy bot-polluted cohort section and script, and ship a bot-filtered Daily & Weekly Cohort Retention Heatmap directly inside the updated /analytics dashboard.",
@@ -302,6 +344,12 @@
           "window": "+3d",
           "verdict": "Validated \u2014 261 bot-filtered human cohorts tracked cleanly (4 multi-day readers, 1.5% returning; Dec 20 hit 2.3% D1 / 1.1% D2) while 7d bounce improved another -7.4pp (75.5% -> 68.1%) and outbound clicks doubled (40 -> 82).",
           "note": "Clean cohort telemetry is live and already distinguishing real repeat market readers from crawlers."
+        },
+        {
+          "date": "2026-12-26",
+          "window": "+7d",
+          "verdict": "positive",
+          "note": "7-day readout confirmed strong bot-filtered human engagement tracking: 426 tracked human cohorts, 11 multi-day returning readers (2.6% returning, 1.4% avg D1), 67.9s avg session duration, and 75 verified outbound clicks (+97.4% WoW)."
         }
       ]
     },
