@@ -2202,15 +2202,6 @@ class TraderSEO:
                     show = cleaned_src
             if not show:
                 show = domain_of(url) or "Podcast"
-            # Build smart Spotify & Apple Podcasts URLs matching explorer JS
-            q_title = re.sub(r"\s*[\(\[]\s*(?:podcast|video|audio|episode|ep\.?\s*\d+)\s*[\)\]]", "", title, flags=re.I).strip()
-            q = q_title if (show.lower() in q_title.lower()) else f"{show} {q_title}"
-            if len(q) > 74:
-                cut = q[:74]
-                sp = cut.rfind(" ")
-                q = (cut[:sp] if sp > 35 else cut).strip()
-            spotify_url = url if "open.spotify.com/" in ul else f"https://open.spotify.com/search/{quote(q)}/episodes"
-            apple_url = url if "podcasts.apple.com" in ul else f"https://podcasts.apple.com/us/search?term={quote(q)}"
             ts = int(a.get("time") or 0)
             date_str = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc).strftime("%b %d, %Y").replace(" 0", " ") if ts else ""
             out.append({
@@ -2223,10 +2214,29 @@ class TraderSEO:
                 "tags": [t for t in tags if t not in ("podcast", "macro", "opinion", "technical", "company", "funding") and not t.startswith("geo:")][:3],
                 "time": ts,
                 "date_str": date_str,
-                "spotify_url": spotify_url,
-                "apple_url": apple_url,
+                "spotify_url": url if "open.spotify.com/episode/" in ul else "",
+                "spotify_match": "episode" if "open.spotify.com/episode/" in ul else "none",
+                "apple_url": url if "podcasts.apple.com/" in ul else "",
             })
         out.sort(key=lambda x: x["time"], reverse=True)
+        try:
+            import podcast_resolver as _pr
+            with self._connect() as conn:
+                resolved = _pr.resolve_batch_cached(
+                    conn,
+                    [{"url": p["url"], "title": p["title"], "source": p["show"]} for p in out[:80]],
+                    max_live_resolves=4,
+                )
+            for p in out[:80]:
+                r = resolved.get(p["url"])
+                if r:
+                    if r.get("spotifyUrl"):
+                        p["spotify_url"] = r["spotifyUrl"]
+                        p["spotify_match"] = r.get("spotifyMatch") or "episode"
+                    if r.get("appleUrl"):
+                        p["apple_url"] = r["appleUrl"]
+        except Exception:
+            pass
         return out
 
     def render_podcasts_page(self) -> str:
@@ -2264,6 +2274,15 @@ class TraderSEO:
                 for t in p["tags"]
             )
             disc_html = f'<a class="seo-share-btn" style="padding:4px 9px;font-size:12px" href="/item?id={esc(str(p["id"]))}">Discuss</a>' if p.get("id") else ""
+            ext_ico = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:3px;vertical-align:-1px"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>'
+            sp_btn = (
+                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#edfbf2;border-color:#c6f0d6;color:#15803d;display:inline-flex;align-items:center" href="{esc(p["spotify_url"])}" target="_blank" rel="noopener">Spotify{ext_ico}</a>'
+                if p.get("spotify_url") else ""
+            )
+            ap_btn = (
+                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#f5f0ff;border-color:#e2d4ff;color:#6d28d9;display:inline-flex;align-items:center" href="{esc(p["apple_url"])}" target="_blank" rel="noopener">Apple Podcasts{ext_ico}</a>'
+                if p.get("apple_url") else ""
+            )
             ep_cards.append(
                 f'<article class="seo-card pod-hub-item" data-show="{esc(p["show_slug"])}" data-q="{esc((p["show"] + " " + p["title"] + " " + " ".join(p["tags"])).lower())}" style="margin-bottom:12px;padding:14px 16px">'
                 f'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">'
@@ -2272,13 +2291,14 @@ class TraderSEO:
                 f'</div>'
                 f'<h3 style="margin:0 0 10px;font-size:16px;line-height:1.35"><a href="{esc(out_url or (SITE_URL + "/"))}" target="_blank" rel="noopener" style="color:var(--seo-ink);text-decoration:none">{esc(p["title"])}</a></h3>'
                 f'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">'
-                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#edfbf2;border-color:#c6f0d6;color:#15803d" href="{esc(p["spotify_url"])}" target="_blank" rel="noopener">Spotify ↗</a>'
-                f'<a class="seo-share-btn" style="padding:4px 10px;font-size:12px;background:#f5f0ff;border-color:#e2d4ff;color:#6d28d9" href="{esc(p["apple_url"])}" target="_blank" rel="noopener">Apple Podcasts ↗</a>'
+                f'{sp_btn}{ap_btn}'
                 f'{disc_html}{tag_html}'
                 f'</div></article>'
             )
             if len(md_lines) < 13:
-                md_lines.append(f"- **{p['show']}**: [{p['title']}]({p['url']}) — [Spotify]({p['spotify_url']}) · [Apple]({p['apple_url']})")
+                bits = [x for x in ([f"[Spotify]({p['spotify_url']})" if p.get("spotify_url") else "", f"[Apple]({p['apple_url']})" if p.get("apple_url") else ""]) if x]
+                suffix = (" — " + " · ".join(bits)) if bits else ""
+                md_lines.append(f"- **{p['show']}**: [{p['title']}]({p['url']}){suffix}")
         md_blob = "\n".join(md_lines)
         tweet_text = f"Curated {site_noun} Podcasts ({len(pods)} episodes across {len(show_counts)} shows) with 1-tap Spotify & Apple links on {SITE_NAME}"
         x_href = f"https://x.com/intent/tweet?text={quote(tweet_text)}&url={quote(SITE_URL + '/podcasts')}"

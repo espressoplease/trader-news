@@ -1,0 +1,211 @@
+# The `news.fyi` Network Playbook
+### Architecture, Design Standards, Bespoke Side Panels & V1 Launch Guide for New Verticals
+
+> **Who this document is for:** Any agent or human spinning up a new vertical in the `news.fyi` family (starting with **`f1news.fyi`** and every domain after it), coordinated by the **Boss Chat**.
+>
+> **Core Thesis:** Every `news.fyi` site shares the **same battle-tested code foundation, editorial feed ergonomics, cookieless analytics, SEO/AEO engine, and daily growth loop** — so we never rebuild plumbing twice. What makes each vertical *irreplaceable* is its **domain-native side panel and dedicated data/entity pages**, invented from scratch around what that specific audience actually craves, argues about, and checks every single day.
+
+---
+
+## 1. Network Architecture Overview
+
+Every `news.fyi` site runs on `r5c` (`178.156.150.201`) using an identical two-process pattern behind Nginx + Let's Encrypt TLS:
+
+```mermaid
+flowchart LR
+    U["Reader / Crawler"] --> N["Nginx + Let's Encrypt TLS"]
+    N -->|"SEO, AEO, RSS, OG PNGs,\nEntity Hubs, IndexNow"| PY["Python Data & SEO Sidecar\n(127.0.0.1:876x)\n*_service.py + seo_pages.py\nog_cards.py + analytics_store.py"]
+    N -->|"Homepage, Feed, Voting,\nComments, Auth, /p, /analytics"| ARC["Sharc / SBCL Web App\n(127.0.0.1:808x)\nnews.arc + backlog.arc\n+ domain-feed.arc"]
+    ARC <-->|"Loopback JSON API"| PY
+    PY --> DB[("SQLite WAL DBs\n<domain>.sqlite3\nanalytics.sqlite3")]
+    DR["Daily Catch-Up Researcher\n(Sharded flash desks)"] -->|"Zero-downtime inbox drop\n(backlog.arc drip)"| ARC
+    DR -->|"Structured domain data"| PY
+    BK["Mac LaunchAgent 09:15\nbackup-r5c-news.sh"] -->|"Atomic SQLite + Arc\n7-day rolling snapshots"| DB
+```
+
+### Live Port & Repo Registry (Never Collide Ports!)
+
+| Site | Domain | Local Repo | `r5c` Path | Sharc Port (SBCL) | Python Sidecar Port | Systemd Units | Status |
+| :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| **Trader News** | `tradernews.fyi` | `/Users/mac/code/sharc` *(push: `trader-news main`)* | `/home/deploy/apps/trader-news` | `8080` | `8766` | `trader-news`, `trader-news-market` | Live |
+| **Venture News** | `venturenews.fyi` | `/Users/mac/code/venture-news` *(push: `origin main`)* | `/home/deploy/apps/venture-news` | `8081` | `8767` | `venture-news`, `venture-news-data` | Live |
+| **ML News** | `mlnews.fyi` | `/Users/mac/code/ml-news` *(push: `origin main`)* | `/home/deploy/apps/ml-news` | `8082` | `8768` | `ml-news`, `ml-news-data` | Live |
+| **F1 News** | `f1news.fyi` | `/Users/mac/code/f1-news` *(push: `origin main`)* | `/home/deploy/apps/f1-news` | **`8083`** | **`8769`** | `f1-news`, `f1-news-data` | **Live on `r5c`** *(pending DNS flip → Certbot)* |
+| *Future Site N* | `<topic>news.fyi` | `/Users/mac/code/<topic>-news` | `/home/deploy/apps/<topic>-news` | `8084+` | `8770+` | `<topic>-news`, `<topic>-news-data` | Register w/ Boss Chat |
+
+> **Important Protected Files (Never Overwrite or Commit):** On `r5c`, `arc/hpw`, `arc/uids`, `arc/max-uid`, `arc/admins`, `arc/hmac-key`, `arc/cooks`, and `arc/news/google-oauth.json` hold live user auth & OAuth state. Never push/pull or rsync over them (`ml-news/deploy/deploy-r5c.sh` shows the exact safe exclude flags).
+
+---
+
+## 2. The Shared Foundation (Standard Across Every `news.fyi` Site)
+
+Clone from **`/Users/mac/code/ml-news`** (or `/Users/mac/code/venture-news`) as the cleanest modern starting template. Every new vertical MUST preserve these hard-won UX, engineering, and design standards:
+
+### 2.1 Visual & Icon Discipline (Non-Negotiable)
+1. **Lucide Icons ONLY (Global Rule):** Every single UI icon (chevrons, arrows, shuffle, close, search, comments `message-circle`, bookmarks, pins, external link arrows, expand/collapse) MUST be an authentic inline **Lucide** SVG (`https://lucide.dev/icons/` — `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`). **Never** use raw Unicode symbols (`▾`, `↻`, `▲`, `★`, `↗` as icon chrome) or emoji as UI icons.
+2. **Warm, Calm Editorial Palette:** Stick to the crisp light-first editorial theme (warm off-white canvas, clean hairline borders, high-contrast ink titles, subtle domain-accent tint for primary badges/CTAs) + optional dark-mode toggle. Keep dedicated hub pages (like `/portfolios`, `/2026`, `/driver/<slug>`) visually identical to the homepage — same topbar, same typography, same calm restraint.
+3. **No Native `<select>` Dropdowns (Clickable Pill Lists Only):** Never use clunky native HTML `<select>` dropdowns in side panels or hub toolbars. Replace them with **scannable clickable pill strips** showing the top/recent options (e.g., 6 recent races or top drivers) plus an inline **`All N …` expand button** (using a Lucide icon). Enforce `document.querySelectorAll('select').length === 0` in Playwright QA so every filter is immediately visible and 1-tap on desktop and mobile.
+4. **No Internal Meta-Stats on Public Pages:** Readers do not care about internal scraping cadence ("2–3 updates/day") or backlog completion ratios ("3 / 120"). Present finished, authoritative research and live data.
+5. **No Ads in V1:** Keep all live sites completely ad-free until we intentionally roll out subtle sponsor units network-wide.
+
+### 2.2 Article Feed Display (Desktop & Mobile Parity)
+All sites render curated stories with the exact same calm, scannable hierarchy (evolved across Trader, Venture, and ML News):
+- **Desktop Layout:**
+  - Generous vertical breathing room between cards (`.feed-card { gap: 8px; padding: 16px 13px 16px 6px; }`) with clean left upvote stub (`.feed-stub`).
+  - Crisp, readable article title first — if a story is a podcast/video where the show name adds context (e.g., YouTube links), prefix the show name onto the headline (`"Beyond The Grid: James Vowles on Williams' 2026 Chassis"`).
+  - Under the title: **favicon + domain** (`motorsport.com`), icon-only **comments** (`message-circle`), icon-only **save/bookmark**, colored **category pill** (kept visible!), optional **podcast links** (`Spotify ↗`, `Apple Podcasts ↗` — subtle/semi-transparent styling), and optional **`SmallDocs explainer ↗`** pill matched to the **exact same height and font size** as the tag pills.
+  - **What we stripped out (do NOT bring back):** `flag`, `hide`, `unvote`, non-clickable `video` noise badges, redundant right-side publisher names that duplicate the domain, and "new stories" banner clutter.
+- **Mobile Layout (`<= 720px` — "Warm Editorial Sheet + Left Vote Spine"):**
+  - **CRITICAL — Collapsed Mobile Side-Panel Preview Strip (`<= 1099px`):** NEVER render the full expanded side panel above the feed on mobile (it pushes the first story 2,000px+ below the fold!). Default mobile viewports to a **compact ~100–130px preview strip** showing 2–3 high-signal live chips (e.g., Top 3 WDC + next GP countdown, or swipeable market mini-cards) + a compact **`Explore <Panel Name>`** button (with Lucide `chevron-down` SVG) so the **top 2–3 articles are immediately visible above the fold**! Auto-expand the panel only when the user taps `Explore` or opens a deep link (`/?pw=strategy`, etc.).
+  - Always show the **left upvote spine** (working cleanly in both signed-in and signed-out states — never blank vote counts), **favicon + domain**, **colored category pills**, and **podcast links** (`Spotify ↗`, `Apple Podcasts ↗`).
+  - Keep vertical spacing tight between domain metadata and tags; ensure `SmallDocs explainer` buttons match tag pill height and align cleanly when wrapping (zero rogue left-indent!).
+  - **Horizontally scrollable topbar** so cross-site links and primary nav items stay accessible without squishing or wrapping; single-line compact search box (no multi-line placeholder wrap).
+  - **Hard Mobile QA Gate:** `document.documentElement.scrollWidth === window.innerWidth` at `390px` viewport (zero horizontal page overflow!) **AND visually verify in `mobile-home.png` that articles appear above the fold on first load.**
+
+### 2.3 Split-Screen Ergonomics & URL-Synced Navigation
+- **Resizable / Collapsible Side Panel:** Desktop users MUST be able to toggle a **narrower side-panel view** (giving articles maximum reading width) AND a **compact fullscreen toggle** for the side panel (never a bulky wide "Full screen" button eating toolbar space).
+- **Every Interaction Is a URL Move:** Clicking tabs (`All`, `Technical`, `Opinion`, `Podcasts`, etc.), opening an entity in the side panel, filtering by team/sector/stage, or paginating MUST update the URL (`history.pushState` / query params) so the browser **Back button** cleanly returns the user to the previous grid/list.
+- **Preserve Query Params Across Pagination:** Clicking Page 2 on `/?tab=podcast` MUST navigate to `/?tab=podcast&p=2`, NEVER dropping `tab` and snapping back to `All`.
+- **Visited Link Sync:** LocalStorage + signed-in `/visited.json` sync so read articles display subtle visited checkmarks (stripping our own `utm_source` param before normalizing URLs).
+- **Topbar vs. Footer Discipline (Strict Topbar Budget):** Keep the topbar lean — Brand Logo, Home, **at most 1 flagship dropdown menu (like VN's `Portfolios` popover) or 1–2 top-level links**, Chat, Submit, sister-site pills, Sign in. Putting 3+ custom hubs directly in the topbar crowds `1280px` desktop and `390px` mobile. Push secondary utility links (`This Week`, `RSS`, `Explainers`, `/2026`, `Topics`, `Analytics`) to the footer.
+- **Data-Viz Contrast in Light Mode:** When using domain color palettes (e.g., team liveries, Pirelli `HARD` white / `MEDIUM` yellow tyre bars, benchmark series), enforce crisp light-mode contrast (slate borders + dark ink on white/yellow chips) and test both light and dark modes.
+
+---
+
+## 3. Domain-Native Side Panels: Concrete Examples & The Creative Mandate
+
+> ### THE CREATIVE MANDATE (READ THIS FIRST!)
+> **What is currently built on Trader News, Venture News, and ML News MUST NOT limit what you design for a new vertical.**
+>
+> Those three side panels exist ONLY because those specific widgets answer the daily obsessions of *traders*, *founders/VCs*, and *ML engineers*. A Formula 1 fan, a gardener, a prediction-market bettor, or a music producer has completely different habits, rhythms, and curiosities.
+>
+> **Never copy-paste an existing side panel and reskin its labels.** Before writing a single line of side-panel code for a new site, sit down and ask:
+> 1. *What does a die-hard reader in this field check **before their first coffee**?*
+> 2. *What live numbers, schedules, rankings, maps, debates, or comparisons do they constantly look up across 5 annoying ad-riddled websites?*
+> 3. *What changes **weekly or daily** (live pulse) vs. what builds **compounding evergreen authority** (deep reference dossiers)?*
+> 4. *What interactive view would make someone say "Wait — bookmark this, this is way cleaner than anything else in the space"?*
+
+### Concrete Examples from Our 3 Existing Sites (For Inspiration Only)
+
+| Vertical | What the Audience Actually Craves | Side Panel Design (`*-explorer.js` + `*_service.py`) | Companion Deep SEO/Hub Pages (`seo_pages.py`) |
+| :--- | :--- | :--- | :--- |
+| **Trader News** (`tradernews.fyi`) | *"How are global markets moving right now, which index/sector is leading, and what is this company?"* | **Global Markets Explorer:** 14 live global stock indexes with intraday sparklines & multi-timeframe return pills (`1D/5D/1M/YTD`), drill-down into index constituents, **Index × Sector cross-filter**, and multi-column sector lists with mini company descriptions. | `/indexes`, `/index/<slug>`, `/sectors`, `/sector/<slug>`, `/stock/<ticker>`, `/movers`, `/mega-caps`, `/dividends`, `/value`, `/2026` |
+| **Venture News** (`venturenews.fyi`) | *"Who just raised, how much, at what stage, and which VCs actually lead early vs. pile in late?"* | **Live Funding Radar:** Multi-column stage/sector deal board (`Stages \| Sectors \| All`), time windows (`1D/1W/1M/3M/All`), sort (`Newest/Largest/Smallest`), round dates always visible, crisp `<=44`-char company descriptions, clickable company/investor drill-down. | **`/portfolios`** (72-fund VC logo grid + inline mini previews), **`/investor/<slug>`** (First-Check Entry vs. Current Stage bars + verified office Google Maps + native multi-round stage/sector deck), `/startup/<slug>`, `/funding/<YYYY-MM>`, `/biggest-rounds`, `/2026` |
+| **ML News** (`mlnews.fyi`) | *"Which model actually holds #1 on real coding/reasoning evals right now, what are developers actually running in production, what does it cost, and can someone explain today's arXiv paper visually?"* | **Live ML Observatory (3 tabs):** **Evals** (20 live Epoch AI benchmarks + `#1` takeover history + plain-English Toy & Real problem explainers), **Pricing** (live OpenRouter token pricing & context windows), **Releases** + **Traffic** (52-week OpenRouter production share) + global Provider/Model filter. | `/evals`, `/eval/<slug>`, `/open-weights`, `/traffic`, `/pricing`, `/releases`, `/labs`, `/lab/<slug>`, `/model/<slug>`, `/compare/<a-vs-b>`, `/explainers` (public 5-slide visual SmallDocs paper decks), `/2026` |
+| **F1 News** (`f1news.fyi`) | *"Who's leading WDC/WCC, who's winning the teammate qualifying battle in milliseconds, what tyre strategies won Sunday's GP, what did drivers actually say on Team Radio, and when is FP1 in my local timezone?"* | **The Pit Wall (4 URL-synced tabs + ~95px collapsed mobile strip, zero `<select>`s):** **Standings** (WDC/WCC + SVG progression chart), **H2H** (all 11 teammate pairs: Quali/Race + shared-session median ms gap), **Strategy** (`Tyres` OpenF1 Pirelli stints + `Radio` **inline HTML5 audio player with 562 real Team Radio MP3s** + `Results`, selectable via clickable race/driver pills), **Calendar** (auto-localized countdown). | `/standings`, `/teammates`, `/calendar`, `/drivers`, `/driver/<slug>`, `/teams`, `/team/<slug>`, `/race/<slug>` (with race Team Radio player), `/circuits`, `/circuit/<slug>`, `/explainers` (5-slide visual SmallDocs 2026 active-aero & PU rule explainers), `/2026` |
+
+> **Remember — Side Panels Go Way Beyond Tables & Charts!** Notice how F1 News embedded a **562-clip historical Team Radio audio player** directly inside the Pit Wall and `/race/<slug>` hubs. Think in *primary media & interactive tools* (audio clips, maps, live scrubbers, calculators, timelines, diagrams) whenever they serve the audience better than a plain table.
+
+### Applying First-Principles Creativity to `f1news.fyi` (Idea Spark — Push Further!)
+
+Think about the unique rhythm of Formula 1 — it has **race weeks** (intense Thursday→Sunday cadence), **off-weeks** (tech upgrades, silly season, FIA politics, paddock podcasts), and **24 distinct global circuits**:
+
+- **Live Race-Weekend & Calendar Pulse:** Next Grand Prix countdown with **auto-localized session times** (FP1, FP2, FP3, Sprint Quali, Sprint, Qualifying, Race) so fans never do timezone math again, plus circuit layout metadata, lap record, Pirelli compound selection (C1–C5), and weather watch.
+- **Championship & Head-to-Head Battle Board:** Live **Drivers' (WDC)** & **Constructors' (WCC)** standings with team color accents, points gap to P1, AND a toggleable **Teammate Head-to-Head** matrix (Qualifying score, Race finish score, average qualifying gap in milliseconds — the #1 thing F1 fans argue about!).
+- **Tech Upgrades, FIA Stewards & Silly Season Tracker:** Structured log of FIA-submitted car upgrades per race weekend (floor, front wing, sidepods), **Penalty Points / Superlicence watch** (who's close to a 12-point race ban?), Power Unit component allocation tracker (who's due a grid drop?), and Driver Contract / Grid Seat map.
+- **Deep Programmatic Evergreen Hubs (SEO + AEO Gold):**
+  - `/standings` (WDC + WCC + season progression chart)
+  - `/calendar` & `/race/<slug>` (2026/2027 Grand Prix hubs with local times, circuit traits, results, and curated weekend stories)
+  - `/drivers` & `/driver/<slug>` (career stats, teammate H2H, contract status, penalty points, curated articles)
+  - `/teams` & `/team/<slug>` (constructor dossier, HQ address + Google Maps link, power unit, drivers, upgrade log)
+  - `/circuits` & `/circuit/<slug>` (track map specs, lap record, overtaking profile, past winners)
+  - `/explainers` (optional visual 5-slide SmallDocs technical explainers for aero regs, 2026 active aero/PU rules, tyre degradation, undercut strategy!)
+  - `/2026` (or `/2027`) Season Hub / Year in Review
+
+*Again — these are sparks, NOT a rigid spec. The `f1news.fyi` agent should research real F1 data APIs (e.g., Jolpica-F1 / Ergast successor, OpenF1 API, FastF1, FIA official documents) and design the cleanest, fastest, most genuinely useful F1 side panel on the internet.*
+
+---
+
+## 4. Shared Growth, Analytics, SEO & Editorial Engine
+
+Every `news.fyi` site ships with these growth levers wired in from Day 1:
+
+### 4.1 Cookieless, Bot-Filtered Cohort Analytics (`pulse.js` + `analytics_store.py`)
+- **Zero cookies, zero third-party trackers.** Uses `static/pulse.js` beacon (`POST /p`) with a localStorage cohort ID (`site_cohort_v1`), automatic webdriver/bot filtering (`analytics_store.py`), and opt-out support.
+- Tracks: unique visitors, pageviews, bounce rate, average duration, **outbound clicks** (top clicked articles/domains), signed-in visitors, **D1/D7/D14/D30 cohort retention**, search referrers (`google`, `bing`, `duckduckgo`, etc.), and **AI referrers** (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`).
+- Exposes `/stats-data` JSON API and the unified `/analytics` dashboard (including the live `/analytics#growth-log` tab fed by `static/growth-log.json`).
+- **Outbound Attribution (`utm_source`):** Every external article link automatically appends `?utm_source=<domain>` (e.g., `?utm_source=f1news.fyi`) unless `utm_source=` is already present — so publishers, blogs, and podcasters immediately see `f1news.fyi` sending them high-intent traffic in their own analytics!
+
+### 4.2 Bold Light-Mode OpenGraph Share Cards (`scripts/og_cards.py`)
+- 2× supersampled (`2400×1260` → `1200×630` LANCZOS) crisp **light-mode** PNG cards rendered on demand with a 20-minute LRU cache.
+- Big bold brand mark + clear 1-line explainer ("Daily updates for...") + live domain data highlight (e.g., top standings/next GP for F1, top rounds for VN, top evals for ML) on `/og/home.png`, `/og/2026.png`, and every major entity page (`/og/driver/<slug>.png`, `/og/investor/<slug>.png`, etc.).
+
+### 4.3 Programmatic SEO, AEO & Zero-Crawler-Load Proxy
+- **Never let crawlers hit SBCL.** Proxy all SEO/AEO/RSS/OG/entity routes **AND any topbar dropdown JSON endpoints (e.g., `portfolios-menu\.json`, `pitwall-menu\.json`)** directly from Nginx to the Python sidecar (`127.0.0.1:876x`) via `/etc/nginx/snippets/<site>-seo.conf`.
+- Standard required endpoints on every site:
+  - `/robots.txt`
+  - `/sitemap.xml` (auto-generated from live SQLite entities + hubs)
+  - `/llms.txt` & `/llms-full.txt` (structured AI-agent-friendly summaries for ChatGPT / Perplexity / Claude citations)
+  - `/rss` & `/feed.xml` (plus beat-specific RSS feeds like `/rss/podcasts`, `/rss/technical`)
+  - `/today`, `/this-week`, `/topics`, `/podcasts`, and annual tentpole `/<year>`
+  - **IndexNow** verification file (`/indexnow-<key>.txt`) + automatic IndexNow ping after every daily ingest or entity batch import.
+
+### 4.4 Editorial Quality & Autonomous Daily Research Pipeline
+Adopt the battle-tested `news.fyi` editorial bar — **Hunt Hidden Gems, Skip Mainstream Press Gossip** (see `/Users/mac/code/ml-news/AGENT_PLAYBOOK.md` and `/Users/mac/code/f1-news/AGENT_PLAYBOOK.md`):
+1. **Hidden-Gem Primary Sources Over Generic Press Recaps:** Don't just block bottom-tier clickbait farms — actively avoid generic mainstream press gossip and recycled press-conference quotes too. Build beats directly around **primary practitioner & engineering blogs** (e.g., McLaren/Mercedes-HPP/Brembo/Pirelli/AWS F1 engineering posts, PyTorch/vLLM/Triton blogs, Fed/BIS/central-bank notes), **independent niche Substacks & data/quant writers** (*The F1 Quant*, *Tom Shaw Telemetry*, *Ben Recht*), **specialist technical forums/engineers**, and **substantive podcasts**.
+2. **Signal-First Pre-Brief:** Before searching the web, sync live domain APIs/feeds, pull `/articles.json` + local backlog for 3-layer deduplication, and compute category gaps so the feed stays balanced across beats (e.g., `Team Blogs`, `Substacks`, `Technical`, `Strategy`, `Podcasts`).
+3. **Parallel `flash` Research Desks (Never `flash_lite`):** Shard searches across 4–6 specialized beats.
+4. **Zero Fabricated URLs & Hard Paywall/Clickbait Blocklist:** Every URL must come verbatim from live search/API/RSS output and pass a live HTTP fetch + title-token sanity check. Block hard paywalls, Google News redirect wrappers, bare homepages, clickbait rumor mills, and messy publisher title suffixes.
+5. **Drip Publishing (Zero Downtime):** Write validated stories to the live `backlog.arc` inbox (`--publish-now 4`, rest dripped steadily through the day). **Never restart SBCL just to publish stories.**
+6. **Staggered Catch-Up Daily Sidecar Registry:** Wire each new site's daily researcher gated by `~/.gemini/config/sidecars/daily-catchup-gate.sh` at a staggered morning slot (`Europe/London`) so jobs never stampede simultaneously — and still catch up automatically if the laptop was asleep:
+   - `08:30` — `daily-trader-news-editorial-backlog`
+   - `08:35` — `daily-ml-news-editor`
+   - `08:45` — `daily-venture-news-editor`
+   - `08:50` — `daily-f1-news-editor`
+   - `08:55+` — Future verticals (+5 min increments)
+
+### 4.5 Persistence, SQLite-First Caching & Daily Rolling Backups
+- **SQLite-First Sync (Never Fetch External APIs Synchronously on User Requests):** Free domain APIs (e.g., Yahoo Finance, Epoch AI, OpenRouter, Jolpica-F1, OpenF1) enforce burst rate limits or throttle during live events. Always collect external data via a paced background/CLI sync (`0.5s` delay + backoff) into **SQLite WAL mode** under `/home/deploy/apps/<site>/arc/news/<subname>/` (`<domain>.sqlite3`, `analytics.sqlite3`), and serve 100% of web/SEO/side-panel traffic straight from local SQLite (`<15ms`).
+- **Handle Messy Real-World Domain Edge Cases in Aggregation:** E.g., mid-season driver swaps & shared-session filtering for F1 teammate H2H, bridge/extension round bucketing for VC current stage, or ticker delistings for stocks — always compute derived stats defensively.
+- **Daily Rolling 7-Day Backups:** Once live on `r5c`, register the new app in `/Users/mac/Backups/news-sites/backup-r5c-news.sh` (driven daily at `09:15` by `~/Library/LaunchAgents/com.news.daily-backup.plist`) so atomic online SQLite snapshots + irreplaceable Arc auth files are backed up locally with a rolling 7-day retention window and `PRAGMA quick_check`.
+
+---
+
+## 5. V1 Launch Roadmap & Boss-Chat Handoff Protocol
+
+When a new vertical chat (like **`f1news.fyi`**) contacts the **Boss Chat**, follow this exact 5-phase path from zero to live V1:
+
+### Phase 1 — Vertical Blueprint & Side-Panel Concept (Align with Boss Chat First)
+1. Confirm reserved ports from Section 1 (`f1news.fyi` → SBCL `8083`, Python sidecar `8769`) and verify early whether DNS (`dig +short <domain>`) already points to `178.156.150.201`.
+2. **Audience-First Source Quality Audit (Superpower):** Browse the vertical's top community spaces (e.g., flagship subreddits, forums, and any community-maintained *Source Ratings / Banned Clickbait* wikis like `r/formula1`'s 3-tier list) BEFORE writing code. Encode the banned clickbait/rehash domains directly into `scripts/agent_ingest.py` alongside hard paywalls.
+3. Propose the **editorial beats/tabs**, verified free primary RSS/API feeds, a **bespoke first-principles Side Panel design**, and 2–3 signature evergreen entity hubs.
+4. Check in with the Boss Chat to confirm port reservation, topbar budget, naming, and design cohesion before scaffolding.
+
+### Phase 2 — Local Scaffold & Prototype (`localhost:8083`)
+1. Clone `/Users/mac/code/ml-news` into `/Users/mac/code/<topic>-news`, reset git remote to the new repo (`github.com/espressoplease/<topic>-news`), and run the **Template Cleanup & Brand-Swap Checklist** *(every item below was caught during real V1 builds — don't skip any!)*:
+   - Delete legacy vertical files (`explainers/*.md`, `static/logos/*`, `static/ml-explorer.js`, `static/venture-explorer.js`, `scripts/ml_service.py`, `scripts/venture_service.py`, old `deploy/launch-runbook.md`, and rewrite `AGENT_PLAYBOOK.md` for your vertical).
+   - Swap ALL site identifiers across core AND shared helper JS:
+     - `news.arc`: `ref-source-host*` → `"<domain>"`, AND add `"<domain>"` + `"www.<domain>"` to the sister/self-host allowlist so `utm_source` never appends to internal links.
+     - `scripts/analytics_store.py`: site name & allowed hostnames → `("<Site Name>", ["<domain>"])`.
+     - `static/<topic>-explorer.js`: `normVisitedUrl` strips `utm_source=<domain>`.
+     - `static/referral.js`: update share `title` & `text` (`"<Site Name>"`).
+     - `static/smalldocs-ad.js`: update `siteName` & `sponsorEmail` (`hi@<domain>`).
+     - `static/reader-kit.js`: add host detection branch (`host.indexOf('<domain>') >= 0`) so keyboard shortcuts/reader kit identify the new site cleanly.
+     - `static/hn.js`: add `'<domain>': 1, 'www.<domain>': 1` to the internal/sister-site host map.
+     - `static/cohort-analytics.js`: update `STORAGE_KEY` to `'<topic>_news_cohort'`.
+     - `static/growth-log.json`: initialize a clean Day 1 entry for the new site.
+   - If creating visual 5-slide SmallDocs explainers, save to the **`News Network`** Cloud library (`--account 10c5c8fd-6321-4f6a-9985-ff43304b6856`), run `sdoc slides verify`, and publish publicly (`sdoc cloud publish`) with clickable backlinks to `https://<domain>`.
+2. Implement the bespoke paced SQLite collector (`scripts/<topic>_service.py`), side panel UI (`static/<topic>-explorer.js` + `<topic>-feed.arc`), and entity hubs (`scripts/seo_pages.py`).
+3. **Python Sidecar Pre-Flight Gate (Before Starting SBCL/Playwright):** Run `python3 -m py_compile scripts/*.py` AND curl EVERY `:876x` endpoint (`/<topic>-health`, `/<topic>/snapshot`, `/<hub>-menu.json`, `/og/home.png`, `/robots.txt`, `/sitemap.xml`, `/stats-data`) to catch syntax errors in lazy-imported modules like `seo_pages.py` immediately.
+4. Ensure **every UI icon is Lucide**, **every side-panel/tab click updates the URL**, **pagination preserves `?tab=`**, **outbound links append `utm_source=<domain>`**, and **light-mode `/og/*.png` cards** render cleanly.
+5. Seed `15–25` genuinely high-signal real articles + live domain data locally and visually QA with Playwright at **both `1280px` desktop and `390px` mobile** (`scrollWidth === innerWidth`).
+
+### Phase 3 — Production Deploy on `r5c` (`178.156.150.201`)
+1. Verify DNS `A` record for `<domain>` + `www.<domain>` points to `178.156.150.201` (remove Porkbun default `pixie.porkbun.com` ALIAS/CNAME parking records first).
+2. Deploy code to `/home/deploy/apps/<topic>-news` (never overwriting `arc/` auth files — double-check `deploy/deploy-r5c.sh` excludes `'arc/news/<subname>/analytics.sqlite3*'` with the exact `<subname>` subdirectory, not just `'arc/news/analytics.sqlite3*'`).
+3. Install two systemd units (`<topic>-news.service` on `:808x` — **MUST include `--control-stack-size 16 --dynamic-space-size 8192`** on SBCL `ExecStart` so it never OOMs on the 1GB default heap — and `<topic>-news-data.service` on `:876x`), Nginx SEO snippet (`/etc/nginx/snippets/<topic>-news-seo.conf`, including any `<hub>-menu\.json` route!), Nginx site config (`/etc/nginx/sites-available/<domain>`), and issue Let's Encrypt TLS via `certbot --nginx`.
+4. Copy `google-oauth.json` (`chmod 600`) updating the redirect URI to `https://<domain>/oauth-google-callback` (and flag the 1-line Google Cloud Console redirect URI paste for the user).
+
+### Phase 4 — Mandatory Live Verification Gates
+Before calling V1 done, verify **every single item**:
+- [ ] `HTTP 200` on `/`, `/articles.json`, `/<topic>-health`, `/stats-data`, `/analytics`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/rss`, `/this-week`, `/og/home.png`, and flagship entity pages. *(Note: macOS local Python often lacks `Pillow`, so always pull and visually inspect `/og/home.png` directly from `r5c` via `Host: <domain>` right after `--bootstrap`!)*
+- [ ] Playwright desktop (`1280px`) & mobile (`390px`) screenshots inspected visually — zero horizontal overflow, **zero native `<select>` dropdowns** (`selectCount === 0`, clickable pills + inline expand instead), crisp Lucide icons, working side-panel narrow/fullscreen toggles, **mobile collapsed preview strip with articles above the fold**, working Back button across tabs/panels, working pagination with `?tab=`.
+- [ ] Cookieless `/p` analytics ping verified in `analytics.sqlite3` (no cookies set).
+- [ ] IndexNow pinged (`HTTP 200`).
+
+### Phase 5 — Register Back with the Boss Chat
+Send the Boss Chat your live URLs, repo path, port numbers, and health endpoints so the Boss Chat can:
+1. Add your site pill to the **cross-site topbar/network navigation** across all sister `news.fyi` sites — **ONLY AFTER DNS + Let's Encrypt HTTPS `200 OK` is live!** *(Never link live readers on Trader/Venture/ML News to a Porkbun parking page or unissued TLS cert.)*
+2. Add your repo + `/stats-data` + health endpoint to the **daily `10:00 GMT` Autonomous Growth Loop** (`static/growth-log.json`).
+3. Add your `r5c` app to the **daily `09:15` rolling 7-day backup script** (`/Users/mac/Backups/news-sites/backup-r5c-news.sh`).
+4. Help coordinate your **daily catch-up researcher sidecar** (`daily-catchup-gate.sh`) and ongoing growth experiments!

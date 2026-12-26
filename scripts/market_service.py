@@ -793,6 +793,19 @@ def make_handler(store, rows, indexes, worker, memberships=None, analytics=None,
             self.respond({'error':'not found'},404)
         def do_POST(self):
             u=urlparse(self.path)
+            if u.path=='/podcast-links':
+                try:
+                    length=min(131072,max(0,int(self.headers.get('Content-Length','0') or 0)))
+                    raw=self.rfile.read(length).decode('utf-8',errors='ignore')
+                    data=json.loads(raw) if raw else {}
+                    items=data.get('items') if isinstance(data,dict) else (data if isinstance(data,list) else [])
+                    if not isinstance(items,list): return self.respond({'ok':False,'error':'invalid_payload'},400)
+                    import podcast_resolver as _pr
+                    with store.connect() as conn:
+                        links=_pr.resolve_batch_cached(conn, items[:60], max_live_resolves=6)
+                    return self.respond({'ok':True,'links':links})
+                except Exception as exc:
+                    return self.respond({'ok':False,'error':str(exc)},500)
             if u.path!='/analytics-ingest': return self.respond({'error':'not found'},404)
             try:
                 length=min(65536,max(0,int(self.headers.get('Content-Length','0') or 0)))
