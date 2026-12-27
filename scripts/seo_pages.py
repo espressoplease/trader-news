@@ -279,7 +279,7 @@ def fetch_arc_articles(symbol: Optional[str] = None, force: bool = False) -> lis
         else:
             all_items = None
     if all_items is None:
-        url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=300"
+        url = f"http://127.0.0.1:{ARC_PORT}/articles.json?limit=600"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "TraderNews-SEO/1.0"})
             with urllib.request.urlopen(req, timeout=3) as resp:
@@ -735,6 +735,7 @@ def render_layout(
       <div class="seo-foot-links">
         <a href="/">Home</a>
         <a href="/today">Today</a>
+        <a href="/archive">Archive</a>
         <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/indexes">Indexes</a>
@@ -909,6 +910,11 @@ class TraderSEO:
             return 200, "text/html; charset=utf-8", self.render_screener_page("value")
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
+        if clean_path == "/archive":
+            return 200, "text/html; charset=utf-8", self.render_archive_page()
+        if clean_path.startswith("/daily/"):
+            iso_d = clean_path.split("/", 2)[2].strip()
+            return self.render_daily_edition_page(iso_d)
         if clean_path == "/2026":
             return 200, "text/html; charset=utf-8", self.render_year_review_2026()
         if clean_path == "/this-week":
@@ -971,6 +977,7 @@ class TraderSEO:
             "## Core Pages",
             f"- [2026 Global Markets Year in Review]({SITE_URL}/2026): Full 2026 YTD performance across all 14 global equity indexes, all 11 GICS sectors, top 20 best & worst global stocks of 2026, and top curated macro & technical reads.",
             f"- [Global Markets Today — Live Daily Briefing]({SITE_URL}/today): Live 14-index global market tape, top 1D gainers & losers, 11-sector scorecard, and today's curated macro & company reads.",
+            f"- [Daily Briefing Archive]({SITE_URL}/archive): Permanent date-stamped daily editions (`/daily/YYYY-MM-DD`) pairing historical 14-index market closes with each day's curated macro, technical & company stories.",
             f"- [Global Markets This Week]({SITE_URL}/this-week): Live 5-day global index scorecard and top weekly gainers & losers across 14 markets.",
             f"- [Global Market Indexes]({SITE_URL}/indexes): Live benchmarks across US, Europe, and Asia-Pacific.",
             f"- [Global Market Movers Today]({SITE_URL}/movers): Top gainers and losers across all 14 indexes.",
@@ -1020,6 +1027,7 @@ class TraderSEO:
             ("/", today, "hourly", "1.0"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
+            ("/archive", today, "daily", "0.85"),
             ("/this-week", today, "hourly", "0.95"),
             ("/indexes", today, "hourly", "0.9"),
             ("/movers", today, "hourly", "0.9"),
@@ -1034,6 +1042,8 @@ class TraderSEO:
         ]
         for tslug, tinfo in self._top_topics(min_count=2, limit=80):
             urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
+        for d_iso in self._daily_edition_dates()[:30]:
+            urls.append((f"/daily/{d_iso}", d_iso, "weekly", "0.75"))
         for r_slug, _, _, _ in MARKET_REGIONS:
             urls.append((f"/region/{r_slug}", today, "daily", "0.8"))
         for sec in self.sectors:
@@ -2687,11 +2697,22 @@ class TraderSEO:
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
+        ed_dates = self._daily_edition_dates()
+        prev_ed = next((d for d in ed_dates if d < today_iso), None)
+        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        edition_nav = (
+            '<div class="seo-share-bar" style="margin-bottom:12px">'
+            + (f'<a class="seo-share-btn" href="/daily/{prev_ed}">{lucide_prev}<span>Prev Edition ({esc(prev_ed)})</span></a>' if prev_ed else '')
+            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Daily Editions</span></a>'
+            + '</div>'
+        )
         body = f"""
 <nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Today</span></nav>
 <section class="seo-hero">
   <h1 class="seo-h1">Global Markets Today — {esc(today_label)}</h1>
   <p class="seo-sub">Live daily briefing across 14 US, European, and Asia-Pacific equity indexes, 11 GICS sectors, top 1D stock movers, and today's curated macro &amp; company links.</p>
+  {edition_nav}
   <div class="seo-stats">
     <div class="seo-stat"><div class="seo-stat-k">Indexes Green (1D)</div><div class="seo-stat-v seo-up">{up_idx} / {len(mkts)}</div></div>
     <div class="seo-stat"><div class="seo-stat-k">Strongest Index</div><div class="seo-stat-v" style="font-size:15px">{esc(best_idx_lbl)}</div></div>
@@ -2729,6 +2750,224 @@ class TraderSEO:
             canonical_path="/today",
             body_html=body,
             json_ld=[news_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="today",
+            og_image="/og/today.png",
+        )
+
+    def _articles_by_utc_date(self) -> dict[str, list[dict[str, Any]]]:
+        by_day: dict[str, list[dict[str, Any]]] = {}
+        today_iso = datetime.date.today().isoformat()
+        for a in fetch_arc_articles():
+            ts = int(a.get("time") or 0)
+            if ts <= 0:
+                continue
+            d_iso = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date().isoformat()
+            if d_iso > today_iso:
+                continue
+            by_day.setdefault(d_iso, []).append(a)
+        for items in by_day.values():
+            items.sort(key=lambda x: int(x.get("time") or 0), reverse=True)
+        return by_day
+
+    def _daily_edition_dates(self) -> list[str]:
+        return sorted(self._articles_by_utc_date().keys(), reverse=True)
+
+    def _index_snapshot_for_date(self, iso_date: str) -> list[dict[str, Any]]:
+        mkts = self._canonical_markets()
+        try:
+            dt = datetime.date.fromisoformat(iso_date)
+            end_ts = int(datetime.datetime(dt.year, dt.month, dt.day, 23, 59, 59, tzinfo=datetime.timezone.utc).timestamp())
+        except Exception:
+            return []
+        out: list[dict[str, Any]] = []
+        with self.connect() as conn:
+            for m in mkts:
+                sym = m.get("symbol", "")
+                rows = conn.execute(
+                    "SELECT ts, close FROM bars WHERE symbol = ? AND interval = '1d' AND ts <= ? AND close IS NOT NULL ORDER BY ts DESC LIMIT 2",
+                    (sym, end_ts),
+                ).fetchall()
+                if not rows:
+                    continue
+                close_v = float(rows[0]["close"])
+                prev_v = float(rows[1]["close"]) if len(rows) > 1 and rows[1]["close"] else None
+                dp = ((close_v - prev_v) / prev_v * 100.0) if (prev_v and prev_v > 0) else None
+                bar_dt = datetime.datetime.fromtimestamp(int(rows[0]["ts"]), datetime.timezone.utc).date().isoformat()
+                out.append({
+                    "name": m["name"],
+                    "slug": m["slug"],
+                    "region": m.get("region", ""),
+                    "close": close_v,
+                    "day_pct": dp,
+                    "bar_date": bar_dt,
+                })
+        return out
+
+    def render_archive_page(self) -> str:
+        by_day = self._articles_by_utc_date()
+        dates = sorted(by_day.keys(), reverse=True)
+        lucide_cal = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        lucide_arrow = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>'
+        months: dict[str, list[str]] = {}
+        for d in dates:
+            months.setdefault(d[:7], []).append(d)
+
+        sections = []
+        for ym, dlist in months.items():
+            try:
+                ym_lbl = datetime.date.fromisoformat(ym + "-01").strftime("%B %Y")
+            except Exception:
+                ym_lbl = ym
+            cards = []
+            for d in dlist:
+                arts = by_day[d]
+                try:
+                    dt_obj = datetime.date.fromisoformat(d)
+                    d_lbl = dt_obj.strftime("%a, %b %d, %Y").replace(" 0", " ")
+                except Exception:
+                    d_lbl = d
+                cats = Counter((a.get("category") or "market").lower() for a in arts)
+                cat_txt = " · ".join(f"{cnt} {k}" for k, cnt in cats.most_common(3))
+                lead_title = str(arts[0].get("title") or "") if arts else ""
+                cards.append(
+                    f'<a class="seo-row" href="/daily/{esc(d)}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none">'
+                    f'<div style="min-width:0">'
+                    f'<div style="display:flex;align-items:center;gap:7px;font-weight:700;color:var(--seo-ink)">{lucide_cal}<span>{esc(d_lbl)}</span>'
+                    f'<span class="seo-chip" style="padding:1px 8px;font-size:12px">{len(arts)} stories</span></div>'
+                    f'<div style="font-size:13px;color:var(--seo-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(lead_title)}</div>'
+                    f'<div style="font-size:12px;color:var(--seo-muted);margin-top:2px">{esc(cat_txt)}</div>'
+                    f'</div>'
+                    f'<span style="color:var(--seo-accent);flex-shrink:0">{lucide_arrow}</span>'
+                    f'</a>'
+                )
+            sections.append(f'<div class="seo-card" style="margin-bottom:16px"><h2>{esc(ym_lbl)} ({len(dlist)} editions)</h2><div class="seo-list">{"".join(cards)}</div></div>')
+
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Daily Briefing Archive — {SITE_NAME}",
+            "url": f"{SITE_URL}/archive",
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(dates),
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": f"Global Markets Briefing — {d}", "url": f"{SITE_URL}/daily/{d}"}
+                    for i, d in enumerate(dates[:30], 1)
+                ],
+            },
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Archive</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Daily Market Briefing Archive</h1>
+  <p class="seo-sub">Browse every date-stamped Trader News edition — pairing historical 14-index global market closes with each day's curated macro, company, technical &amp; podcast stories.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Daily Editions</div><div class="seo-stat-v">{len(dates)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{sum(len(v) for v in by_day.values())}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Latest Edition</div><div class="seo-stat-v" style="font-size:16px">{esc(dates[0] if dates else '—')}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <a class="seo-share-btn" href="/today">Open Live Today Briefing</a>
+    <a class="seo-share-btn" href="/this-week">7-Day Report</a>
+    <a class="seo-share-btn" href="/2026">2026 Year in Review</a>
+  </div>
+</section>
+{"".join(sections) or '<div class="seo-card"><p>No archived editions yet.</p></div>'}"""
+        return render_layout(
+            title=f"Daily Market Briefing Archive ({len(dates)} Editions) | {SITE_NAME}",
+            description=f"Browse {len(dates)} permanent daily Trader News editions with 14-index global market closes and curated macro, technical, and company stories.",
+            canonical_path="/archive",
+            body_html=body,
+            json_ld=[col_ld],
+            active_nav="today",
+            og_image="/og/today.png",
+        )
+
+    def render_daily_edition_page(self, iso_date: str) -> tuple[int, str, str]:
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", iso_date or ""):
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Trader News", "Daily edition not found.", "/archive", '<div class="seo-card"><h1>Edition Not Found</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+        try:
+            dt_obj = datetime.date.fromisoformat(iso_date)
+        except ValueError:
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Trader News", "Daily edition not found.", "/archive", '<div class="seo-card"><h1>Edition Not Found</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+
+        by_day = self._articles_by_utc_date()
+        dates = sorted(by_day.keys(), reverse=True)
+        arts = by_day.get(iso_date) or []
+        idx_snap = self._index_snapshot_for_date(iso_date)
+        if not arts and not idx_snap:
+            return 404, "text/html; charset=utf-8", render_layout("Edition Not Found | Trader News", "No data logged for that date.", "/archive", '<div class="seo-card"><h1>No Edition for This Date</h1><p><a href="/archive">Browse all daily editions</a></p></div>', noindex=True)
+
+        date_label = dt_obj.strftime("%b %d, %Y").replace(" 0", " ")
+        prev_d = next((d for d in dates if d < iso_date), None)
+        next_d = next((d for d in reversed(dates) if d > iso_date), None)
+        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        lucide_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
+        nav_bar = (
+            '<div class="seo-share-bar" style="margin-bottom:12px">'
+            + (f'<a class="seo-share-btn" href="/daily/{prev_d}">{lucide_prev}<span>{esc(prev_d)}</span></a>' if prev_d else '')
+            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Editions</span></a>'
+            + (f'<a class="seo-share-btn" href="/daily/{next_d}"><span>{esc(next_d)}</span>{lucide_next}</a>' if next_d else '')
+            + '<a class="seo-share-btn" href="/today">Live Today</a>'
+            + '</div>'
+        )
+
+        up_idx = sum(1 for x in idx_snap if (x.get("day_pct") or 0) >= 0)
+        idx_rows = "".join(
+            f'<tr><td><a href="/index/{esc(x["slug"])}"><strong>{esc(x["name"])}</strong></a>'
+            f' <span style="color:var(--seo-muted);font-size:12px">· {esc(x["region"])}</span></td>'
+            f'<td class="seo-num">{esc(fmt_price(x["close"]))}</td>'
+            f'<td class="seo-num {"seo-up" if (x["day_pct"] or 0) > 0 else ("seo-down" if (x["day_pct"] or 0) < 0 else "")}"><strong>{esc(fmt_pct(x["day_pct"]))}</strong></td></tr>'
+            for x in idx_snap
+        )
+        cats = Counter((a.get("category") or "market").lower() for a in arts)
+        md_brief = "\n".join(
+            [f"## Trader News Daily Edition — {date_label}", f"Permalink: {SITE_URL}/daily/{iso_date}", ""]
+            + [f"- [{a.get('title')}]({a.get('url')}) ({a.get('category') or 'market'})" for a in arts[:12]]
+        )
+        x_href = f"https://x.com/intent/tweet?text={quote(f'Global Markets Daily Briefing ({date_label}) on Trader News: {len(arts)} curated stories · {up_idx}/{len(idx_snap)} indexes green')}&url={quote(f'{SITE_URL}/daily/{iso_date}')}"
+        share_bar = (
+            '<div class="seo-share-bar">'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + "/daily/" + iso_date)}">Copy Permalink</button>'
+            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X</a>'
+            '</div>'
+        )
+        news_ld = {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": f"Global Markets Daily Briefing — {date_label}",
+            "datePublished": f"{iso_date}T08:30:00Z",
+            "mainEntityOfPage": f"{SITE_URL}/daily/{iso_date}",
+            "image": [f"{SITE_URL}/og/today.png"],
+            "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(iso_date)}</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Global Markets Daily Briefing — {esc(date_label)}</h1>
+  <p class="seo-sub">Permanent daily edition for {esc(date_label)}: historical 14-index global closing tape paired with {len(arts)} curated macro, company, technical &amp; podcast reads.</p>
+  {nav_bar}
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Edition Date</div><div class="seo-stat-v" style="font-size:17px">{esc(date_label)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Indexes Green</div><div class="seo-stat-v seo-up">{up_idx} / {len(idx_snap)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Top Desk</div><div class="seo-stat-v" style="font-size:16px">{esc(cats.most_common(1)[0][0].title() if cats else 'Markets')}</div></div>
+  </div>
+  {share_bar}
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Curated Stories on {esc(date_label)} ({len(arts)})</h2>
+  <div class="seo-list">{"".join(self._article_row_html(a) for a in arts) or '<p class="seo-sub">No stories logged on this date.</p>'}</div>
+</div>
+{f'<div class="seo-card"><h2>14 Global Equity Indexes — Close as of {esc(date_label)}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Index</th><th class="seo-num">Close</th><th class="seo-num">1D</th></tr></thead><tbody>{idx_rows}</tbody></table></div></div>' if idx_rows else ''}"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"Global Markets Briefing ({date_label}) — {len(arts)} Stories & 14 Indexes | {SITE_NAME}",
+            description=f"Permanent daily edition for {date_label}: {up_idx}/{len(idx_snap)} global indexes green and {len(arts)} curated macro, company & technical reads on Trader News.",
+            canonical_path=f"/daily/{iso_date}",
+            body_html=body,
+            json_ld=[news_ld],
             active_nav="today",
             og_image="/og/today.png",
         )
