@@ -173,6 +173,10 @@ Adopt the battle-tested `news.fyi` editorial bar — **Hunt Hidden Gems, Skip Ma
 - **Adding New Vertical Shows & DB Refresh Hygiene:** When launching a new vertical (e.g., soccer, cooking, gardening), verify each flagship podcast's Spotify Show ID directly against `curl -sA curl/8.7.1 https://open.spotify.com/show/<id>` (never trust unverified search-summary IDs!) and add it to `VERIFIED_SPOTIFY_SHOWS` + `APPLE_ID_TO_SPOTIFY_SHOW`. Run `python3 scripts/podcast_resolver.py --db <db> --articles-url http://127.0.0.1:808x/articles.json?limit=500` after initial seed **and anytime a freshly rebuilt local `<domain>.sqlite3` is synced to `r5c`** so cached episode deep links never reset.
 - **UI Rule:** Both homepage explorer JS (`POST /podcast-links` batched once per render) and static `/podcasts` SEO pages (`seo_pages.py`) render ONLY verified deep links with Lucide `arrow-up-right` SVGs — never broken search links.
 
+### 4.7 Security & Daily Archive Hygiene (Mandatory Across All Properties)
+- **Curated-Only `/vote-url` Lockdown (Critical Security Rule):** In `backlog.arc`, `ensure-story-for-url` MUST NEVER create a new `market-backlog*` entry from untrusted HTTP `url`/`title` params on `/vote-url`. Always use `(whenlet entry (find [is (backlog-key _) key] market-backlog*) ...)` so `/vote-url` can ONLY upvote/hydrate already-curated stories and returns `{"ok":false,"error":"Invalid URL"}` for arbitrary external URLs.
+- **Permanent Daily Briefing Editions (`/archive` + `/daily/YYYY-MM-DD`):** Every site's `/today` briefing should pair with permanent `/daily/YYYY-MM-DD` editions and a month-grouped `/archive` directory (with Lucide Prev/Next Day navigation pills), proxied via Nginx (`archive/?$|daily/[0-9-]+/?$`) and included in `/sitemap.xml` and `/llms.txt` so every day's briefing stays permanently citable.
+
 ---
 
 ## 5. V1 Launch Roadmap & Boss-Chat Handoff Protocol
