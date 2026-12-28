@@ -433,7 +433,7 @@
 
 (def ensure-topstories ()
   (aif (errsafe (readfile1 (+ newsdir* "topstories")))
-       (let items (w/loading-items (map item it))
+       (let items (keep idfn (w/loading-items (map item it)))
          (w/lock rank-lock*
            (= ranked-stories* items)))
        (do (prn "ranking stories.") 
