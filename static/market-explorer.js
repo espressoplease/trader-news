@@ -25,7 +25,7 @@
     try {
       var u = new URL(url, location.origin);
       var src = (u.searchParams.get('utm_source') || '').toLowerCase();
-      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi') {
+      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi' || src === 'f1news.fyi') {
         u.searchParams.delete('utm_source');
       }
       var qs = u.searchParams.toString();
@@ -349,6 +349,11 @@
     mlLink.className = 'topbar-sister-link is-ml';
     mlLink.innerHTML = '<span>ML News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(mlLink);
+    var f1Link = document.createElement('a');
+    f1Link.href = 'https://f1news.fyi';
+    f1Link.className = 'topbar-sister-link is-f1';
+    f1Link.innerHTML = '<span>F1 News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
+    right.appendChild(f1Link);
     if (accountSpan) {
       var acctWrap = document.createElement('div'); acctWrap.className = 'trader-topbar-account';
       var meLink = accountSpan.querySelector('#me');

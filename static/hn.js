@@ -615,7 +615,8 @@ document.addEventListener("click", onclick);
   var SISTER_HOSTS = {
     'venturenews.fyi': 1, 'www.venturenews.fyi': 1,
     'tradernews.fyi': 1, 'www.tradernews.fyi': 1,
-    'mlnews.fyi': 1, 'www.mlnews.fyi': 1
+    'mlnews.fyi': 1, 'www.mlnews.fyi': 1,
+    'f1news.fyi': 1, 'www.f1news.fyi': 1
   };
   var SIGNED_PARAMS = ['x-amz-signature', 'signature', 'googleaccessid', 'sig', 'token'];
   var refHost = (location.hostname || '').replace(/^www\./i, '').toLowerCase();

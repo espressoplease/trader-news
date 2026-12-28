@@ -45,6 +45,7 @@ SISTER_HOSTS = {
     "venturenews.fyi", "www.venturenews.fyi",
     "tradernews.fyi", "www.tradernews.fyi",
     "mlnews.fyi", "www.mlnews.fyi",
+    "f1news.fyi", "www.f1news.fyi",
 }
 SIGNED_PARAMS = {"x-amz-signature", "signature", "googleaccessid", "sig", "token"}
 
@@ -752,6 +753,7 @@ def render_layout(
         <a href="/advertise">Advertise</a>
         <a href="https://venturenews.fyi">Venture News</a>
         <a href="https://mlnews.fyi">ML News</a>
+        <a href="https://f1news.fyi">F1 News</a>
         <a href="mailto:{SITE_EMAIL}">Contact</a>
       </div>
     </footer>
@@ -2993,7 +2995,7 @@ class TraderSEO:
             '<p style="margin:0;font-size:13.5px;color:var(--seo-muted)">Get tomorrow\'s 14-index market briefing, macro reads &amp; podcasts in Feedly, Inoreader, NetNewsWire, or JSON Feed.</p></div>'
             '<div class="seo-share-bar" style="margin:0">'
             f'<a class="seo-cta-btn" href="/subscribe">{lucide_rss}<span>Follow &amp; Feeds</span></a>'
-            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>3-Site OPML</span></a>'
+            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>4-Site OPML</span></a>'
             f'<a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed</span></a>'
             '</div></div>'
         )
@@ -3036,7 +3038,7 @@ class TraderSEO:
         return f"""<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">
   <head>
-    <title>news.fyi Network — Trader News, Venture News &amp; ML News</title>
+    <title>news.fyi Network — Trader News, Venture News, ML News &amp; F1 News</title>
     <dateCreated>{esc(now_rfc)}</dateCreated>
   </head>
   <body>
@@ -3050,6 +3052,7 @@ class TraderSEO:
       <outline type="rss" text="ML News — All Stories &amp; Paper Explainers" title="ML News — All Stories &amp; Paper Explainers" xmlUrl="https://mlnews.fyi/rss" htmlUrl="https://mlnews.fyi/"/>
       <outline type="rss" text="ML News — Research Papers" title="ML News — Research Papers" xmlUrl="https://mlnews.fyi/rss/paper" htmlUrl="https://mlnews.fyi/?tab=paper"/>
       <outline type="rss" text="ML News — Podcasts" title="ML News — Podcasts" xmlUrl="https://mlnews.fyi/rss/podcasts" htmlUrl="https://mlnews.fyi/podcasts"/>
+      <outline type="rss" text="F1 News — All Stories &amp; Pit Wall" title="F1 News — All Stories &amp; Pit Wall" xmlUrl="https://f1news.fyi/rss" htmlUrl="https://f1news.fyi/"/>
     </outline>
   </body>
 </opml>
@@ -3081,13 +3084,13 @@ class TraderSEO:
 <nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Subscribe &amp; Feeds</span></nav>
 <section class="seo-hero">
   <h1 class="seo-h1">Follow Trader News — RSS, JSON Feed &amp; Network OPML</h1>
-  <p class="seo-sub">Zero spam, zero tracking pixels. Follow daily global market briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our entire 3-site OPML bundle in one click.</p>
+  <p class="seo-sub">Zero spam, zero tracking pixels. Follow daily global market briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our entire 4-site OPML bundle in one click.</p>
   <div class="seo-share-bar">
     <button type="button" class="seo-cta-btn" data-copy-text="{esc(rss_all)}">{lucide_copy}<span>Copy Main RSS URL</span></button>
     <a class="seo-share-btn" href="https://feedly.com/i/subscription/feed/{quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Feedly</a>
     <a class="seo-share-btn" href="https://www.inoreader.com/?add_feed={quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Inoreader</a>
     <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed 1.1</span></a>
-    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 3-Site OPML</span></a>
+    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 4-Site OPML</span></a>
   </div>
 </section>
 <div class="seo-card" style="margin-bottom:18px">
@@ -3106,7 +3109,7 @@ class TraderSEO:
       <a class="seo-share-btn" href="/llms.txt">Open /llms.txt</a>
     </div>
     <div class="seo-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div><div style="font-weight:700">3-Site Network OPML Bundle (<code>/network.opml</code>)</div><div style="font-size:13px;color:var(--seo-muted)">Import Trader News, Venture News, and ML News together into any RSS client in one step.</div></div>
+      <div><div style="font-weight:700">4-Site Network OPML Bundle (<code>/network.opml</code>)</div><div style="font-size:13px;color:var(--seo-muted)">Import Trader News, Venture News, ML News, and F1 News together into any RSS client in one step.</div></div>
       <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download OPML</span></a>
     </div>
   </div>
@@ -3121,11 +3124,12 @@ class TraderSEO:
     <a class="seo-chip" href="/stocks">All Stocks</a>
     <a class="seo-chip" href="https://venturenews.fyi/subscribe">Venture News Feeds</a>
     <a class="seo-chip" href="https://mlnews.fyi/subscribe">ML News Feeds</a>
+    <a class="seo-chip" href="https://f1news.fyi/rss">F1 News RSS</a>
   </div>
 </div>"""
         return render_layout(
             title=f"Subscribe & Feeds (RSS, JSON Feed & OPML) | {SITE_NAME}",
-            description="Follow Trader News daily global market briefings via RSS 2.0, JSON Feed 1.1, per-stock & per-topic feeds, or the 3-site news.fyi OPML bundle.",
+            description="Follow Trader News daily global market briefings via RSS 2.0, JSON Feed 1.1, per-stock & per-topic feeds, or the 4-site news.fyi OPML bundle.",
             canonical_path="/subscribe",
             body_html=body,
             active_nav="rss",

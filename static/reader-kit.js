@@ -37,7 +37,7 @@
     try {
       var u = new URL(url, location.origin);
       var src = (u.searchParams.get('utm_source') || '').toLowerCase();
-      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi') {
+      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi' || src === 'f1news.fyi') {
         u.searchParams.delete('utm_source');
       }
       var qs = u.searchParams.toString();
@@ -52,7 +52,7 @@
     try {
       var u = new URL(url, location.origin);
       var src = (u.searchParams.get('utm_source') || '').toLowerCase();
-      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi') {
+      if (src === 'venturenews.fyi' || src === 'tradernews.fyi' || src === 'mlnews.fyi' || src === 'f1news.fyi') {
         u.searchParams.delete('utm_source');
       }
       return u.toString();
