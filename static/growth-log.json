@@ -1,7 +1,46 @@
 {
   "site": "Trader News",
-  "updatedAt": "2026-12-27 22:45 GMT",
+  "updatedAt": "2026-12-28 21:15 GMT",
   "entries": [
+    {
+      "day": 14,
+      "date": "2026-12-28",
+      "status": "watching",
+      "statusLabel": "Shipped \u00b7 Watching",
+      "category": "Retention + Machine-Readable Feeds + Cross-Network OPML",
+      "title": "Human-Friendly /subscribe Feeds Hub, JSON Feed 1.1 (/feed.json), 3-Site /network.opml & Inline Follow Cards",
+      "thoughts": "Trader News avg duration hit a record 72.1s and multi-day human retention climbed to 4.4% (16 returning readers), with yesterday's brand-new /daily/2026-12-28 already entering top 10 pages in <24h. Yet clicking RSS in Chrome/Safari drops humans onto raw XML, and briefing pages (/today, /daily/*) had no clean follow CTA. Today we launch /subscribe (human-friendly Feedly/Inoreader/Copy-URL hub covering all 5 desk feeds + per-stock/topic feeds), JSON Feed 1.1 (/feed.json), a 1-click 3-site /network.opml bundle to cross-pollinate returning readers across Trader News, Venture News & ML News, and a crisp inline Follow Daily card on /today and /daily/*. Also patched ensure-topstories across all 4 sites so deleted story files can never blank-page /.",
+      "shipped": [
+        {
+          "label": "Human-Friendly Follow & Feeds Hub (/subscribe \u2014 Feedly, Inoreader, Copy URL & Desk Feeds)",
+          "href": "/subscribe"
+        },
+        {
+          "label": "JSON Feed 1.1 (/feed.json \u2014 latest 40 curated stories with categories & tags)",
+          "href": "/feed.json"
+        },
+        {
+          "label": "1-Click 3-Site Network OPML Bundle (/network.opml \u2014 Trader + Venture + ML News)",
+          "href": "/network.opml"
+        },
+        {
+          "label": "Inline Follow Strip on /today & /daily/* + Defensive ensure-topstories fix in news.arc",
+          "href": "/today"
+        }
+      ],
+      "baseline": {
+        "window": "7d",
+        "visitors": 280,
+        "pageviews": 366,
+        "bounceRate": 77.6,
+        "avgDurationSec": 72.1,
+        "outboundClicks": 29,
+        "signedInVisitors": 3,
+        "googleVisitors": 15,
+        "returningReaders": 16
+      },
+      "evaluations": []
+    },
     {
       "day": 13,
       "date": "2026-12-27",
@@ -111,7 +150,14 @@
         "avgDurationSec": 59.2,
         "outboundClicks7d": 87
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-28",
+          "window": "+3d",
+          "verdict": "too_early",
+          "note": "72h post-launch over holiday weekend: /2026 has not entered top 10 pages yet, while yesterday's /daily/2026-12-28 ALREADY entered top 10 pages (2 uv/2 pv in <24h), /today holds #4 (8 views), avg session duration rose to a record 72.1s, and returning human readers reached 4.4% (16 multi-day readers, 1.4% D1, 0.8% D7). Re-evaluating /2026 at +7d as New Year search volume peaks."
+        }
+      ]
     },
     {
       "day": 10,
@@ -298,6 +344,12 @@
           "window": "+3d",
           "verdict": "Too Early for Long-Tail SEO \u2014 0 direct /sector/* hits in 7d top pages yet (typical 7-21d Google crawl lag); keeping active for +7d/+14d.",
           "note": "Honest +3d check: overall Trader News 7d engagement climbed again (525 visitors +45.4% WoW, 60.0s avg duration, 84 outbound clicks +211.1% WoW, 9 multi-day human readers at 2.5% returning), while newer editorial pages (/today=4 views, /this-week=3 views) got immediate clicks. Long-tail /sector/* pages have not yet broken into Google organic top pages \u2014 re-evaluating at +7d (Dec 28)."
+        },
+        {
+          "date": "2026-12-28",
+          "window": "+7d",
+          "verdict": "too_early",
+          "note": "7-day check: /sectors and /sector/* hubs still have 0 direct top-10 search hits (Google organic steady at 15 uv/wk, total 30d crossed 1,117 uv). Keeping live for +14d/+30d indexing while doubling down on our proven winners (/today, /daily/*, and habitual reader feeds)."
         }
       ]
     },

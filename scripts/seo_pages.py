@@ -747,6 +747,7 @@ def render_layout(
         <a href="/regions">Regions</a>
         <a href="/stocks">Stocks</a>
         <a href="/rss">RSS</a>
+        <a href="/subscribe">Subscribe</a>
         <a href="/submit">Submit</a>
         <a href="/advertise">Advertise</a>
         <a href="https://venturenews.fyi">Venture News</a>
@@ -908,6 +909,12 @@ class TraderSEO:
             return 200, "text/html; charset=utf-8", self.render_screener_page("dividends")
         if clean_path == "/value":
             return 200, "text/html; charset=utf-8", self.render_screener_page("value")
+        if clean_path == "/feed.json":
+            return 200, "application/feed+json; charset=utf-8", self.render_json_feed()
+        if clean_path == "/network.opml":
+            return 200, "text/x-opml; charset=utf-8", self.render_network_opml()
+        if clean_path == "/subscribe":
+            return 200, "text/html; charset=utf-8", self.render_subscribe_page()
         if clean_path == "/today":
             return 200, "text/html; charset=utf-8", self.render_today_page()
         if clean_path == "/archive":
@@ -976,6 +983,7 @@ class TraderSEO:
             "",
             "## Core Pages",
             f"- [2026 Global Markets Year in Review]({SITE_URL}/2026): Full 2026 YTD performance across all 14 global equity indexes, all 11 GICS sectors, top 20 best & worst global stocks of 2026, and top curated macro & technical reads.",
+            f"- [Follow & Feeds Hub (RSS, JSON Feed & Network OPML)]({SITE_URL}/subscribe): Subscribe to Trader News via RSS, JSON Feed (`/feed.json`), or the 1-click news.fyi Network OPML bundle (`/network.opml`).",
             f"- [Global Markets Today — Live Daily Briefing]({SITE_URL}/today): Live 14-index global market tape, top 1D gainers & losers, 11-sector scorecard, and today's curated macro & company reads.",
             f"- [Daily Briefing Archive]({SITE_URL}/archive): Permanent date-stamped daily editions (`/daily/YYYY-MM-DD`) pairing historical 14-index market closes with each day's curated macro, technical & company stories.",
             f"- [Global Markets This Week]({SITE_URL}/this-week): Live 5-day global index scorecard and top weekly gainers & losers across 14 markets.",
@@ -1027,6 +1035,7 @@ class TraderSEO:
             ("/", today, "hourly", "1.0"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
+            ("/subscribe", today, "weekly", "0.85"),
             ("/archive", today, "daily", "0.85"),
             ("/this-week", today, "hourly", "0.95"),
             ("/indexes", today, "hourly", "0.9"),
@@ -2743,7 +2752,8 @@ class TraderSEO:
   <h2>Today's Curated Macro, Technical &amp; Company Reads ({len(today_arts)})</h2>
   <div class="seo-list">{"".join(self._article_row_html(a) for a in today_arts)}</div>
 </div>
-{faq_html}"""
+{faq_html}
+{self._follow_strip_html()}"""
         return render_layout(
             title=f"Global Markets Today ({today_label}) — Live Indexes, Sectors & Movers | {SITE_NAME}",
             description=f"Daily global stock market briefing for {today_label}: {up_idx}/{len(mkts)} indexes green, leading sector {top_sec_lbl}, top 1D gainers & losers, and curated macro reads.",
@@ -2961,7 +2971,8 @@ class TraderSEO:
   <h2>Curated Stories on {esc(date_label)} ({len(arts)})</h2>
   <div class="seo-list">{"".join(self._article_row_html(a) for a in arts) or '<p class="seo-sub">No stories logged on this date.</p>'}</div>
 </div>
-{f'<div class="seo-card"><h2>14 Global Equity Indexes — Close as of {esc(date_label)}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Index</th><th class="seo-num">Close</th><th class="seo-num">1D</th></tr></thead><tbody>{idx_rows}</tbody></table></div></div>' if idx_rows else ''}"""
+{f'<div class="seo-card"><h2>14 Global Equity Indexes — Close as of {esc(date_label)}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Index</th><th class="seo-num">Close</th><th class="seo-num">1D</th></tr></thead><tbody>{idx_rows}</tbody></table></div></div>' if idx_rows else ''}
+{self._follow_strip_html()}"""
         return 200, "text/html; charset=utf-8", render_layout(
             title=f"Global Markets Briefing ({date_label}) — {len(arts)} Stories & 14 Indexes | {SITE_NAME}",
             description=f"Permanent daily edition for {date_label}: {up_idx}/{len(idx_snap)} global indexes green and {len(arts)} curated macro, company & technical reads on Trader News.",
@@ -2970,6 +2981,155 @@ class TraderSEO:
             json_ld=[news_ld],
             active_nav="today",
             og_image="/og/today.png",
+        )
+
+    def _follow_strip_html(self) -> str:
+        lucide_rss = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_layers = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>'
+        lucide_code = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
+        return (
+            '<div class="seo-card" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap">'
+            '<div><h2 style="margin:0 0 4px;display:flex;align-items:center;gap:7px">' + lucide_rss + '<span>Follow Trader News Daily</span></h2>'
+            '<p style="margin:0;font-size:13.5px;color:var(--seo-muted)">Get tomorrow\'s 14-index market briefing, macro reads &amp; podcasts in Feedly, Inoreader, NetNewsWire, or JSON Feed.</p></div>'
+            '<div class="seo-share-bar" style="margin:0">'
+            f'<a class="seo-cta-btn" href="/subscribe">{lucide_rss}<span>Follow &amp; Feeds</span></a>'
+            f'<a class="seo-share-btn" href="/network.opml">{lucide_layers}<span>3-Site OPML</span></a>'
+            f'<a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed</span></a>'
+            '</div></div>'
+        )
+
+    def render_json_feed(self) -> str:
+        arts = fetch_arc_articles()[:40]
+        items = []
+        for a in arts:
+            u = str(a.get("url") or "").strip()
+            aid = str(a.get("id") or u)
+            ts = int(a.get("time") or 0)
+            pub = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if ts else None
+            entry: dict[str, Any] = {
+                "id": f"{SITE_URL}/item?id={aid}" if a.get("id") else u,
+                "url": f"{SITE_URL}/item?id={a['id']}" if a.get("id") else u,
+                "external_url": with_ref(u) if u else None,
+                "title": str(a.get("title") or "").strip(),
+                "summary": f"{str(a.get('category') or 'Market').title()} · {str(a.get('source') or domain_of(u))}",
+                "tags": [str(t) for t in (a.get("tags") or []) if t],
+            }
+            if pub:
+                entry["date_published"] = pub
+            if not entry["external_url"]:
+                entry.pop("external_url", None)
+            items.append(entry)
+        payload = {
+            "version": "https://jsonfeed.org/version/1.1",
+            "title": f"{SITE_NAME} — Live Global Markets & Curated Research",
+            "home_page_url": f"{SITE_URL}/",
+            "feed_url": f"{SITE_URL}/feed.json",
+            "description": "Curated global macro, company, technical & podcast links paired with 14 live equity benchmarks.",
+            "icon": f"{SITE_URL}/og/default.png",
+            "language": "en",
+            "items": items,
+        }
+        return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+    def render_network_opml(self) -> str:
+        now_rfc = email.utils.formatdate(usegmt=True)
+        return f"""<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>news.fyi Network — Trader News, Venture News &amp; ML News</title>
+    <dateCreated>{esc(now_rfc)}</dateCreated>
+  </head>
+  <body>
+    <outline text="news.fyi Network" title="news.fyi Network">
+      <outline type="rss" text="Trader News — All Stories" title="Trader News — All Stories" xmlUrl="https://tradernews.fyi/rss" htmlUrl="https://tradernews.fyi/"/>
+      <outline type="rss" text="Trader News — Macro" title="Trader News — Macro" xmlUrl="https://tradernews.fyi/rss/macro" htmlUrl="https://tradernews.fyi/?tab=macro"/>
+      <outline type="rss" text="Trader News — Podcasts" title="Trader News — Podcasts" xmlUrl="https://tradernews.fyi/rss/podcasts" htmlUrl="https://tradernews.fyi/podcasts"/>
+      <outline type="rss" text="Venture News — All Stories" title="Venture News — All Stories" xmlUrl="https://venturenews.fyi/rss" htmlUrl="https://venturenews.fyi/"/>
+      <outline type="rss" text="Venture News — Funding Rounds" title="Venture News — Funding Rounds" xmlUrl="https://venturenews.fyi/rss/funding" htmlUrl="https://venturenews.fyi/today"/>
+      <outline type="rss" text="Venture News — Podcasts" title="Venture News — Podcasts" xmlUrl="https://venturenews.fyi/rss/podcasts" htmlUrl="https://venturenews.fyi/podcasts"/>
+      <outline type="rss" text="ML News — All Stories &amp; Paper Explainers" title="ML News — All Stories &amp; Paper Explainers" xmlUrl="https://mlnews.fyi/rss" htmlUrl="https://mlnews.fyi/"/>
+      <outline type="rss" text="ML News — Research Papers" title="ML News — Research Papers" xmlUrl="https://mlnews.fyi/rss/paper" htmlUrl="https://mlnews.fyi/?tab=paper"/>
+      <outline type="rss" text="ML News — Podcasts" title="ML News — Podcasts" xmlUrl="https://mlnews.fyi/rss/podcasts" htmlUrl="https://mlnews.fyi/podcasts"/>
+    </outline>
+  </body>
+</opml>
+"""
+
+    def render_subscribe_page(self) -> str:
+        rss_all = f"{SITE_URL}/rss"
+        lucide_rss = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_copy = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
+        lucide_layers = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>'
+        lucide_code = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
+        feeds = [
+            ("All Curated Stories", "/rss", "Every macro note, company filing, quant paper, opinion & podcast."),
+            ("Macro & Central Banks", "/rss/macro", "Fed, ECB, BoE, BIS, IMF, rates, FX, energy & sovereign risk."),
+            ("Company News & Filings", "/rss/company", "Earnings, M&A, dividends, buybacks & primary IR releases."),
+            ("Technical & Quant", "/rss/technical", "arXiv q-fin papers, market microstructure & quantitative research."),
+            ("Finance & Macro Podcasts", "/rss/podcasts", "Curated episodes with verified Spotify & Apple Podcasts deep links."),
+        ]
+        feed_rows = "".join(
+            f'<div class="seo-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
+            f'<div><div style="font-weight:700">{esc(lbl)}</div><div style="font-size:13px;color:var(--seo-muted)">{esc(desc)}</div></div>'
+            f'<div class="seo-share-bar" style="margin:0">'
+            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + path)}">{lucide_copy}<span>Copy URL</span></button>'
+            f'<a class="seo-share-btn" href="{esc(path)}">{lucide_rss}<span>XML</span></a>'
+            f'</div></div>'
+            for lbl, path, desc in feeds
+        )
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Subscribe &amp; Feeds</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Follow Trader News — RSS, JSON Feed &amp; Network OPML</h1>
+  <p class="seo-sub">Zero spam, zero tracking pixels. Follow daily global market briefings in Feedly, Inoreader, NetNewsWire, Slack/Discord bots, or import our entire 3-site OPML bundle in one click.</p>
+  <div class="seo-share-bar">
+    <button type="button" class="seo-cta-btn" data-copy-text="{esc(rss_all)}">{lucide_copy}<span>Copy Main RSS URL</span></button>
+    <a class="seo-share-btn" href="https://feedly.com/i/subscription/feed/{quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Feedly</a>
+    <a class="seo-share-btn" href="https://www.inoreader.com/?add_feed={quote(rss_all, safe='')}" target="_blank" rel="noopener" data-no-ref="1">Open in Inoreader</a>
+    <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>JSON Feed 1.1</span></a>
+    <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download 3-Site OPML</span></a>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Dedicated Desk Feeds</h2>
+  <div class="seo-list">{feed_rows}</div>
+</div>
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Machine-Readable &amp; AI Agent Endpoints</h2>
+  <div class="seo-list">
+    <div class="seo-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div style="font-weight:700">JSON Feed 1.1 (<code>/feed.json</code>)</div><div style="font-size:13px;color:var(--seo-muted)">Structured JSON feed of the latest 40 curated stories with categories, tags &amp; timestamps.</div></div>
+      <a class="seo-share-btn" href="/feed.json">{lucide_code}<span>Open /feed.json</span></a>
+    </div>
+    <div class="seo-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div style="font-weight:700">LLMs &amp; AI Context Index (<code>/llms.txt</code> &amp; <code>/llms-full.txt</code>)</div><div style="font-size:13px;color:var(--seo-muted)">Markdown market snapshot with 14 live global indexes, top 1D gainers/losers &amp; curated reads.</div></div>
+      <a class="seo-share-btn" href="/llms.txt">Open /llms.txt</a>
+    </div>
+    <div class="seo-row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div style="font-weight:700">3-Site Network OPML Bundle (<code>/network.opml</code>)</div><div style="font-size:13px;color:var(--seo-muted)">Import Trader News, Venture News, and ML News together into any RSS client in one step.</div></div>
+      <a class="seo-share-btn" href="/network.opml" download="news-fyi-network.opml">{lucide_layers}<span>Download OPML</span></a>
+    </div>
+  </div>
+</div>
+<div class="seo-card">
+  <h2>Per-Stock &amp; Per-Topic Feeds</h2>
+  <p style="margin:0 0 10px;font-size:14px;color:var(--seo-muted)">Every stock page (<code>/rss/stock/NVDA</code>) and topic hub (<code>/rss/topic/semiconductors</code>) has its own dedicated RSS 2.0 feed.</p>
+  <div class="seo-chip-list">
+    <a class="seo-chip" href="/today">Today's Briefing</a>
+    <a class="seo-chip" href="/archive">Daily Archive</a>
+    <a class="seo-chip" href="/topics">All Topics</a>
+    <a class="seo-chip" href="/stocks">All Stocks</a>
+    <a class="seo-chip" href="https://venturenews.fyi/subscribe">Venture News Feeds</a>
+    <a class="seo-chip" href="https://mlnews.fyi/subscribe">ML News Feeds</a>
+  </div>
+</div>"""
+        return render_layout(
+            title=f"Subscribe & Feeds (RSS, JSON Feed & OPML) | {SITE_NAME}",
+            description="Follow Trader News daily global market briefings via RSS 2.0, JSON Feed 1.1, per-stock & per-topic feeds, or the 3-site news.fyi OPML bundle.",
+            canonical_path="/subscribe",
+            body_html=body,
+            active_nav="rss",
+            og_image="/og/default.png",
         )
 
     def _load_ytd_2026_returns_map(self, quotes: dict[str, dict[str, Any]]) -> dict[str, float]:
