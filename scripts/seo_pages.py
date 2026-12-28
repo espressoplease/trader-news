@@ -1153,7 +1153,7 @@ class TraderSEO:
         discuss = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
         return (
             '<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="noopener">{esc(t)}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="nofollow ugc noopener">{esc(t)}</a></div>'
             f'<div class="seo-row-meta"><span>{esc(src)}</span>'
             + (f"<span>{esc(cat)}</span>" if cat else "")
             + (f"<span>{esc(when)}</span>" if when else "")
@@ -3251,7 +3251,7 @@ class TraderSEO:
         arts.sort(key=lambda x: (int(x.get("score") or 0), int(x.get("time") or 0)), reverse=True)
         ed_rows = "".join(
             f'<div class="seo-row-card"><div>'
-            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="noopener">{esc(a.get("title") or "")}</a></div>'
+            f'<div class="seo-row-title"><a href="{esc(with_ref(a.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
             f'<div class="seo-row-meta"><span class="seo-pill">{esc((a.get("category") or "macro").title())}</span><span>{esc(domain_of(a.get("url") or ""))}</span>'
             + (f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else "")
             + f'</div></div></div>'
