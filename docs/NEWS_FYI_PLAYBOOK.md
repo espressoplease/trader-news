@@ -175,6 +175,7 @@ Adopt the battle-tested `news.fyi` editorial bar — **Hunt Hidden Gems, Skip Ma
 
 ### 4.7 Security & Daily Archive Hygiene (Mandatory Across All Properties)
 - **Curated-Only `/vote-url` Lockdown (Critical Security Rule):** In `backlog.arc`, `ensure-story-for-url` MUST NEVER create a new `market-backlog*` entry from untrusted HTTP `url`/`title` params on `/vote-url`. Always use `(whenlet entry (find [is (backlog-key _) key] market-backlog*) ...)` so `/vote-url` can ONLY upvote/hydrate already-curated stories and returns `{"ok":false,"error":"Invalid URL"}` for arbitrary external URLs.
+- **Anti-Backlink-Spam `rel="nofollow ugc noopener"` Rule:** In `news.arc` (`titlelink`), ALL user-submitted stories (`(no (is s!ip "market-backlog"))`) MUST unconditionally render `rel="nofollow ugc noopener"` regardless of score, and all external article links in `scripts/seo_pages.py` MUST render `rel="nofollow ugc noopener"`. In daily spam audits, identify external submissions by the **absence of `(ip "market-backlog")`** (Arc assigns negative IDs to `/submit` posts too!) and mark SEO/wrapper backlink spam `(dead t) (deleted t)`.
 - **Permanent Daily Briefing Editions (`/archive` + `/daily/YYYY-MM-DD`):** Every site's `/today` briefing should pair with permanent `/daily/YYYY-MM-DD` editions and a month-grouped `/archive` directory (with Lucide Prev/Next Day navigation pills), proxied via Nginx (`archive/?$|daily/[0-9-]+/?$`) and included in `/sitemap.xml` and `/llms.txt` so every day's briefing stays permanently citable.
 
 ---
