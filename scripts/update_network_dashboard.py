@@ -871,6 +871,8 @@ def main() -> None:
     ap.add_argument("--title", help="Blocker short title")
     ap.add_argument("--action", help="1-line action for user")
     ap.add_argument("--resolve-blocker", help="Blocker id to remove")
+    ap.add_argument("--mark-reviewed", help="Mark a traction page reviewed (format: <site-id>:<path>)")
+    ap.add_argument("--note", default="Reviewed", help="Short review note for --mark-reviewed")
     ap.add_argument("--sync", action="store_true", help="Fetch live 4-site stats, regenerate MD, and push to SmallDocs Cloud")
     ap.add_argument("--open", dest="open_browser", action="store_true", help="Open in browser on sdoc save (default: headless --no-open)")
     ap.add_argument("--reason", default="", help="SmallDocs Cloud edit reason")
@@ -929,6 +931,23 @@ def _run_update(args: argparse.Namespace) -> None:
         state["blockers"] = [b for b in (state.get("blockers") or []) if b.get("id") != args.resolve_blocker]
         if len(state["blockers"]) < before:
             reason_parts.append(f"Resolved blocker {args.resolve_blocker}")
+
+    # Preserve reviewed_pages toggled in the standalone Mission Control web UI
+    merged_reviews: dict[str, Any] = dict(state.get("reviewed_pages") or {})
+    if STANDALONE_STATE_PATH.is_file():
+        try:
+            sa = json.loads(STANDALONE_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(sa.get("reviewed_pages"), dict):
+                merged_reviews.update(sa["reviewed_pages"])
+        except Exception:
+            pass
+    if args.mark_reviewed and ":" in args.mark_reviewed:
+        merged_reviews[args.mark_reviewed.strip()] = {
+            "reviewed_at": today_iso,
+            "note": trim_brief(args.note, max_words=12),
+        }
+        reason_parts.append(f"Reviewed {args.mark_reviewed.strip()}")
+    state["reviewed_pages"] = merged_reviews
 
     live = collect_live_snapshot(state)
     state["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

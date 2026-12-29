@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2026-12-29T17:08:48Z",
+  "updated_at": "2026-12-29T23:15:54Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -11,7 +11,7 @@
       "status": "active",
       "purpose": "Audits 4-site analytics & researchers, removes backlink spam, ships 1 daily growth feature.",
       "last_run": "2026-12-29",
-      "last_note": "0 spam across 3,803 files; shipped /sources on 3 sites"
+      "last_note": "Launched allthenews.fyi hub & Google-only SSO (17 merged users)"
     },
     {
       "id": "daily-local-backup",
@@ -36,23 +36,6 @@
     }
   ],
   "blockers": [
-    {
-      "id": "f1-editor-disabled",
-      "site": "F1 News",
-      "severity": "high",
-      "title": "Enable Daily F1 News Editor",
-      "action": "Click Enable on 'Daily F1 News Editor & Tech Explainers' in Automations (08:50 daily).",
-      "auto_resolve_sidecar": "daily-f1-news-editor",
-      "created_at": "2026-12-29"
-    },
-    {
-      "id": "f1-google-oauth",
-      "site": "F1 News",
-      "severity": "medium",
-      "title": "Verify F1 Google OAuth Redirect",
-      "action": "Add https://f1news.fyi/oauth-google-callback to Authorized Redirect URIs in Google Cloud Console.",
-      "created_at": "2026-12-29"
-    },
     {
       "id": "newsletter-email-provider",
       "site": "All 4 Sites",
@@ -90,7 +73,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Dec 29 17:08"
+          "last_run": "Dec 29 23:10"
         },
         {
           "id": "trader-market-worker",
@@ -137,7 +120,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Dec 29 17:08"
+          "last_run": "Dec 29 23:15"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -150,6 +133,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2026-12-29",
+          "agent": "Boss Design",
+          "text": "Rebuilt /today & /daily/* with root Funding Radar UI"
+        },
         {
           "date": "2026-12-29",
           "agent": "VC Builder",
@@ -185,7 +173,7 @@
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
           "purpose": "Curates arXiv papers (+ 5-slide SmallDocs explainers), broad-ML opinions & podcasts.",
-          "last_run": "Dec 29 17:08"
+          "last_run": "Dec 29 23:12"
         },
         {
           "id": "ml-evals-worker",
@@ -230,9 +218,9 @@
           "schedule": "08:50",
           "runner": "Sidecar",
           "sidecar_id": "daily-f1-news-editor",
-          "status": "disabled",
+          "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Not enabled"
+          "last_run": "Dec 29 23:15"
         },
         {
           "id": "daily-f1-historical-transcripts",
@@ -255,6 +243,16 @@
       "updates": [
         {
           "date": "2026-12-29",
+          "agent": "F1 Editor",
+          "text": "Published 4 live, queued 10 stories + 2 explainers"
+        },
+        {
+          "date": "2026-12-29",
+          "agent": "Boss",
+          "text": "Added Google OAuth redirect & JS origin for f1news.fyi"
+        },
+        {
+          "date": "2026-12-29",
           "agent": "F1 Chat",
           "text": "Shipped /transcripts hub + 8 classic races (2021–2025)"
         },
@@ -262,13 +260,26 @@
           "date": "2026-12-29",
           "agent": "F1 Chat",
           "text": "Published 8 stories + 2 SmallDocs aero/PU explainers"
-        },
-        {
-          "date": "2026-12-28",
-          "agent": "F1 Chat",
-          "text": "Live on HTTPS + cross-site network pills & 4-site OPML"
         }
       ]
     }
-  ]
+  ],
+  "reviewed_pages": {
+    "venture-news:/today": {
+      "reviewed_at": "2026-12-29",
+      "note": "Rebuilt with root Funding Radar & feed cards"
+    },
+    "venture-news:/daily/": {
+      "reviewed_at": "2026-12-29",
+      "note": "Shares root-led /today layout"
+    },
+    "venture-news:/portfolios": {
+      "reviewed_at": "2026-12-25",
+      "note": "Root-native VC logo grid"
+    },
+    "f1-news:/team/": {
+      "reviewed_at": "2026-12-29",
+      "note": "Aligned to root editorial layout"
+    }
+  }
 }
