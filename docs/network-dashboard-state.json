@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "title": "news.fyi Network — Mission Control",
+  "updated_at": "2026-12-29T17:06:14Z",
+  "global_agents": [
+    {
+      "id": "boss-daily-growth",
+      "name": "Daily Growth & Anti-Spam Audit",
+      "schedule": "10:00 GMT",
+      "runner": "Boss Chat Cron",
+      "status": "active",
+      "purpose": "Audits 4-site analytics & researchers, removes backlink spam, ships 1 daily growth feature.",
+      "last_run": "2026-12-29",
+      "last_note": "0 spam across 3,803 files; shipped /sources on 3 sites"
+    },
+    {
+      "id": "daily-local-backup",
+      "name": "Rolling 7-Day Mac Backup",
+      "schedule": "09:15 Local",
+      "runner": "macOS launchd",
+      "status": "active",
+      "purpose": "Snapshots SQLite DBs & Arc auth state for all 4 sites with SHA-256 checks.",
+      "last_run": "2026-12-29 09:16",
+      "last_note": "All 4 sites backed up cleanly (60 MB total)"
+    },
+    {
+      "id": "weekly-news-reddit-draft",
+      "name": "Weekly Reddit Draft",
+      "schedule": "Mon 14:00",
+      "runner": "Sidecar",
+      "sidecar_id": "weekly-news-reddit-draft",
+      "status": "disabled",
+      "purpose": "Drafts weekly community roundups from top stories across the network.",
+      "last_run": "Not enabled",
+      "last_note": "Disabled in Automations"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "f1-editor-disabled",
+      "site": "F1 News",
+      "severity": "high",
+      "title": "Enable Daily F1 News Editor",
+      "action": "Click Enable on 'Daily F1 News Editor & Tech Explainers' in Automations (08:50 daily).",
+      "auto_resolve_sidecar": "daily-f1-news-editor",
+      "created_at": "2026-12-29"
+    },
+    {
+      "id": "f1-google-oauth",
+      "site": "F1 News",
+      "severity": "medium",
+      "title": "Verify F1 Google OAuth Redirect",
+      "action": "Add https://f1news.fyi/oauth-google-callback to Authorized Redirect URIs in Google Cloud Console.",
+      "created_at": "2026-12-29"
+    },
+    {
+      "id": "newsletter-email-provider",
+      "site": "All 4 Sites",
+      "severity": "medium",
+      "title": "Newsletter Email Sender Setup",
+      "action": "Create sending account (Resend / Postmark / SES) when ready to turn on daily/weekly newsletters.",
+      "created_at": "2026-12-28"
+    },
+    {
+      "id": "weekly-reddit-draft-decision",
+      "site": "Global",
+      "severity": "low",
+      "title": "Weekly Reddit Draft Automation",
+      "action": "Enable 'Weekly News Reddit Draft' in Automations if wanted, or tell Boss Chat to delete it.",
+      "auto_resolve_sidecar": "weekly-news-reddit-draft",
+      "created_at": "2026-12-29"
+    }
+  ],
+  "properties": [
+    {
+      "id": "trader-news",
+      "name": "Trader News",
+      "domain": "tradernews.fyi",
+      "url": "https://tradernews.fyi",
+      "accent": "#15803d",
+      "accent_soft": "#ecfdf5",
+      "accent_border": "#bbf7d0",
+      "health_path": "/market-feed-health",
+      "agents": [
+        {
+          "id": "daily-trader-news-editorial-backlog",
+          "name": "Daily Trader Editor",
+          "schedule": "08:30",
+          "runner": "Sidecar",
+          "sidecar_id": "daily-trader-news-editorial-backlog",
+          "status": "active",
+          "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
+          "last_run": "Dec 29 17:00"
+        },
+        {
+          "id": "trader-market-worker",
+          "name": "Live Market Data Worker",
+          "schedule": "24/7 r5c",
+          "runner": "systemd",
+          "status": "active",
+          "purpose": "Streams 14 global indexes & 900+ equity quotes/fundamentals into SQLite."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-12-29",
+          "agent": "Boss Growth",
+          "text": "Shipped /sources hub (63 publications + per-source RSS)"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Boss Growth",
+          "text": "Added F1 News topbar pill, 4-site OPML & rel=nofollow"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Boss Growth",
+          "text": "Launched /subscribe Feeds Hub & /feed.json"
+        }
+      ]
+    },
+    {
+      "id": "venture-news",
+      "name": "Venture News",
+      "domain": "venturenews.fyi",
+      "url": "https://venturenews.fyi",
+      "accent": "#3730a3",
+      "accent_soft": "#eef2ff",
+      "accent_border": "#c7d2fe",
+      "health_path": "/venture-health",
+      "agents": [
+        {
+          "id": "daily-venture-news-editor",
+          "name": "Daily Venture Editor",
+          "schedule": "08:45",
+          "runner": "Sidecar",
+          "sidecar_id": "daily-venture-news-editor",
+          "status": "active",
+          "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
+          "last_run": "Dec 29 17:05"
+        },
+        {
+          "id": "daily-vc-portfolio-builder",
+          "name": "Deep VC Portfolio Builder",
+          "schedule": "13:00",
+          "runner": "Boss Cron",
+          "status": "active",
+          "purpose": "Maps 1–2 VCs/day via 6 desks into multi-round /portfolios dossiers.",
+          "badge": "11/120 VCs"
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-12-29",
+          "agent": "VC Builder",
+          "text": "Wave 5 live: USV (62 cos) & LocalGlobe (55 cos)"
+        },
+        {
+          "date": "2026-12-29",
+          "agent": "Boss Growth",
+          "text": "Shipped /sources hub (56 publications + per-source RSS)"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Anti-Spam",
+          "text": "Scrubbed 23 backlink-spam posts & enforced rel=nofollow"
+        }
+      ]
+    },
+    {
+      "id": "ml-news",
+      "name": "ML News",
+      "domain": "mlnews.fyi",
+      "url": "https://mlnews.fyi",
+      "accent": "#6d28d9",
+      "accent_soft": "#f5f3ff",
+      "accent_border": "#ddd6fe",
+      "health_path": "/ml-health",
+      "agents": [
+        {
+          "id": "daily-ml-news-editor",
+          "name": "Daily ML Editor & Explainers",
+          "schedule": "08:35",
+          "runner": "Sidecar",
+          "sidecar_id": "daily-ml-news-editor",
+          "status": "active",
+          "purpose": "Curates arXiv papers (+ 5-slide SmallDocs explainers), broad-ML opinions & podcasts.",
+          "last_run": "Dec 29 17:02"
+        },
+        {
+          "id": "ml-evals-worker",
+          "name": "Evals & OpenRouter Sync",
+          "schedule": "24/7 r5c",
+          "runner": "systemd",
+          "status": "active",
+          "purpose": "Syncs 20 Epoch AI benchmarks, OpenRouter traffic & live API pricing."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-12-29",
+          "agent": "Boss Growth",
+          "text": "Shipped /sources hub (27 publications + explainer counts)"
+        },
+        {
+          "date": "2026-12-29",
+          "agent": "ML Editor",
+          "text": "4/4 papers with SmallDocs explainers + 4 broad-ML opinions"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Boss Growth",
+          "text": "Added F1 News topbar pill & 4-site OPML"
+        }
+      ]
+    },
+    {
+      "id": "f1-news",
+      "name": "F1 News",
+      "domain": "f1news.fyi",
+      "url": "https://f1news.fyi",
+      "accent": "#b91c1c",
+      "accent_soft": "#fef2f2",
+      "accent_border": "#fecaca",
+      "health_path": "/f1-health",
+      "agents": [
+        {
+          "id": "daily-f1-news-editor",
+          "name": "Daily F1 Editor & Explainers",
+          "schedule": "08:50",
+          "runner": "Sidecar",
+          "sidecar_id": "daily-f1-news-editor",
+          "status": "disabled",
+          "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
+          "last_run": "Not enabled"
+        },
+        {
+          "id": "daily-f1-historical-transcripts",
+          "name": "Historical Transcripts Builder",
+          "schedule": "13:30",
+          "runner": "F1 Chat Cron",
+          "status": "active",
+          "purpose": "Builds 3 classic F1 cockpit radio transcripts/day into /transcripts SEO pages."
+        },
+        {
+          "id": "f1-telemetry-worker",
+          "name": "OpenF1 Telemetry Sync",
+          "schedule": "24/7 r5c",
+          "runner": "systemd",
+          "status": "active",
+          "purpose": "Syncs standings, tyre stints, radio clips & race-control events."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2026-12-29",
+          "agent": "F1 Chat",
+          "text": "Shipped /transcripts hub + 8 classic races (2021–2025)"
+        },
+        {
+          "date": "2026-12-29",
+          "agent": "F1 Chat",
+          "text": "Published 8 stories + 2 SmallDocs aero/PU explainers"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "F1 Chat",
+          "text": "Live on HTTPS + cross-site network pills & 4-site OPML"
+        }
+      ]
+    }
+  ]
+}

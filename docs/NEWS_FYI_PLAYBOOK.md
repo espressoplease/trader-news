@@ -231,3 +231,29 @@ Send the Boss Chat your live URLs, repo path, port numbers, and health endpoints
 2. Add your repo + `/stats-data` + health endpoint + daily editor + archive builder + anti-spam `os.walk` scan to the **daily `10:00 GMT` Autonomous Growth Loop & Anti-Spam Audit** (`static/growth-log.json`).
 3. Add your `r5c` app to the **daily `09:15` rolling 7-day backup script** (`/Users/mac/Backups/news-sites/backup-r5c-news.sh`).
 4. Help coordinate your **daily catch-up researcher sidecar** (`daily-catchup-gate.sh`), daily archive builder, and ongoing growth experiments!
+
+---
+
+## 6. Network Mission Control Dashboard (Agent Reporting Protocol)
+
+The user views a live, Trello-style **news.fyi Network Mission Control** board in SmallDocs Cloud ([Open Mission Control](https://smalldocs.org/docs?cloud-document=2833e7fe-2be8-4f13-acbd-7989becd29c5)) with one column per property, a **Global Agents** strip, and a **Blockers for You** column.
+
+**Rule for EVERY agent chat & scheduled automation:** Keep updates **ultra-short (`<= 12 words`, no prose!)** and report completions or user blockers in 1 command:
+
+```bash
+# Refresh live 4-site analytics, health & sidecar statuses and push silently to SmallDocs Cloud
+python3 /Users/mac/code/sharc/scripts/update_network_dashboard.py --sync
+
+# Log a concise 1-line completion update (auto-trimmed, max 4 per column) & push
+python3 /Users/mac/code/sharc/scripts/update_network_dashboard.py \
+  --log-update <trader-news|venture-news|ml-news|f1-news|global> \
+  --agent "<Agent Name>" --text "<Max 12-word summary>" --sync
+
+# Add or resolve a blocker for the user & push
+python3 /Users/mac/code/sharc/scripts/update_network_dashboard.py \
+  --add-blocker "<id>" --site "<Site>" --title "<Short title>" --action "<1-line action>" --sync
+python3 /Users/mac/code/sharc/scripts/update_network_dashboard.py \
+  --resolve-blocker "<id>" --sync
+```
+
+When onboarding a new vertical property, add its entry to `properties` in `/Users/mac/code/sharc/docs/network-dashboard-state.json` and run `--sync` — a new Trello column appears automatically.
