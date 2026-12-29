@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2026-12-29T17:06:14Z",
+  "updated_at": "2026-12-29T17:08:48Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -90,7 +90,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Dec 29 17:00"
+          "last_run": "Dec 29 17:08"
         },
         {
           "id": "trader-market-worker",
@@ -137,7 +137,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Dec 29 17:05"
+          "last_run": "Dec 29 17:08"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -185,7 +185,7 @@
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
           "purpose": "Curates arXiv papers (+ 5-slide SmallDocs explainers), broad-ML opinions & podcasts.",
-          "last_run": "Dec 29 17:02"
+          "last_run": "Dec 29 17:08"
         },
         {
           "id": "ml-evals-worker",
@@ -240,7 +240,8 @@
           "schedule": "13:30",
           "runner": "F1 Chat Cron",
           "status": "active",
-          "purpose": "Builds 3 classic F1 cockpit radio transcripts/day into /transcripts SEO pages."
+          "purpose": "Builds 3 classic F1 cockpit radio transcripts/day into /transcripts SEO pages.",
+          "badge": "8/35 historical"
         },
         {
           "id": "f1-telemetry-worker",

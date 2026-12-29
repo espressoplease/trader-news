@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fcntl
 import html as _html
 import json
 import os
@@ -152,7 +153,7 @@ def collect_live_snapshot(state: dict[str, Any]) -> dict[str, Any]:
     if F1_ROSTER_PATH.is_file():
         try:
             fr = json.loads(F1_ROSTER_PATH.read_text(encoding="utf-8"))
-            items = fr if isinstance(fr, list) else (fr.get("races") or fr.get("transcripts") or fr.get("items") or [])
+            items = fr if isinstance(fr, list) else (fr.get("entries") or fr.get("races") or fr.get("transcripts") or fr.get("items") or [])
             f1_total = len(items)
             f1_done = sum(1 for x in items if str(x.get("status") or "").lower() in ("done", "enriched", "ingested", "complete"))
         except Exception:
@@ -170,7 +171,7 @@ def collect_live_snapshot(state: dict[str, Any]) -> dict[str, Any]:
             elif ag.get("id") == "daily-vc-portfolio-builder" and vc_total:
                 ag["badge"] = f"{vc_done}/{vc_total} VCs"
             elif ag.get("id") == "daily-f1-historical-transcripts" and f1_total:
-                ag["badge"] = f"{f1_done}/{f1_total} queued"
+                ag["badge"] = f"{f1_done}/{f1_total} historical"
 
         pinfo: dict[str, Any] = {
             "ok": False,
@@ -241,7 +242,8 @@ def collect_live_snapshot(state: dict[str, Any]) -> dict[str, Any]:
             elif pid == "ml-news":
                 pinfo["health_pill"] = f"{h.get('evals', 0)} evals · {h.get('openrouterModels', 0)} models"
             elif pid == "f1-news":
-                pinfo["health_pill"] = f"{h.get('fullDialogues', 0)} transcripts · {h.get('radioTranscribed', 0)} radio"
+                total_tr = int(h.get("fullDialogues", 0)) + f1_done
+                pinfo["health_pill"] = f"{total_tr} transcripts · {h.get('radioTranscribed', 0)} radio"
         except Exception:
             pass
 
@@ -348,6 +350,10 @@ def render_dashboard_markdown(state: dict[str, Any], live: dict[str, Any]) -> st
         agent_rows = []
         for ag in prop.get("agents") or []:
             extra_badge = f'<span class="meta-chip">{esc(ag["badge"])}</span>' if ag.get("badge") else ""
+            last_run_badge = (
+                f'<span class="meta-chip">Ran {esc(ag["last_run"])}</span>'
+                if ag.get("last_run") and ag.get("status") == "active" else ""
+            )
             agent_rows.append(
                 '<div class="a-card">'
                 '<div class="a-top">'
@@ -357,6 +363,7 @@ def render_dashboard_markdown(state: dict[str, Any], live: dict[str, Any]) -> st
                 f'<div class="a-purpose">{esc(ag["purpose"])}</div>'
                 '<div class="a-meta">'
                 f'<span class="meta-chip">{ICO["clock"]}<span>{esc(ag.get("schedule", ""))}</span></span>'
+                f'{last_run_badge}'
                 f'{extra_badge}'
                 '</div>'
                 '</div>'
@@ -517,22 +524,18 @@ def render_dashboard_markdown(state: dict[str, Any], live: dict[str, Any]) -> st
   }}
   .g-meta {{
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: baseline;
     gap: 8px;
     flex-wrap: wrap;
   }}
   .meta-note {{
     font-size: 11px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 190px;
+    line-height: 1.35;
   }}
   .board {{
     display: grid;
-    grid-template-columns: repeat(5, minmax(248px, 1fr));
+    grid-template-columns: repeat({1 + len(state.get("properties") or [])}, minmax(248px, 1fr));
     gap: 10px;
     overflow-x: auto;
     padding-bottom: 6px;
@@ -872,6 +875,13 @@ def main() -> None:
     ap.add_argument("--reason", default="", help="SmallDocs Cloud edit reason")
     args = ap.parse_args()
 
+    lock_path = ROOT / "docs" / ".network-dashboard.lock"
+    with open(lock_path, "w") as lock_f:
+        fcntl.flock(lock_f, fcntl.LOCK_EX)
+        _run_update(args)
+
+
+def _run_update(args: argparse.Namespace) -> None:
     state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
     today_iso = datetime.date.today().isoformat()
     reason_parts = []
