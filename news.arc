@@ -926,6 +926,7 @@
           "<a href=\"/2026\" data-hub-link=\"footer:2026\">2026 in Review</a>"
           "<a href=\"/today\" data-hub-link=\"footer:today\">Today</a>"
           "<a href=\"/archive\" data-hub-link=\"footer:archive\">Archive</a>"
+          "<a href=\"/sources\" data-hub-link=\"footer:sources\">Sources</a>"
           "<a href=\"/topics\" data-hub-link=\"footer:topics\">Topics</a>"
           "<a href=\"/podcasts\" data-hub-link=\"footer:podcasts\">Podcasts</a>"
           "<a href=\"/this-week\" data-hub-link=\"footer:this-week\">This Week</a>"

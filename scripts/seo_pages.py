@@ -747,6 +747,7 @@ def render_layout(
         <a href="/value">Value</a>
         <a href="/regions">Regions</a>
         <a href="/stocks">Stocks</a>
+        <a href="/sources">Sources</a>
         <a href="/rss">RSS</a>
         <a href="/subscribe">Subscribe</a>
         <a href="/submit">Submit</a>
@@ -886,6 +887,11 @@ class TraderSEO:
             if tslug.endswith(".xml"):
                 tslug = tslug[:-4]
             return self.render_topic_rss(tslug)
+        if clean_path.startswith("/rss/source/"):
+            sdom = unquote(clean_path.split("/", 3)[3]).strip().lower()
+            if sdom.endswith(".xml"):
+                sdom = sdom[:-4]
+            return self.render_source_rss(sdom)
         if clean_path.startswith("/rss/"):
             cat = clean_path.split("/", 2)[2].lower()
             if cat in ("macro", "company", "technical", "podcasts"):
@@ -893,6 +899,11 @@ class TraderSEO:
             return 404, "text/plain; charset=utf-8", "Unknown RSS feed"
         if clean_path == "/topics":
             return 200, "text/html; charset=utf-8", self.render_topics_page()
+        if clean_path == "/sources":
+            return 200, "text/html; charset=utf-8", self.render_sources_page()
+        if clean_path.startswith("/source/"):
+            sdom = unquote(clean_path.split("/", 2)[2]).strip().lower()
+            return self.render_source_page(sdom)
         if clean_path == "/podcasts":
             return 200, "text/html; charset=utf-8", self.render_podcasts_page()
         if clean_path.startswith("/topic/"):
@@ -999,6 +1010,7 @@ class TraderSEO:
             f"- [Global Stocks Directory]({SITE_URL}/stocks): Dedicated stock news & fundamentals pages (`/stock/<TICKER>`).",
             f"- [Curated Trading & Macro Podcasts]({SITE_URL}/podcasts): Daily curated finance & macro podcast directory with direct Spotify & Apple Podcasts links and dedicated RSS (`/rss/podcasts`).",
             f"- [Curated Market Topics]({SITE_URL}/topics): Dedicated topic hubs and per-topic RSS feeds (`/topic/<slug>`, `/rss/topic/<slug>`) across semiconductors, AI infrastructure, earnings, valuation, energy, credit, and more.",
+            f"- [Curated Publications & Sources Directory]({SITE_URL}/sources): Every central bank, institutional research desk, macro newsletter, and financial publication tracked on Trader News, with per-source archive pages (`/source/<domain>`) and RSS feeds (`/rss/source/<domain>`).",
             "",
             "## Live Global Indexes",
         ]
@@ -1049,10 +1061,13 @@ class TraderSEO:
             ("/sectors", today, "daily", "0.9"),
             ("/stocks", today, "daily", "0.85"),
             ("/topics", today, "daily", "0.85"),
+            ("/sources", today, "daily", "0.85"),
             ("/podcasts", today, "daily", "0.85"),
         ]
         for tslug, tinfo in self._top_topics(min_count=2, limit=80):
             urls.append((f"/topic/{quote(tslug)}", tinfo["latest_date"] or today, "daily", "0.75"))
+        for sdom, sinfo in self._top_sources(min_count=2, limit=100):
+            urls.append((f"/source/{quote(sdom)}", sinfo["latest_date"] or today, "daily", "0.75"))
         for d_iso in self._daily_edition_dates()[:30]:
             urls.append((f"/daily/{d_iso}", d_iso, "weekly", "0.75"))
         for r_slug, _, _, _ in MARKET_REGIONS:
@@ -1152,11 +1167,16 @@ class TraderSEO:
                 when = datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).strftime("%b %d, %Y").replace(" 0", " ")
             except Exception:
                 pass
+        dom = self._norm_source_domain(u)
+        src_html = (
+            f'<a href="/source/{esc(quote(dom))}" style="color:inherit;text-decoration:none;font-weight:600">{esc(src)}</a>'
+            if dom else f"<span>{esc(src)}</span>"
+        )
         discuss = f'<a href="/item?id={a["id"]}">Discuss</a>' if a.get("id") else ""
         return (
             '<div class="seo-row-card"><div>'
             f'<div class="seo-row-title"><a href="{esc(with_ref(u))}" target="_blank" rel="nofollow ugc noopener">{esc(t)}</a></div>'
-            f'<div class="seo-row-meta"><span>{esc(src)}</span>'
+            f'<div class="seo-row-meta">{src_html}'
             + (f"<span>{esc(cat)}</span>" if cat else "")
             + (f"<span>{esc(when)}</span>" if when else "")
             + f"{discuss}</div></div></div>"
@@ -2147,6 +2167,300 @@ class TraderSEO:
         ranked.sort(key=lambda kv: (len(kv[1]["articles"]), kv[1]["latest_ts"]), reverse=True)
         return ranked[:limit]
 
+    @staticmethod
+    def _norm_source_domain(url_or_dom: str) -> str:
+        raw = (url_or_dom or "").strip().lower()
+        if not raw:
+            return ""
+        host = domain_of(raw) if "://" in raw else raw.split("/")[0].split(":")[0]
+        for pref in ("www.", "m.", "amp."):
+            if host.startswith(pref):
+                host = host[len(pref):]
+        if host in SISTER_HOSTS or not re.match(r"^[a-z0-9][a-z0-9.-]{2,100}\.[a-z]{2,16}$", host):
+            return ""
+        return host
+
+    def _build_source_index(self) -> dict[str, dict[str, Any]]:
+        skip_tags = {"macro", "opinion", "technical", "company", "podcast", "funding", "news", "trendfocus"}
+        arts = fetch_arc_articles()
+        sources: dict[str, dict[str, Any]] = {}
+        for a in arts:
+            dom = self._norm_source_domain(a.get("url") or "")
+            if not dom:
+                continue
+            ts = int(a.get("time") or 0)
+            dt = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d") if ts else ""
+            cat = str(a.get("category") or "markets").strip().lower()
+            src_name = str(a.get("source") or "").strip()
+            entry = sources.setdefault(dom, {
+                "domain": dom,
+                "names": Counter(),
+                "articles": [],
+                "categories": Counter(),
+                "topics": Counter(),
+                "latest_ts": 0,
+                "latest_date": "",
+            })
+            if src_name and src_name.lower() != dom:
+                entry["names"][src_name] += 1
+            entry["articles"].append(a)
+            entry["categories"][cat] += 1
+            for t in (a.get("tags") or []):
+                tl = str(t).strip().lower()
+                if tl and tl not in skip_tags and not tl.startswith("geo:") and re.match(r"^[a-z0-9][a-z0-9-]{1,48}$", tl):
+                    entry["topics"][tl] += 1
+            if ts > entry["latest_ts"]:
+                entry["latest_ts"] = ts
+                entry["latest_date"] = dt
+        for dom, entry in sources.items():
+            entry["articles"].sort(key=lambda x: int(x.get("time") or 0), reverse=True)
+            entry["label"] = entry["names"].most_common(1)[0][0] if entry["names"] else dom
+            entry["primary_cat"] = entry["categories"].most_common(1)[0][0] if entry["categories"] else "markets"
+        return sources
+
+    def _top_sources(self, min_count: int = 2, limit: int = 120) -> list[tuple[str, dict[str, Any]]]:
+        smap = self._build_source_index()
+        ranked = [(k, v) for k, v in smap.items() if len(v["articles"]) >= min_count]
+        ranked.sort(key=lambda kv: (len(kv[1]["articles"]), kv[1]["latest_ts"]), reverse=True)
+        return ranked[:limit]
+
+    def render_source_rss(self, raw_domain: str) -> tuple[int, str, str]:
+        dom = self._norm_source_domain(raw_domain)
+        smap = self._build_source_index()
+        info = smap.get(dom)
+        if not info:
+            return 404, "text/plain; charset=utf-8", "Unknown source RSS feed"
+        label = info["label"]
+        items_xml = []
+        for a in info["articles"][:50]:
+            title = a.get("title") or "Untitled"
+            link = a.get("url") or f"{SITE_URL}/"
+            comments = f"{SITE_URL}/item?id={a['id']}" if a.get("id") else SITE_URL
+            ts = int(a.get("time") or time.time())
+            pub_date = email.utils.formatdate(ts, usegmt=True)
+            cat = (a.get("category") or "markets").title()
+            desc = f"{label} ({dom}) — {cat} coverage curated on {SITE_NAME}."
+            items_xml.append("\n".join([
+                "    <item>",
+                f"      <title>{esc(title)}</title>",
+                f"      <link>{esc(link)}</link>",
+                f'      <guid isPermaLink="false">{esc(link)}</guid>',
+                f"      <pubDate>{esc(pub_date)}</pubDate>",
+                f"      <comments>{esc(comments)}</comments>",
+                f"      <description>{esc(desc)}</description>",
+                "    </item>",
+            ]))
+        xml = "\n".join([
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+            "  <channel>",
+            f"    <title>{esc(label)} ({esc(dom)}) — Curated on {SITE_NAME}</title>",
+            f"    <link>{SITE_URL}/source/{esc(quote(dom))}</link>",
+            f'    <atom:link href="{SITE_URL}/rss/source/{esc(quote(dom))}" rel="self" type="application/rss+xml" />',
+            f"    <description>Curated market &amp; macro stories from {esc(label)} ({esc(dom)}) tracked on {SITE_NAME}.</description>",
+            *items_xml,
+            "  </channel>",
+            "</rss>",
+        ])
+        return 200, "application/rss+xml; charset=utf-8", xml
+
+    def render_sources_page(self) -> str:
+        ranked = self._top_sources(min_count=2, limit=150)
+        total_stories = sum(len(info["articles"]) for _, info in ranked)
+        cat_counts: Counter = Counter(info["primary_cat"] for _, info in ranked)
+        lucide_rss = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_search = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+        cat_btns = [
+            f'<button type="button" class="seo-chip is-src-filter is-active" data-cat="all" style="cursor:pointer;background:var(--seo-accent);color:#fff;border-color:var(--seo-accent)"><strong>All Sources</strong> ({len(ranked)})</button>'
+        ]
+        for cname, ccnt in cat_counts.most_common(8):
+            cat_btns.append(
+                f'<button type="button" class="seo-chip is-src-filter" data-cat="{esc(cname)}" style="cursor:pointer">'
+                f'<strong>{esc(cname.title())}</strong> <span style="opacity:.7;font-size:12px">({ccnt})</span></button>'
+            )
+        rows = []
+        for dom, info in ranked:
+            fav = f"https://www.google.com/s2/favicons?domain={quote(dom)}&sz=32"
+            lbl = info["label"]
+            pcat = info["primary_cat"]
+            sub_dom = f' <span style="color:var(--seo-muted);font-size:12px;font-weight:400">{esc(dom)}</span>' if lbl.lower() != dom else ""
+            rows.append(
+                f'<tr class="src-hub-row" data-cat="{esc(pcat)}" data-q="{esc((lbl + " " + dom + " " + pcat).lower())}">'
+                f'<td><a href="/source/{esc(quote(dom))}" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--seo-ink)">'
+                f'<img src="{esc(fav)}" alt="" width="16" height="16" loading="lazy" style="border-radius:3px;flex-shrink:0">'
+                f'<strong>{esc(lbl)}</strong>{sub_dom}</a></td>'
+                f'<td><span class="seo-chip" style="padding:2px 8px;font-size:11.5px">{esc(pcat.title())}</span></td>'
+                f'<td class="seo-num">{len(info["articles"])}</td>'
+                f'<td>{esc(info["latest_date"] or "—")}</td>'
+                f'<td><a href="/rss/source/{esc(quote(dom))}" style="display:inline-flex;align-items:center;gap:4px">{lucide_rss}<span>RSS</span></a></td>'
+                f'</tr>'
+            )
+        faq_html, faq_ld = render_faq_card_and_ld([
+            ("Which finance, macro, and quant sources does Trader News curate?", f"Trader News tracks {len(ranked)} recurring primary publications, central banks, research institutes, and independent market writers—including " + ", ".join(info["label"] for _, info in ranked[:6]) + "."),
+            ("Can I subscribe to a single publication via RSS?", f"Yes. Every publication page at {SITE_URL}/source/<domain> includes a dedicated RSS 2.0 feed at {SITE_URL}/rss/source/<domain>, or you can import all 4 news.fyi sites in one click via {SITE_URL}/network.opml."),
+        ])
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"Curated Finance, Macro & Quant Sources Directory | {SITE_NAME}",
+            "url": f"{SITE_URL}/sources",
+            "description": f"Directory of {len(ranked)} primary central banks, institutional research desks, financial publications, and independent macro writers tracked on {SITE_NAME}.",
+        }
+        filter_js = """<script>(function(){
+var activeCat='all',q='';
+var inp=document.getElementById('src-search-input');
+var btns=document.querySelectorAll('.is-src-filter');
+var rows=document.querySelectorAll('.src-hub-row');
+function apply(){
+  var shown=0;
+  rows.forEach(function(r){
+    var ok=(activeCat==='all'||r.getAttribute('data-cat')===activeCat)&&(!q||(r.getAttribute('data-q')||'').indexOf(q)!==-1);
+    r.style.display=ok?'':'none';
+    if(ok)shown++;
+  });
+  var cnt=document.getElementById('src-shown-count');
+  if(cnt)cnt.textContent=shown+' publications';
+}
+btns.forEach(function(b){b.addEventListener('click',function(){
+  activeCat=b.getAttribute('data-cat')||'all';
+  btns.forEach(function(x){var on=x===b;x.style.background=on?'var(--seo-accent)':'';x.style.color=on?'#fff':'';x.style.borderColor=on?'var(--seo-accent)':'';});
+  apply();
+});});
+if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerCase();apply();});
+})();</script>"""
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Sources</span></nav>
+<section class="seo-hero">
+  <h1 class="seo-h1">Curated Finance, Macro &amp; Quant Sources</h1>
+  <p class="seo-sub">Every central bank, institutional research desk, earnings feed, and independent markets publication tracked on Trader News—with full archives and per-source RSS feeds.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Publications</div><div class="seo-stat-v">{len(ranked)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{total_stories:,}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Per-Source RSS</div><div class="seo-stat-v">100%</div></div>
+  </div>
+</section>
+<div class="seo-card" style="margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+    <div class="seo-chip-list" style="margin:0">{"".join(cat_btns)}</div>
+    <label style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--seo-border);border-radius:8px;padding:6px 10px;background:var(--seo-surface)">
+      {lucide_search}
+      <input id="src-search-input" type="search" placeholder="Filter publications..." style="border:0;outline:0;background:transparent;color:var(--seo-ink);font-size:13px;width:180px">
+    </label>
+  </div>
+  <div style="font-size:12.5px;color:var(--seo-muted);margin-bottom:10px" id="src-shown-count">{len(ranked)} publications</div>
+  <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Publication</th><th>Primary Beat</th><th class="seo-num">Stories</th><th>Latest</th><th>Feed</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+</div>
+{self._follow_strip_html()}
+{faq_html}
+{filter_js}"""
+        return render_layout(
+            title=f"Best Finance, Macro & Quant Sources ({len(ranked)} Publications) | {SITE_NAME}",
+            description=f"Browse {len(ranked)} curated central banks, macro research desks, quantitative finance journals, and investing publications tracked on Trader News with dedicated RSS feeds.",
+            canonical_path="/sources",
+            body_html=body,
+            json_ld=[col_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="sources",
+        )
+
+    def render_source_page(self, raw_domain: str) -> tuple[int, str, str]:
+        dom = self._norm_source_domain(raw_domain)
+        smap = self._build_source_index()
+        info = smap.get(dom)
+        if not info:
+            return 404, "text/html; charset=utf-8", render_layout(
+                title=f"Source Not Found | {SITE_NAME}",
+                description="Publication source not found on Trader News.",
+                canonical_path=f"/source/{raw_domain}",
+                body_html='<section class="seo-hero"><h1 class="seo-h1">Publication not found</h1><p class="seo-sub">Browse all curated publications in the <a href="/sources">Sources Directory</a>.</p></section>',
+                noindex=True,
+            )
+        label = info["label"]
+        arts = info["articles"]
+        pcat = info["primary_cat"]
+        fav = f"https://www.google.com/s2/favicons?domain={quote(dom)}&sz=64"
+        lucide_rss = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>'
+        lucide_copy = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>'
+        lucide_ext = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>'
+        top_topics = info["topics"].most_common(10)
+        topic_chips = "".join(
+            f'<a class="seo-chip" href="/topic/{esc(quote(t))}">#{esc(t)} <span style="color:var(--seo-muted);font-size:12px">({c})</span></a>'
+            for t, c in top_topics
+        )
+        rel_sources = [
+            (od, oi) for od, oi in smap.items()
+            if od != dom and oi["primary_cat"] == pcat and len(oi["articles"]) >= 2
+        ]
+        rel_sources.sort(key=lambda kv: (len(kv[1]["articles"]), kv[1]["latest_ts"]), reverse=True)
+        rel_chips = "".join(
+            f'<a class="seo-chip" href="/source/{esc(quote(od))}">{esc(oi["label"])} <span style="color:var(--seo-muted);font-size:12px">({len(oi["articles"])})</span></a>'
+            for od, oi in rel_sources[:12]
+        )
+        rss_url = f"{SITE_URL}/rss/source/{quote(dom)}"
+        md_brief = "\n".join(
+            [f"## {label} ({dom}) — Curated on {SITE_NAME}", ""]
+            + [f"- [{a.get('title', '')}]({a.get('url', '')})" for a in arts[:8]]
+            + [f"\nArchive: {SITE_URL}/source/{dom} | RSS: {rss_url}"]
+        )
+        faq_html, faq_ld = render_faq_card_and_ld([
+            (f"What stories from {label} ({dom}) does Trader News cover?", f"Trader News has curated {len(arts)} {pcat} stories from {label} ({dom}), including: " + "; ".join(str(a.get("title") or "") for a in arts[:3]) + "."),
+            (f"How do I follow {label} via RSS on Trader News?", f"Add {rss_url} to Feedly, Inoreader, or NetNewsWire for curated updates from {label}, or browse all tracked publications at {SITE_URL}/sources."),
+        ])
+        col_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{label} ({dom}) — Curated Archive on {SITE_NAME}",
+            "url": f"{SITE_URL}/source/{dom}",
+            "dateModified": info["latest_date"] or datetime.date.today().isoformat(),
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(arts),
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": a.get("title") or "", "url": a.get("url") or f"{SITE_URL}/source/{dom}"}
+                    for i, a in enumerate(arts[:15], 1)
+                ],
+            },
+        }
+        body = f"""
+<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/sources">Sources</a><span>/</span><span>{esc(dom)}</span></nav>
+<section class="seo-hero">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+    <img src="{esc(fav)}" alt="" width="32" height="32" style="border-radius:7px;border:1px solid var(--seo-border)">
+    <div>
+      <h1 class="seo-h1" style="margin:0">{esc(label)}</h1>
+      <div style="font-size:13px;color:var(--seo-muted)">{esc(dom)} · Primary beat: {esc(pcat.title())}</div>
+    </div>
+  </div>
+  <p class="seo-sub">Every curated article, research note, and market link from {esc(label)} ({esc(dom)}) archived on Trader News.</p>
+  <div class="seo-stats">
+    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Latest Curated</div><div class="seo-stat-v" style="font-size:15px">{esc(info["latest_date"] or "—")}</div></div>
+    <div class="seo-stat"><div class="seo-stat-k">Primary Beat</div><div class="seo-stat-v" style="font-size:15px">{esc(pcat.title())}</div></div>
+  </div>
+  <div class="seo-share-bar">
+    <button type="button" class="seo-cta-btn" data-copy-text="{esc(rss_url)}">{lucide_copy}<span>Copy Source RSS</span></button>
+    <a class="seo-share-btn" href="/rss/source/{esc(quote(dom))}">{lucide_rss}<span>RSS XML</span></a>
+    <a class="seo-share-btn" href="{esc(with_ref('https://' + dom))}" target="_blank" rel="nofollow ugc noopener"><span>Visit {esc(dom)}</span>{lucide_ext}</a>
+    <button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">{lucide_copy}<span>Copy Markdown</span></button>
+  </div>
+</section>
+{f'<div class="seo-card" style="margin-bottom:18px"><h2>Topics Covered by {esc(label)}</h2><div class="seo-chip-list">{topic_chips}</div></div>' if topic_chips else ''}
+<div class="seo-card" style="margin-bottom:18px">
+  <h2>Curated Archive ({len(arts)} Stories)</h2>
+  <div class="seo-list">{"".join(self._article_row_html(a) for a in arts[:80])}</div>
+</div>
+{f'<div class="seo-card" style="margin-bottom:18px"><h2>Related {esc(pcat.title())} Publications</h2><div class="seo-chip-list">{rel_chips}</div></div>' if rel_chips else ''}
+{self._follow_strip_html()}
+{faq_html}"""
+        return 200, "text/html; charset=utf-8", render_layout(
+            title=f"{label} ({dom}) — {len(arts)} Curated Market Articles & RSS | {SITE_NAME}",
+            description=f"Browse {len(arts)} curated {pcat} stories and research notes from {label} ({dom}) on Trader News, with a dedicated RSS feed.",
+            canonical_path=f"/source/{dom}",
+            body_html=body,
+            json_ld=[col_ld] + ([faq_ld] if faq_ld else []),
+            active_nav="sources",
+            noindex=(len(arts) < 2),
+        )
+
     def render_topic_rss(self, slug: str) -> tuple[int, str, str]:
         tmap = self._build_topic_index()
         info = tmap.get(slug)
@@ -3116,10 +3430,11 @@ class TraderSEO:
 </div>
 <div class="seo-card">
   <h2>Per-Stock &amp; Per-Topic Feeds</h2>
-  <p style="margin:0 0 10px;font-size:14px;color:var(--seo-muted)">Every stock page (<code>/rss/stock/NVDA</code>) and topic hub (<code>/rss/topic/semiconductors</code>) has its own dedicated RSS 2.0 feed.</p>
+  <p style="margin:0 0 10px;font-size:14px;color:var(--seo-muted)">Every stock page (<code>/rss/stock/NVDA</code>), topic hub (<code>/rss/topic/semiconductors</code>), and publication (<code>/rss/source/federalreserve.gov</code>) has its own dedicated RSS 2.0 feed.</p>
   <div class="seo-chip-list">
     <a class="seo-chip" href="/today">Today's Briefing</a>
     <a class="seo-chip" href="/archive">Daily Archive</a>
+    <a class="seo-chip" href="/sources">All Sources</a>
     <a class="seo-chip" href="/topics">All Topics</a>
     <a class="seo-chip" href="/stocks">All Stocks</a>
     <a class="seo-chip" href="https://venturenews.fyi/subscribe">Venture News Feeds</a>
