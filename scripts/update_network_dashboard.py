@@ -32,6 +32,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "docs" / "network-dashboard-state.json"
+STANDALONE_STATE_PATH = Path("/Users/mac/code/news-mission-control/data/state.json")
 MD_PATH = ROOT / "docs" / "NEWS_NETWORK_DASHBOARD.md"
 SIDECAR_DATA_DIR = Path.home() / ".gemini" / "antigravity" / "sidecar_data"
 BACKUP_LOG_PATH = Path.home() / "Backups" / "news-sites" / "backup.log"
@@ -931,7 +932,12 @@ def _run_update(args: argparse.Namespace) -> None:
 
     live = collect_live_snapshot(state)
     state["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    STATE_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    serialized = json.dumps(state, indent=2, ensure_ascii=False) + "\n"
+    STATE_PATH.write_text(serialized, encoding="utf-8")
+    if STANDALONE_STATE_PATH.parent.is_dir():
+        tmp = STANDALONE_STATE_PATH.with_suffix(".json.tmp")
+        tmp.write_text(serialized, encoding="utf-8")
+        os.replace(tmp, STANDALONE_STATE_PATH)
 
     md = render_dashboard_markdown(state, live)
     MD_PATH.write_text(md, encoding="utf-8")
