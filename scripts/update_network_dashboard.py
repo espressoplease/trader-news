@@ -872,7 +872,9 @@ def main() -> None:
     ap.add_argument("--action", help="1-line action for user")
     ap.add_argument("--resolve-blocker", help="Blocker id to remove")
     ap.add_argument("--mark-reviewed", help="Mark a traction page reviewed (format: <site-id>:<path>)")
-    ap.add_argument("--note", default="Reviewed", help="Short review note for --mark-reviewed")
+    ap.add_argument("--list-pending-notes", action="store_true", help="Print pending founder notes per agent as JSON and exit")
+    ap.add_argument("--apply-note", help="Mark an agent note applied by note ID")
+    ap.add_argument("--note", default="Reviewed", help="Short note for --mark-reviewed or --apply-note")
     ap.add_argument("--sync", action="store_true", help="Fetch live 4-site stats, regenerate MD, and push to SmallDocs Cloud")
     ap.add_argument("--open", dest="open_browser", action="store_true", help="Open in browser on sdoc save (default: headless --no-open)")
     ap.add_argument("--reason", default="", help="SmallDocs Cloud edit reason")
@@ -932,15 +934,34 @@ def _run_update(args: argparse.Namespace) -> None:
         if len(state["blockers"]) < before:
             reason_parts.append(f"Resolved blocker {args.resolve_blocker}")
 
-    # Preserve reviewed_pages toggled in the standalone Mission Control web UI
+    # Preserve reviewed_pages & agent_notes toggled in the standalone Mission Control web UI
     merged_reviews: dict[str, Any] = dict(state.get("reviewed_pages") or {})
+    merged_notes: dict[str, Any] = dict(state.get("agent_notes") or {})
     if STANDALONE_STATE_PATH.is_file():
         try:
             sa = json.loads(STANDALONE_STATE_PATH.read_text(encoding="utf-8"))
             if isinstance(sa.get("reviewed_pages"), dict):
                 merged_reviews.update(sa["reviewed_pages"])
+            if isinstance(sa.get("agent_notes"), dict):
+                merged_notes = dict(sa["agent_notes"])
         except Exception:
             pass
+    if args.list_pending_notes:
+        pend = []
+        for aid, nlist in merged_notes.items():
+            for n in nlist or []:
+                if n.get("status") != "applied":
+                    pend.append({"agentId": aid, **n})
+        print(json.dumps({"ok": True, "count": len(pend), "notes": pend}, indent=2))
+        return
+    if args.apply_note:
+        for aid, nlist in merged_notes.items():
+            for n in nlist or []:
+                if n.get("id") == args.apply_note:
+                    n["status"] = "applied"
+                    n["applied_at"] = today_iso
+                    n["applied_note"] = trim_brief(args.note, max_words=14)
+                    reason_parts.append(f"Applied note {args.apply_note} ({aid})")
     if args.mark_reviewed and ":" in args.mark_reviewed:
         merged_reviews[args.mark_reviewed.strip()] = {
             "reviewed_at": today_iso,
@@ -948,6 +969,7 @@ def _run_update(args: argparse.Namespace) -> None:
         }
         reason_parts.append(f"Reviewed {args.mark_reviewed.strip()}")
     state["reviewed_pages"] = merged_reviews
+    state["agent_notes"] = merged_notes
 
     live = collect_live_snapshot(state)
     state["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
