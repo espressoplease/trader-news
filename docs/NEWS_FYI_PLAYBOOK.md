@@ -27,13 +27,21 @@ flowchart LR
 
 | Site | Domain | Local Repo | `r5c` Path | Sharc Port (SBCL) | Python Sidecar Port | Systemd Units | Status |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| **AllTheNews (Hub & SSO)** | `allthenews.fyi` | `/Users/mac/code/allthenews` | `/home/deploy/apps/allthenews` | — | **`8780`** | `allthenews` | **Live** |
 | **Trader News** | `tradernews.fyi` | `/Users/mac/code/sharc` *(push: `trader-news main`)* | `/home/deploy/apps/trader-news` | `8080` | `8766` | `trader-news`, `trader-news-market` | Live |
 | **Venture News** | `venturenews.fyi` | `/Users/mac/code/venture-news` *(push: `origin main`)* | `/home/deploy/apps/venture-news` | `8081` | `8767` | `venture-news`, `venture-news-data` | Live |
 | **ML News** | `mlnews.fyi` | `/Users/mac/code/ml-news` *(push: `origin main`)* | `/home/deploy/apps/ml-news` | `8082` | `8768` | `ml-news`, `ml-news-data` | Live |
-| **F1 News** | `f1news.fyi` | `/Users/mac/code/f1-news` *(push: `origin main`)* | `/home/deploy/apps/f1-news` | **`8083`** | **`8769`** | `f1-news`, `f1-news-data` | **Live on `r5c`** *(pending DNS flip → Certbot)* |
+| **F1 News** | `f1news.fyi` | `/Users/mac/code/f1-news` *(push: `origin main`)* | `/home/deploy/apps/f1-news` | `8083` | `8769` | `f1-news`, `f1-news-data` | **Live** |
 | *Future Site N* | `<topic>news.fyi` | `/Users/mac/code/<topic>-news` | `/home/deploy/apps/<topic>-news` | `8084+` | `8770+` | `<topic>-news`, `<topic>-news-data` | Register w/ Boss Chat |
 
-> **Important Protected Files (Never Overwrite or Commit):** On `r5c`, `arc/hpw`, `arc/uids`, `arc/max-uid`, `arc/admins`, `arc/hmac-key`, `arc/cooks`, and `arc/news/google-oauth.json` hold live user auth & OAuth state. Never push/pull or rsync over them (`ml-news/deploy/deploy-r5c.sh` shows the exact safe exclude flags).
+> **Important Protected Files (Never Overwrite or Commit):** On `r5c`, `arc/hpw`, `arc/uids`, `arc/max-uid`, `arc/admins`, `arc/hmac-key`, `arc/cooks`, `arc/news/google-oauth.json`, and `arc/news/sso-config.json` (plus `/home/deploy/apps/allthenews/data/{auth.sqlite3,google-oauth.json,sso-secret.key}`) hold live user auth & SSO state. Never push/pull or rsync over them (`ml-news/deploy/deploy-r5c.sh` shows the exact safe exclude flags).
+
+### Centralized Google-Only SSO (`allthenews.fyi`)
+All `news.fyi` sites share **one centralized Google-only account system** hosted at **`https://allthenews.fyi`** (`127.0.0.1:8780`, SQLite WAL `data/auth.sqlite3`). Open username/password registration and password login are disabled network-wide to eliminate automated spam accounts.
+- **How a new vertical joins SSO (ZERO Google Cloud Console edits needed!):**
+  1. Add the new site object to `/home/deploy/apps/allthenews/data/sites.json` and restart `allthenews.service`.
+  2. Create `/home/deploy/apps/<new-app>/arc/news/sso-config.json` (`chmod 600`) with `{hub_url, exchange_url, bind_url, site_host, secret}` using `/home/deploy/apps/allthenews/data/sso-secret.key`.
+  3. Because the new app clones `google-oauth.arc`, `app.arc`, `news.arc`, and `*-explorer.js` from an existing site, `/login`, `/oauth-google`, `/sso-callback`, `/logout`, and signed-in topbar hops via `https://allthenews.fyi/go?to=...` work automatically!
 
 ---
 
