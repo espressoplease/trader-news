@@ -339,18 +339,22 @@
     left.appendChild(navWrap);
     inner.appendChild(left);
     var right = document.createElement('div'); right.className = 'trader-topbar-right';
+    var isSignedIn = Boolean(accountSpan && accountSpan.querySelector('#me'));
+    function sisterHref(u) {
+      return isSignedIn ? ('https://allthenews.fyi/go?to=' + encodeURIComponent(u + '/')) : u;
+    }
     var sisterLink = document.createElement('a');
-    sisterLink.href = 'https://venturenews.fyi';
+    sisterLink.href = sisterHref('https://venturenews.fyi');
     sisterLink.className = 'topbar-sister-link is-venture';
     sisterLink.innerHTML = '<span>Venture News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(sisterLink);
     var mlLink = document.createElement('a');
-    mlLink.href = 'https://mlnews.fyi';
+    mlLink.href = sisterHref('https://mlnews.fyi');
     mlLink.className = 'topbar-sister-link is-ml';
     mlLink.innerHTML = '<span>ML News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(mlLink);
     var f1Link = document.createElement('a');
-    f1Link.href = 'https://f1news.fyi';
+    f1Link.href = sisterHref('https://f1news.fyi');
     f1Link.className = 'topbar-sister-link is-f1';
     f1Link.innerHTML = '<span>F1 News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(f1Link);

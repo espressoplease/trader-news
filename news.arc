@@ -2337,6 +2337,8 @@
                 (posmatch "://www.mlnews.fyi" low)
                 (posmatch "://f1news.fyi" low)
                 (posmatch "://www.f1news.fyi" low)
+                (posmatch "://allthenews.fyi" low)
+                (posmatch "://www.allthenews.fyi" low)
                 (posmatch "://x.com/intent/" low)
                 (posmatch "://twitter.com/intent/" low))
             url
@@ -4901,39 +4903,51 @@ brackets&gt; and it should work.<br><br>")
 (def login-page (switch (o msg nil) (o afterward hello-page)
                         (o acct arg!acct) (o pw arg!pw) (o validate))
   (withs (both      (is switch 'both)
+          gonly     (and (bound 'google-only-auth?) (google-only-auth?))
           err-msg   (or msg (and (bound 'google-oauth-error-msg) (google-oauth-error-msg arg!gerr)))
           goto-dest (if (acons afterward) (cadr afterward) (safe-goto arg!goto "/")))
     (minipage (if (is switch 'register) "Create account" "Sign in")
-      (tag (div class (if both "auth-shell" "auth-shell is-narrow"))
+      (tag (div class (if (and both (no gonly)) "auth-shell" "auth-shell is-narrow"))
         (tag (div class "auth-head")
           (tag (h1 class "auth-title")
             (pr (if (is switch 'register)
                     (+ "Join " this-site*)
                     (+ "Welcome to " this-site*))))
           (tag (p class "auth-sub")
-            (pr "Sign in to upvote stories, submit links, comment, and join live community chat.")))
+            (pr (if gonly
+                    "One Google account signs you in across AllTheNews — Trader News, Venture News, ML News, and F1 News."
+                    "Sign in to upvote stories, submit links, comment, and join live community chat."))))
         (when err-msg
           (tag (div class "auth-alert") (pr err-msg)))
-        (when (bound 'google-signin-button)
-          (google-signin-button goto-dest))
-        (tag (div class (if both "auth-grid" "auth-grid is-single"))
-          (when (in switch 'login 'both)
+        (if gonly
             (tag (div class "auth-card")
-              (tag (h2 class "auth-card-title") (pr "Sign in"))
-              (tag (p class "auth-card-sub") (pr "Already have an account? Welcome back."))
-              (fnform {login-handler switch afterward}
-                      {auth-fields 'login "Sign in" acct pw t}
-                      (acons afterward))))
-          (when (in switch 'register 'both)
-            (tag (div class "auth-card is-register")
-              (tag (h2 class "auth-card-title") (pr "Create account"))
-              (tag (p class "auth-card-sub") (pr "Takes ten seconds. No email required."))
-              (fnform {create-handler switch afterward}
-                      {do (auth-fields 'register "Create account" acct pw nil)
-                          (when (and validate recaptcha-widget)
-                            (tag (div class "auth-captcha")
-                              (recaptcha-widget)))}
-                      (acons afterward)))))))))
+              (when (bound 'google-signin-button)
+                (google-signin-button goto-dest))
+              (tag (p class "form-hint")
+                (pr "No passwords needed. Existing accounts are linked automatically via ")
+                (tag (a href "https://allthenews.fyi") (pr "allthenews.fyi"))
+                (pr ".")))
+            (do
+              (when (bound 'google-signin-button)
+                (google-signin-button goto-dest))
+              (tag (div class (if both "auth-grid" "auth-grid is-single"))
+                (when (in switch 'login 'both)
+                  (tag (div class "auth-card")
+                    (tag (h2 class "auth-card-title") (pr "Sign in"))
+                    (tag (p class "auth-card-sub") (pr "Already have an account? Welcome back."))
+                    (fnform {login-handler switch afterward}
+                            {auth-fields 'login "Sign in" acct pw t}
+                            (acons afterward))))
+                (when (in switch 'register 'both)
+                  (tag (div class "auth-card is-register")
+                    (tag (h2 class "auth-card-title") (pr "Create account"))
+                    (tag (p class "auth-card-sub") (pr "Takes ten seconds. No email required."))
+                    (fnform {create-handler switch afterward}
+                            {do (auth-fields 'register "Create account" acct pw nil)
+                                (when (and validate recaptcha-widget)
+                                  (tag (div class "auth-captcha")
+                                    (recaptcha-widget)))}
+                            (acons afterward)))))))))))
 
 (newsop forgot (id)
   (minipage "Reset password"

@@ -448,24 +448,28 @@
           (acons afterward)))
 
 (def login-handler (switch afterward)
-  (with (user arg!acct pw arg!pw)
-    (unless (me user) (logout-user))
-    (aif (good-login user pw (ip))
-         (login it (ip) (car:user->cookies* it) afterward)
-         (failed-login switch "Bad login." afterward))))
+  (if (and (bound 'google-only-auth?) (google-only-auth?))
+      (failed-login switch "Password sign-in has been retired. Please continue with Google." afterward)
+      (with (user arg!acct pw arg!pw)
+        (unless (me user) (logout-user))
+        (aif (good-login user pw (ip))
+             (login it (ip) (car:user->cookies* it) afterward)
+             (failed-login switch "Bad login." afterward)))))
 
 (def create-handler (switch afterward)
-  (with (user arg!acct pw arg!pw)
-    (logout-user)
-    ; an over-threshold IP must solve a captcha.  show it on any bounce
-    ; back to the form (a POST), but never on the initial form (a GET);
-    ; tokens are single-use, so even a username error needs a fresh one.
-    (aif (bad-newacct user pw)
-         (failed-login 'register it afterward (recaptcha-required))
-         (do (create-acct user pw)
-             (note-acct-creation)
-             (do1 (login user (ip) (cook-user! user) afterward)
-                  (hook 'register))))))
+  (if (and (bound 'google-only-auth?) (google-only-auth?))
+      (failed-login 'login "Password account creation has been retired. Please continue with Google." afterward)
+      (with (user arg!acct pw arg!pw)
+        (logout-user)
+        ; an over-threshold IP must solve a captcha.  show it on any bounce
+        ; back to the form (a POST), but never on the initial form (a GET);
+        ; tokens are single-use, so even a username error needs a fresh one.
+        (aif (bad-newacct user pw)
+             (failed-login 'register it afterward (recaptcha-required))
+             (do (create-acct user pw)
+                 (note-acct-creation)
+                 (do1 (login user (ip) (cook-user! user) afterward)
+                      (hook 'register)))))))
 
 (def login (user ip cookie afterward)
   (prcookie cookie)
@@ -567,7 +571,10 @@
 (defopr logout
   (when (and (me) (good-auth (me) "logout"))
     (logout-user))
-  (safe-goto arg!goto))
+  (let dest (safe-goto arg!goto)
+    (if (and (bound 'sso-configured?) (sso-configured?))
+        (sso-hub-logout-url dest)
+        dest)))
 
 (defop whoami
   (aif (me)

@@ -13,6 +13,9 @@
    google-oauth-config-file* (+ newsdir* "google-oauth.json")
    google-oauth-config-cache* nil
    google-oauth-config-mtime* nil
+   sso-config-file* (+ newsdir* "sso-config.json")
+   sso-config-cache* nil
+   sso-config-mtime* nil
    google-oauth-lock* (make-lock 21 "google-oauth"))
 
 (disktable google-sub->user* google-accounts-file*)
@@ -61,8 +64,118 @@
   (let cfg (google-oauth-config)
     (and (~blank cfg!client-id) (~blank cfg!client-secret))))
 
+(def sso-file-config ()
+  (when (file-exists sso-config-file*)
+    (let mt (errsafe (modtime sso-config-file*))
+      (if (and sso-config-cache* (is mt sso-config-mtime*))
+          sso-config-cache*
+          (awhen (errsafe (load-json sso-config-file*))
+            (= sso-config-cache* it
+               sso-config-mtime* mt)
+            it)))))
+
+(def sso-config ()
+  (let fcfg (sso-file-config)
+    (when (isa fcfg 'table)
+      (withs (hub  (or (google-nonblank (readenv "SSO_HUB_URL" nil))
+                       (google-nonblank fcfg!hub_url)
+                       "")
+              exch (or (google-nonblank (readenv "SSO_EXCHANGE_URL" nil))
+                       (google-nonblank fcfg!exchange_url)
+                       "")
+              bind (or (google-nonblank (readenv "SSO_BIND_URL" nil))
+                       (google-nonblank fcfg!bind_url)
+                       "")
+              host (or (google-nonblank (readenv "SSO_SITE_HOST" nil))
+                       (google-nonblank fcfg!site_host)
+                       "")
+              sec  (or (google-nonblank (readenv "SSO_SECRET" nil))
+                       (google-nonblank fcfg!secret)
+                       ""))
+        (obj hub-url (google-trim-slash hub)
+             exchange-url exch
+             bind-url bind
+             site-host (downcase host)
+             secret sec)))))
+
+(def sso-configured? ()
+  (let cfg (sso-config)
+    (and cfg
+         (~blank cfg!hub-url)
+         (~blank cfg!exchange-url)
+         (~blank cfg!site-host)
+         (~blank cfg!secret))))
+
+(def google-only-auth? ()
+  (or (sso-configured?) (google-oauth-configured?)))
+
+(def sso-norm-path (goto)
+  (let g (safe-goto goto "/")
+    (if (begins g "/") g (string "/" g))))
+
+(def sso-hub-start-url (goto)
+  (let cfg (sso-config)
+    (string cfg!hub-url "/auth/start?site=" (urlencode cfg!site-host)
+            "&goto=" (urlencode (sso-norm-path goto)))))
+
+(def sso-hub-logout-url (goto)
+  (withs (cfg  (sso-config)
+          base (google-trim-slash (or (readenv "SITE_URL" nil) site-url* (string "https://" cfg!site-host)))
+          ret  (string base (sso-norm-path goto)))
+    (string cfg!hub-url "/auth/logout?return=" (urlencode ret))))
+
+(def sso-exchange-ticket (code cfg)
+  (let body (tostring (to-json (obj code code site cfg!site-host)))
+    (let resp (errsafe
+                (http-response cfg!exchange-url
+                  (obj method "POST"
+                       headers (list (list "Content-Type" "application/json")
+                                     (list "X-SSO-Secret" cfg!secret))
+                       body body
+                       timeout 10
+                       maxtime 15)))
+      (when (and resp (is resp!status 200))
+        (errsafe (from-json resp!body))))))
+
+(def sso-bind-local! (sub uname cfg)
+  (when (and cfg (~blank (or cfg!bind-url "")) (~blank (or sub "")) (~blank (or uname "")))
+    (errsafe
+      (http-response cfg!bind-url
+        (obj method "POST"
+             headers (list (list "Content-Type" "application/json")
+                           (list "X-SSO-Secret" cfg!secret))
+             body (tostring (to-json (obj google_sub sub site cfg!site-host local_username uname)))
+             timeout 5
+             maxtime 8)))))
+
+(def sso-provision-local! (sub email preferred name cfg goto)
+  (let uname (if (and (~blank (or preferred ""))
+                      (goodname preferred 2 15)
+                      (no (acct-exists preferred))
+                      (no (username-conflicts preferred)))
+                 preferred
+                 (google-suggest-username email (or preferred name)))
+    (create-acct uname (rand-string 64))
+    (init-user uname)
+    (when (profile uname)
+      (= (uvar uname email) email)
+      (save-prof uname))
+    (note-acct-creation)
+    (when (~blank (or sub ""))
+      (w/lock google-oauth-lock*
+        (= (google-sub->user* sub) uname)
+        (todisk google-sub->user*)))
+    (sso-bind-local! sub uname cfg)
+    (prcookie (cook-user! uname))
+    (= (logins* uname) (ip)
+       (the me) uname)
+    (hook 'register)
+    (hook 'login)
+    (safe-goto goto "/")))
+
 (def google-oauth-show-button? ()
-  (or (google-oauth-configured?)
+  (or (sso-configured?)
+      (google-oauth-configured?)
       (let base (downcase (string (or (readenv "SITE_URL" nil) site-url* "")))
         (or (findsubseq "localhost" base)
             (findsubseq "127.0.0.1" base)))))
@@ -180,7 +293,9 @@
     nil))
 
 (defopr oauth-google
-  (if (no (google-oauth-configured?))
+  (if (sso-configured?)
+      (sso-hub-start-url (safe-goto arg!goto "/"))
+      (no (google-oauth-configured?))
       "/oauth-google-setup"
       (withs (cfg   (google-oauth-config)
               state (rand-string 32)
@@ -191,6 +306,48 @@
              (obj created (seconds) ip (ip) goto goto)))
         (prheader "Set-Cookie" (google-state-cookie-header state))
         (google-auth-url state cfg))))
+
+(defopr sso-callback
+  (if (no (sso-configured?))
+      "/login?gerr=token"
+      (withs (cfg  (sso-config)
+              code (trim (or arg!code ""))
+              goto (safe-goto arg!goto "/"))
+        (if (blank code)
+            "/login?gerr=state"
+            (let res (sso-exchange-ticket code cfg)
+              (if (or (no res) (no (isa res 'table)) (no res!ok) (is res!ok 'false))
+                  "/login?gerr=token"
+                  (withs (sub      (trim (string (or res!google_sub "")))
+                          email    (downcase (trim (string (or res!email ""))))
+                          canon    (trim (string (or res!username "")))
+                          localu   (trim (string (or res!local_username "")))
+                          dname    (trim (string (or res!display_name "")))
+                          bound    (and (~blank sub) (google-sub->user* sub)))
+                    (if (and (~blank localu) (acct-exists localu))
+                        (if (google-user-disabled? localu)
+                            "/login?gerr=disabled"
+                            (do (when (~blank sub)
+                                  (w/lock google-oauth-lock*
+                                    (= (google-sub->user* sub) localu)
+                                    (todisk google-sub->user*)))
+                                (or (google-sign-in-existing! localu goto)
+                                    "/login?gerr=disabled")))
+                        bound
+                        (if (google-user-disabled? bound)
+                            "/login?gerr=disabled"
+                            (do (sso-bind-local! sub bound cfg)
+                                (or (google-sign-in-existing! bound goto)
+                                    "/login?gerr=disabled")))
+                        (aif (google-find-user-by-email email)
+                             (do (when (~blank sub)
+                                   (w/lock google-oauth-lock*
+                                     (= (google-sub->user* sub) it)
+                                     (todisk google-sub->user*)))
+                                 (sso-bind-local! sub it cfg)
+                                 (or (google-sign-in-existing! it goto)
+                                     "/login?gerr=disabled"))
+                             (sso-provision-local! sub email canon dname cfg goto))))))))))
 
 (defopr oauth-google-callback
   (google-clear-state-cookie)
@@ -336,5 +493,6 @@
             "</svg>"
             "<span>Continue with Google</span>"
             "</a>")
-        (tag (div class "auth-divider")
-          (tag (span) (pr "or continue with username & password")))))))
+        (unless (google-only-auth?)
+          (tag (div class "auth-divider")
+            (tag (span) (pr "or continue with username & password"))))))))
