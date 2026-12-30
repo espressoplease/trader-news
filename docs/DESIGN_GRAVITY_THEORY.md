@@ -587,8 +587,8 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     <div id="view-map">
       <div class="controls">
         <div class="pill-group" id="orbitFilters">
-          <button class="pill active" data-orbit="all">All (23)</button>
-          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (7)</button>
+          <button class="pill active" data-orbit="all">All (25)</button>
+          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (9)</button>
           <button class="pill" data-orbit="structural"><span class="swatch" style="background:var(--struct)"></span>Structural (8)</button>
           <button class="pill" data-orbit="contextual"><span class="swatch" style="background:var(--ctx)"></span>Contextual (3)</button>
           <button class="pill" data-orbit="tension"><span class="swatch" style="background:var(--tension)"></span>Active Tensions (5)</button>
@@ -612,7 +612,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         <div class="stage-card">
           <div class="stage-head">
             <span>Inner rings = stronger gravity (invariant) · Outer rings = lower gravity (active tension)</span>
-            <span id="visibleCount">23 principles</span>
+            <span id="visibleCount">25 principles</span>
           </div>
           <div class="stage-wrap">
             <svg id="orbital" viewBox="0 0 640 610" aria-label="Gravitational design principle map"></svg>
@@ -671,6 +671,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Root-Led UI",
         name: "Root-Led UI Unity (Anti-Agent-First)",
         orbit: "core",
+        dim: "ui",
         gravity: 10.0,
         angle: -90,
         evidenceCount: 9,
@@ -685,12 +686,31 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         ]
       },
       {
+        id: "get-to-the-point",
+        short: "Get to the Point",
+        name: "'Get to the Point' Design (Zero Pre-Value Fluff)",
+        orbit: "core",
+        dim: "ui",
+        gravity: 9.8,
+        angle: -50,
+        evidenceCount: 8,
+        summary: "Deliver the primary reader value immediately above the fold — never bury it beneath speculative search bars, duplicate widgets, or multi-row filter walls.",
+        rule: "Put the actual content (race transcript, articles, funding rounds, movers) in the top third of the viewport. Only add controls users demonstrably need; never duplicate a widget that already has its own tab (e.g. tyres inside radio).",
+        veto: "10 stacked control/filter/legend bands pushing the actual transcript off-screen, speculative search boxes nobody asked for, or duplicating another tab's data.",
+        check: "Does the primary content appear immediately above the fold with zero speculative widgets or duplicated tab controls?",
+        quotes: [
+          { text: "We should have something called 'get to the point' design — here there is too much fluff before delivering value (the full race transcript).", meta: "Dec 30 · F1 Radio redesign" },
+          { text: "Space filled by things we don't know users need/want — e.g. search bar, tyres etc. (we have a section for that).", meta: "Dec 30 · F1 Radio critique" }
+        ]
+      },
+      {
         id: "calm-typography",
         short: "Calm Readable Type",
         name: "Calm, Generous Typography & Uniform Rhythm",
         orbit: "core",
+        dim: "ui",
         gravity: 9.8,
-        angle: -18,
+        angle: -10,
         evidenceCount: 11,
         summary: "Titles must be casually readable from afar; secondary metadata must share uniform sizing and pill heights so the eye stays calm.",
         rule: "Desktop article titles at 18.5px / 1.32 (-0.012em), mobile at 15.25px. Match font size and exact height across sibling pills (explainers = grey topic tags). Prefer clean hierarchy over heavy bold everywhere.",
@@ -707,8 +727,9 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Cut Noise & Chrome",
         name: "Signal-Only Chrome (Ruthless Subtraction)",
         orbit: "core",
+        dim: "ui",
         gravity: 9.7,
-        angle: 54,
+        angle: 30,
         evidenceCount: 14,
         summary: "Eliminate duplicate facts, dead badges, instructional tips, and verbose copy until only decision-useful signal remains.",
         rule: "Never repeat the same info twice (e.g. domain + right-side publisher name). Replace obvious words (Save, Comments, Night) with clean icons. Cut non-clickable tags, flag/hide/unvote clutter, tips, and em-dashes.",
@@ -725,8 +746,9 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Lucide Icons Only",
         name: "Authentic Lucide Icons Only",
         orbit: "core",
+        dim: "ui",
         gravity: 9.6,
-        angle: 126,
+        angle: 70,
         evidenceCount: 6,
         summary: "Consistent, crisp 24x24 Lucide stroke icons everywhere — never cheap Unicode triangles, raw chevrons, or UI emojis.",
         rule: "Use authentic inline Lucide SVGs for every chevron, arrow-up-right external indicator, bookmark, message-circle, check, moon/sun, and shuffle icon.",
@@ -739,13 +761,31 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         ]
       },
       {
+        id: "cross-site-consistency",
+        short: "Cross-Site Parity",
+        name: "Cross-Site Network Consistency (Shared Tokens & Brand Pills)",
+        orbit: "core",
+        dim: "ui",
+        gravity: 9.5,
+        angle: 110,
+        evidenceCount: 7,
+        summary: "Every shared element across the news.fyi network must look and behave identically — including canonical per-site brand colours on sister-site pills.",
+        rule: "Keep shared topbar pills, card geometry, category tab SSR parity, typography, and dark-mode tokens 1:1 across all properties. Sister-site pills always wear their own canonical brand colour (Trader = green, Venture = indigo, ML = purple, F1 = red).",
+        veto: "All sister-site pills accidentally inheriting one colour (e.g. all green on F1 News), or CSS/typography updates shipped to one site without syncing sister sites.",
+        check: "Do shared components (sister pills, topbar, article cards, typography) match the rest of the news.fyi network 1:1?",
+        quotes: [
+          { text: "Another principle is cross site consistency — on trader news we have coloured sister pills, on f1 news they're all green.", meta: "Dec 30 · Sister-pill audit" },
+          { text: "Deploy to all services please / bump article title font size globally.", meta: "Dec 22 & Dec 30 · Network-wide parity" }
+        ]
+      },
+      {
         id: "jevmail-precision",
         short: "Pixel Precision",
         name: "Jevmail-Grade Alignment & Zero Clumsy Defects",
         orbit: "core",
         dim: "ui",
         gravity: 9.5,
-        angle: 170,
+        angle: 150,
         evidenceCount: 10,
         summary: "Attention to micro-geometry separates a refined publication from a sloppy prototype.",
         rule: "Wrapped pills align cleanly at 0px left indent. Sibling controls (search, sort, filter) match exact heights. Zero horizontal overflow on 390px mobile. SVGs clamp cleanly inside their containers. Always verify signed-in AND signed-out states.",
@@ -764,7 +804,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "copy",
         gravity: 9.4,
-        angle: 222,
+        angle: 190,
         evidenceCount: 10,
         summary: "Every verb and claim must match reality literally — zero marketing adjectives, zero AI-tell em-dashes, one clear point per block.",
         rule: "Use the exact honest verb ('Find opinion pieces', not 'Read opinion pieces' on an aggregator). Strip hype adjectives ('sharp', 'deep', 'live'). Never use em-dashes. Cut 25% of explanatory fluff; one sharp point beats four lukewarm claims.",
@@ -783,16 +823,16 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "copy",
         gravity: 9.1,
-        angle: 274,
-        evidenceCount: 9,
-        summary: "Name things by what they literally DO or what the user literally GAINS — never clever jargon, geography filler, or vague buttons.",
-        rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use everyday words ('Comments' not 'Discuss', 'hi@' not 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible; 'Reach over 2,000 company builders' only above 2k).",
-        veto: "Vague labels ('Track ideas & deal flow', 'Discuss', 'See all...'), geography-first blurbs, hollow unverified numbers, or marketing slogans over clear function.",
-        check: "Do labels and descriptions state plain function and exact user payoff ('See N more', everyday nouns, zero PR jargon)?",
+        angle: 230,
+        evidenceCount: 10,
+        summary: "Name things by what they literally DO or what the user literally GAINS — never clever metaphor, geography filler, or vague buttons.",
+        rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use plain functional nav labels ('Race Data' / 'Markets' / 'Portfolios' over 'Pit Wall'; 'Comments' over 'Discuss'; 'hi@' over 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible).",
+        veto: "Metaphor nav labels ('Pit Wall'), vague labels ('Dossier', 'Track ideas & deal flow', 'Discuss', 'See all...'), geography-first blurbs, or hollow unverified numbers.",
+        check: "Do labels and descriptions state plain function and exact user payoff ('See N more', everyday nouns, zero clever metaphor)?",
         quotes: [
           { text: "Focused on the functionality of the company, not where it is based: 'robotics for housework' or 'databases for agents'.", meta: "Dec 6 · Micro-descriptions" },
           { text: "Instead of 'see all...' have 'see X more' — deduct the ones that are there so people understand what they gain by clicking.", meta: "Dec 6 · Honest CTAs" },
-          { text: "Use 'comments' instead of 'discuss'. / 'Track ideas & deal flow' not clear enough — it's about tracking what you've read.", meta: "Dec 1 & Dec 8 · Everyday clarity" }
+          { text: "Confirmed 'Pit Wall' breaks functional naming — replace umbrella metaphor with plain functional label.", meta: "Dec 30 · F1 News audit" }
         ]
       },
 
@@ -1667,9 +1707,11 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 | Principle | Gravity | Operational Rule | Instant Veto |
 |---|---:|---|---|
 | **Root-Led UI Unity** | `10.0` | Inherit root homepage topbar, warm `#f7f6f2` canvas, `.feed-card` stream, and native side-panel modules on every subpage. | Agent-first SaaS hero cards, 4-col grey KPI boxes, FAQ blocks, internal cadence stats shown to readers. |
+| **"Get to the Point" Design** | `9.8` | Deliver the primary reader value (transcript, articles, rounds) immediately above the fold; cut speculative controls and duplicate widgets already covered by other tabs. | 10-band control walls burying content off-screen, unrequested search bars, duplicating Tyres inside Radio. |
 | **Calm Readable Type** | `9.8` | Desktop titles `18.5px / 1.32`, mobile `15.25px`; uniform font size & pill height across sibling metadata. | Cramped micro-text, mismatched tag/explainer heights, bold-heavy shouting headers. |
 | **Signal-Only Chrome** | `9.7` | Never display the same fact twice (domain + publisher name); replace text actions with crisp icons; cut dead badges & tips. | Flag/hide/unvote clutter, unclickable `Video` tags, tips blurbs, em-dashes, verbose walls of text. |
 | **Authentic Lucide Icons** | `9.6` | Every chevron, external arrow, bookmark, comment bubble, and check uses inline Lucide SVGs (`24×24`). | Any Unicode (`▾`, `▲`, `★`, `↻`) or emoji used as UI chrome. |
+| **Cross-Site Network Consistency** | `9.5` | Shared components (sister-site pills, topbar, article cards, typography, dark mode) match 1:1 across all properties; sister pills always wear their canonical brand colour (Trader = green, Venture = indigo, ML = purple, F1 = red). | All sister-site pills rendered in one mismatched colour, or CSS polish shipped to only one site. |
 | **Jevmail Precision** | `9.5` | `0px` left-aligned wrapped pills, matched control heights, zero 390px overflow, verified signed-in & signed-out. | Indented wrapped tags, clipped mobile headers, overflowing SVGs, broken mobile upvoted state. |
 | **Literal, Zero-Hype Copy** | `9.4` | Use the exact honest verb (`Find` not `Read`), strip hype adjectives (`sharp`, `deep`, `live`), zero em-dashes, one point per block. | Em-dashes, inflated taglines (*"Deep venture intelligence"*), ads trying to explain 4 things at once. |
 | **Plain Functional Naming** | `9.1` | Describe what a thing literally DOES (`"Robotics for housework"`, `"Databases for agents"`), everyday nouns (`Comments` not `Discuss`), exact click payoff (`See 90 more`). | Geography-first blurbs, HN/SaaS jargon (`Track ideas & deal flow`, `Discuss`), vague `See all...` buttons. |
