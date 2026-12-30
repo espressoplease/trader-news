@@ -113,10 +113,12 @@ function vote (id, how, auth, _goto) {
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       if (data && typeof data.score === 'number') {
-        setScoreText(id, data.score);
+        var silentClick = !!(window.__newsSilentClicked && window.__newsSilentClicked[String(id)]);
+        var shownScore = silentClick ? Math.max(0, data.score - 1) : data.score;
+        setScoreText(id, shownScore);
         if (!$('logout') && how == 'up') {
           var latest = readAnonVotes();
-          latest[id] = { voted: true, score: data.score, at: Date.now() };
+          latest[id] = { voted: true, score: shownScore, at: Date.now() };
           writeAnonVotes(latest);
         }
       }
@@ -735,23 +737,15 @@ document.addEventListener("click", onclick);
     }
     if (!id || !/^-?\d+$/.test(String(id))) return;
     if (!markClickedStory(String(id))) return;
-    var scoreEl = (row && row.querySelector && row.querySelector('[id="score_' + id + '"]')) || $('score_' + id);
-    if (scoreEl) {
-      var cur = tonum(scoreEl.textContent);
-      if (cur !== null) setScoreText(id, cur + 1);
-    }
+    window.__newsSilentClicked = window.__newsSilentClicked || {};
+    window.__newsSilentClicked[String(id)] = true;
     fetch('click?id=' + encodeURIComponent(id) + '&js=t', {
       method: 'POST',
       credentials: 'same-origin',
       keepalive: true,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'js=t'
-    })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (data && typeof data.score === 'number') setScoreText(id, data.score);
-      })
-      .catch(function () {});
+    }).catch(function () {});
   }
 
   function onLinkEvent (ev) {
