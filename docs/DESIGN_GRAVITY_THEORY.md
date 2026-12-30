@@ -587,11 +587,16 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     <div id="view-map">
       <div class="controls">
         <div class="pill-group" id="orbitFilters">
-          <button class="pill active" data-orbit="all">All (18)</button>
-          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (5)</button>
-          <button class="pill" data-orbit="structural"><span class="swatch" style="background:var(--struct)"></span>Structural (6)</button>
+          <button class="pill active" data-orbit="all">All (23)</button>
+          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (7)</button>
+          <button class="pill" data-orbit="structural"><span class="swatch" style="background:var(--struct)"></span>Structural (8)</button>
           <button class="pill" data-orbit="contextual"><span class="swatch" style="background:var(--ctx)"></span>Contextual (3)</button>
-          <button class="pill" data-orbit="tension"><span class="swatch" style="background:var(--tension)"></span>Active Tensions (4)</button>
+          <button class="pill" data-orbit="tension"><span class="swatch" style="background:var(--tension)"></span>Active Tensions (5)</button>
+        </div>
+        <div class="pill-group" id="dimFilters">
+          <button class="pill active" data-dim="all">All Lenses</button>
+          <button class="pill" data-dim="ui">Visual &amp; UX</button>
+          <button class="pill" data-dim="copy">Copy &amp; Voice</button>
         </div>
         <button class="pill" id="driftBtn" title="Toggle subtle orbital drift">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -607,7 +612,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         <div class="stage-card">
           <div class="stage-head">
             <span>Inner rings = stronger gravity (invariant) · Outer rings = lower gravity (active tension)</span>
-            <span id="visibleCount">18 principles</span>
+            <span id="visibleCount">23 principles</span>
           </div>
           <div class="stage-wrap">
             <svg id="orbital" viewBox="0 0 640 610" aria-label="Gravitational design principle map"></svg>
@@ -738,8 +743,9 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Pixel Precision",
         name: "Jevmail-Grade Alignment & Zero Clumsy Defects",
         orbit: "core",
+        dim: "ui",
         gravity: 9.5,
-        angle: 198,
+        angle: 170,
         evidenceCount: 10,
         summary: "Attention to micro-geometry separates a refined publication from a sloppy prototype.",
         rule: "Wrapped pills align cleanly at 0px left indent. Sibling controls (search, sort, filter) match exact heights. Zero horizontal overflow on 390px mobile. SVGs clamp cleanly inside their containers. Always verify signed-in AND signed-out states.",
@@ -749,6 +755,44 @@ Explore each principle in the gravitational field below, inspect the exact chat 
           { text: "Try to be really thoughtful about alignment of items, not having mess anywhere.", meta: "Dec 22 · Jevmail parity" },
           { text: "Be SUPER detail oriented — things like when a smalldoc explainer wraps it seems to have margin-left so it looks indented.", meta: "Dec 23 · Mobile redesign" },
           { text: "Can we make the filter button the same height as the search bar.", meta: "Dec 3 · Filter bar polish" }
+        ]
+      },
+      {
+        id: "copy-literal-precision",
+        short: "Zero-Hype Copy",
+        name: "Literal, Zero-Hype Precision (No Fluff, No Em-Dashes)",
+        orbit: "core",
+        dim: "copy",
+        gravity: 9.4,
+        angle: 222,
+        evidenceCount: 10,
+        summary: "Every verb and claim must match reality literally — zero marketing adjectives, zero AI-tell em-dashes, one clear point per block.",
+        rule: "Use the exact honest verb ('Find opinion pieces', not 'Read opinion pieces' on an aggregator). Strip hype adjectives ('sharp', 'deep', 'live'). Never use em-dashes. Cut 25% of explanatory fluff; one sharp point beats four lukewarm claims.",
+        veto: "Em-dashes in copy, hype phrases ('Deep venture intelligence', 'All deep market coverage', 'Live'), inaccurate verbs, or ads trying to explain everything at once.",
+        check: "Is the copy literal and hype-free, with exact verbs, zero em-dashes, and one clear point per block?",
+        quotes: [
+          { text: "Read opinion pieces and listen to podcasts -> Change to: Find opinion pieces and podcasts on venture and company building.", meta: "Dec 5 · Honest verb edit" },
+          { text: "Remove mdashes... if you can cut body text in the ads by 25% that is good — an ad making one single point is good enough.", meta: "Dec 23 · Hedgeye ad copy" },
+          { text: "I don't think we need the word live. / From trader news remove: All deep market coverage.", meta: "Dec 5 & Dec 8 · Cutting hype words" }
+        ]
+      },
+      {
+        id: "copy-functional-naming",
+        short: "Plain Functional Copy",
+        name: "Functional Plain-English Labels & Honest Value CTAs",
+        orbit: "core",
+        dim: "copy",
+        gravity: 9.1,
+        angle: 274,
+        evidenceCount: 9,
+        summary: "Name things by what they literally DO or what the user literally GAINS — never clever jargon, geography filler, or vague buttons.",
+        rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use everyday words ('Comments' not 'Discuss', 'hi@' not 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible; 'Reach over 2,000 company builders' only above 2k).",
+        veto: "Vague labels ('Track ideas & deal flow', 'Discuss', 'See all...'), geography-first blurbs, hollow unverified numbers, or marketing slogans over clear function.",
+        check: "Do labels and descriptions state plain function and exact user payoff ('See N more', everyday nouns, zero PR jargon)?",
+        quotes: [
+          { text: "Focused on the functionality of the company, not where it is based: 'robotics for housework' or 'databases for agents'.", meta: "Dec 6 · Micro-descriptions" },
+          { text: "Instead of 'see all...' have 'see X more' — deduct the ones that are there so people understand what they gain by clicking.", meta: "Dec 6 · Honest CTAs" },
+          { text: "Use 'comments' instead of 'discuss'. / 'Track ideas & deal flow' not clear enough — it's about tracking what you've read.", meta: "Dec 1 & Dec 8 · Everyday clarity" }
         ]
       },
 
@@ -846,8 +890,9 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Scannable Lists",
         name: "Functional Micro-Copy, Clear Progress & Honest 'See N More'",
         orbit: "structural",
+        dim: "ui",
         gravity: 8.0,
-        angle: 238,
+        angle: 208,
         evidenceCount: 8,
         summary: "Dense lists stay effortless when descriptions are purely functional, progress is unmistakable, and expansion buttons tell the truth.",
         rule: "Company micro-descriptions state purely what the product DOES (fully visible, <=34-44 chars, never HQ location). Cap preview lists at 10 with a big tappable 'See N more' deducting the 10 shown. Mark visited links obviously (Lucide check saved to browser + account).",
@@ -857,6 +902,44 @@ Explore each principle in the gravitational field below, inspect the exact chat 
           { text: "Micro description should be fully visible, focused on functionality of the company, not where it is based.", meta: "Dec 6 · Venture list view" },
           { text: "Instead of 'see all...' have 'see X more' — deduct the ones that are there so people know how much more exists.", meta: "Dec 6 · List expansion" },
           { text: "Make visited look more obvious — add Lucide check and save against both account and browser.", meta: "Dec 7 · Visited tracking" }
+        ]
+      },
+      {
+        id: "copy-ground-up-brevity",
+        short: "Ground-Up & Brief",
+        name: "Ground-Up Teaching, Direct Examples & Radical Brevity",
+        orbit: "structural",
+        dim: "copy",
+        gravity: 8.8,
+        angle: 253,
+        evidenceCount: 7,
+        summary: "Respect time-poor readers: short paragraphs, one concrete example over abstract claims, and ground-up explanations of one core idea.",
+        rule: "Lead with value proposition + one direct example + CTA (skip pricing walls and 'Why' filler). Keep paragraphs and bullets short; cap agent updates at <=12 words. For explainers, teach ONE core concept from first principles in plain English.",
+        veto: "Dense multi-sentence paragraphs, jargon-heavy paper summaries, 'Why X matters' boilerplate, or pricing tables jammed into top-of-funnel copy.",
+        check: "Are paragraphs/bullets crisp and scannable, anchored by a concrete example rather than abstract claims or jargon?",
+        quotes: [
+          { text: "Don't mention prices — focus on general value proposition + direct example, then call to action.", meta: "Dec 23 · Hedgeye ad brief" },
+          { text: "Also make much smaller paragraphs and shorter bullet points in the description.", meta: "Dec 8 · Product Hunt copy" },
+          { text: "Focus should be clearly explaining one concept in the paper from the ground up so someone who doesn't know much can learn.", meta: "Dec 30 · Explainers" }
+        ]
+      },
+      {
+        id: "copy-headline-provenance",
+        short: "Icon-First & Prefix",
+        name: "Words Only Where Icons Can't Speak + Headline Prefixes",
+        orbit: "structural",
+        dim: "copy",
+        gravity: 8.5,
+        angle: 298,
+        evidenceCount: 7,
+        summary: "Delete words whenever an icon or domain already carries the meaning, and move hidden provenance straight to the front of headlines.",
+        rule: "Replace obvious control labels ('Save', 'Comments', 'Night/Day', 'Watchlist', 'Search' placeholder on mobile) with icons. When a URL hides the source (YouTube, Substack), prepend the show/broadcaster name to the headline ('Odd Lots: ...') instead of adding a second column.",
+        veto: "Redundant text next to obvious icons, cramped multi-line 'Search stories' labels on mobile, or unattributed YouTube episode titles.",
+        check: "Are obvious labels replaced by clean icons and generic-host titles prefixed with broadcaster/show names?",
+        quotes: [
+          { text: "We can just use the symbol, we don't need to have the word night and day. / Watchlist could just be the star.", meta: "Dec 3 & Dec 6 · Icon-over-word" },
+          { text: "The search box is being forced to multi line — we probably don't need the word search in there.", meta: "Dec 23 · Mobile search bar" },
+          { text: "Podcast broadcaster name can be added to the front of the title: Odd Lots: Ezra Klein on Bottlenecks.", meta: "Dec 22 · Headline prefixing" }
         ]
       },
 
@@ -981,8 +1064,9 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         short: "Alive vs Quiet",
         name: "Tension: 'Feeling Alive' vs Anti-Badge Restraint",
         orbit: "tension",
+        dim: "ui",
         gravity: 4.2,
-        angle: 205,
+        angle: 175,
         evidenceCount: 5,
         summary: "You want live markets and fresh feeds to feel unmistakably alive, yet immediately reject blinking badges, status dots, and busy indicators.",
         poleA: "Make live markets feel alive; make it obvious at a glance which exchanges are live right now.",
@@ -994,6 +1078,27 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         quotes: [
           { text: "The mobile market preview could have a feeling of being alive to it... hard to tell at a glance what is live.", meta: "Nov 30 & Dec 8 · Pole A (Alive)" },
           { text: "I think the live badge is a little too much... less dots - I don't think people need to know status in the left hand menu.", meta: "Dec 8 & Dec 21 · Pole B (Quiet)" }
+        ]
+      },
+      {
+        id: "tension-brevity-vs-seo",
+        short: "Brevity vs SEO Text",
+        name: "Tension: Radical Copy Minimalism vs SEO / Explainer Substance",
+        orbit: "tension",
+        dim: "copy",
+        gravity: 4.1,
+        angle: 248,
+        evidenceCount: 5,
+        summary: "You instinctively slash text everywhere ('I hate reading', cut company descriptions, cut ad copy), while checking whether removing text hurts search discoverability or comprehension.",
+        poleA: "Cut text ruthlessly across descriptions, dashboards, headers, and ads — keep reading effort near zero.",
+        poleB: "Ensure subpages still rank in SEO ('do we need more text there re seo?') and explainers genuinely teach concepts.",
+        synthesis: "Zero tolerance for FILLER prose written for robots (SEO fluff, FAQ blocks, padded intros). High appetite for STRUCTURED FACTUAL SUBSTANCE (round histories, real transcripts, 1-concept explainers) delivered in crisp, bite-sized chunks.",
+        rule: "Earn SEO through real structured data, entity tables, permanent daily archives, and tight 450-700 word concept docs — never through padded keyword paragraphs.",
+        veto: "Keyword-stuffed intro paragraphs, robotic FAQ accordions, or cutting factual metadata just to look minimal.",
+        check: "Does every word deliver real structured information or teaching value rather than SEO padding?",
+        quotes: [
+          { text: "Do we need more text there re seo or is that fine? Don't change because I said so — just making sure I didn't break anything.", meta: "Dec 29 · SEO sanity check" },
+          { text: "We want to cut the amount of text down re company descriptions... I hate reading, keep updates to a minimum.", meta: "Dec 24 & Dec 29 · Brevity instinct" }
         ]
       }
     ];
@@ -1017,6 +1122,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     const appState = {
       tab: "map",
       orbitFilter: "all",
+      dimFilter: "all",
       search: "",
       selectedId: "root-led-ui",
       drift: false,
@@ -1063,6 +1169,8 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     function matchesFilter(p) {
       const effOrbit = orbitFromGravity(getGravity(p));
       if (appState.orbitFilter !== "all" && effOrbit !== appState.orbitFilter) return false;
+      const pDim = p.dim || (p.id.includes("copy") || p.id === "tension-ads-subtlety" || p.id === "ruthless-subtraction" ? "copy" : "ui");
+      if (appState.dimFilter !== "all" && pDim !== appState.dimFilter) return false;
       const q = appState.search.trim().toLowerCase();
       if (!q) return true;
       const hay = [p.name, p.short, p.summary, p.rule, p.veto, p.synthesis || "", ...(p.quotes || []).map(x => x.text)].join(" ").toLowerCase();
@@ -1441,6 +1549,14 @@ Explore each principle in the gravitational field below, inspect the exact chat 
       });
     });
 
+    document.querySelectorAll("#dimFilters .pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appState.dimFilter = btn.dataset.dim;
+        document.querySelectorAll("#dimFilters .pill").forEach(b => b.classList.toggle("active", b === btn));
+        renderOrbital();
+      });
+    });
+
     document.getElementById("searchInput").addEventListener("input", (e) => {
       appState.search = e.target.value;
       renderOrbital();
@@ -1555,14 +1671,18 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 | **Signal-Only Chrome** | `9.7` | Never display the same fact twice (domain + publisher name); replace text actions with crisp icons; cut dead badges & tips. | Flag/hide/unvote clutter, unclickable `Video` tags, tips blurbs, em-dashes, verbose walls of text. |
 | **Authentic Lucide Icons** | `9.6` | Every chevron, external arrow, bookmark, comment bubble, and check uses inline Lucide SVGs (`24×24`). | Any Unicode (`▾`, `▲`, `★`, `↻`) or emoji used as UI chrome. |
 | **Jevmail Precision** | `9.5` | `0px` left-aligned wrapped pills, matched control heights, zero 390px overflow, verified signed-in & signed-out. | Indented wrapped tags, clipped mobile headers, overflowing SVGs, broken mobile upvoted state. |
+| **Literal, Zero-Hype Copy** | `9.4` | Use the exact honest verb (`Find` not `Read`), strip hype adjectives (`sharp`, `deep`, `live`), zero em-dashes, one point per block. | Em-dashes, inflated taglines (*"Deep venture intelligence"*), ads trying to explain 4 things at once. |
+| **Plain Functional Naming** | `9.1` | Describe what a thing literally DOES (`"Robotics for housework"`, `"Databases for agents"`), everyday nouns (`Comments` not `Discuss`), exact click payoff (`See 90 more`). | Geography-first blurbs, HN/SaaS jargon (`Track ideas & deal flow`, `Discuss`), vague `See all...` buttons. |
 
 ### Ring 2 — Structural Principles (`G 7.5–9.0` · Network Grammar)
 1. **Shared Skeleton + Domain-Native Side Panel (`G 8.9`):** One proven reading/SSO/analytics foundation paired with a side panel invented specifically for that audience's deepest curiosity (Markets, Funding Radar, Evals/Traffic, Pit Wall Cockpit Radio).
-2. **Provenance Always Visible (`G 8.7`):** Favicon + domain on desktop & mobile, round dates on Venture lists, broadcaster prefix on generic hosts (`Odd Lots: ...`), clickable direct press links on VC rounds.
-3. **Native Popovers & Scrollable Chrome (`G 8.4`):** Zero OS `<select>` menus; horizontally scrollable mobile topbars keeping sister links intact.
-4. **In-Place Context & Reversibility (`G 8.3`):** Never trap users in isolated dead-end views; attach related news to mover cards; URL-addressable tabs so browser Back works; expandable + narrowable desktop panels.
-5. **Quality, Freshness & Independent Editorial Taste (`G 8.2`):** Freshness enforced in code + rare timeless niche technical exceptions; HN `/newest` & Reddit treated as a **Content Store** (votes are one optional signal, never the sole filter); ground-up scrollable concept explainers + simple Mermaid (never mobile-cramped slides).
-6. **Scannable Lists & Honest Progress (`G 8.0`):** Functional untruncated micro-descriptions (`<=34–44 chars`, what the product *does*, never HQ); 10-item caps with truthful `See N more`; obvious Lucide-check visited tracking saved to browser + account.
+2. **Ground-Up Teaching & Radical Brevity (`G 8.8` · Copy):** Short paragraphs and bullets, value prop + 1 direct example + CTA (no pricing walls or `"Why"` fluff), `<=12`-word agent updates, and explainers teaching ONE core concept from first principles.
+3. **Provenance Always Visible (`G 8.7`):** Favicon + domain on desktop & mobile, round dates on Venture lists, clickable direct press links on VC rounds.
+4. **Icon-First Labels & Headline Prefixes (`G 8.5` · Copy):** Cut words wherever an icon or domain already speaks (`Save`, `Night/Day`, `Watchlist`, mobile `Search`); prepend broadcaster/show names to generic-host titles (`Odd Lots: ...`).
+5. **Native Popovers & Scrollable Chrome (`G 8.4`):** Zero OS `<select>` menus; horizontally scrollable mobile topbars keeping sister links intact.
+6. **In-Place Context & Reversibility (`G 8.3`):** Never trap users in isolated dead-end views; attach related news to mover cards; URL-addressable tabs so browser Back works; expandable + narrowable desktop panels.
+7. **Quality, Freshness & Independent Editorial Taste (`G 8.2`):** Freshness enforced in code + rare timeless niche technical exceptions; HN `/newest` & Reddit treated as a **Content Store** (votes are one optional signal, never the sole filter); ground-up scrollable concept explainers + simple Mermaid (never mobile-cramped slides).
+8. **Scannable Lists & Honest Progress (`G 8.0`):** Functional untruncated micro-descriptions (`<=34–44 chars`, what the product *does*, never HQ); 10-item caps with truthful `See N more`; obvious Lucide-check visited tracking saved to browser + account.
 
 ### Ring 3 — Contextual Orbits (`G 5.0–7.0` · Situation-Led)
 - **Charts/Grids vs Lists (`G 6.4`):** Use sparklines/charts/logo grids when shape carries immediate meaning, paired with a **List toggle** — and keep animation restrained.
@@ -1578,6 +1698,19 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 | **Ads vs Editorial Subtlety** | `3.2` | *"One bold colour block with style"* ↔ *"Remove all ads; header same style as article; cut 25% copy"* | Sponsors must behave like **quiet editorial peers**: article-weight headline, 1 sharp point, subtle brand tint, user-dismissible pill. |
 | **Zero-Friction vs Central SSO** | `4.0` | *"No sign-in to upvote/pin/track visited"* ↔ *"Centralised Google-only SSO via `allthenews.fyi`"* | Separate **personal reading memory** (localStorage visited checks, dark mode — zero login) from **network-wide writes & sync** (1-click Google SSO). |
 | **Alive vs Anti-Badge Quiet** | `4.2` | *"Make live markets feel alive"* ↔ *"Live badge is too much; less status dots"* | Signal aliveness via **living data** (fresh timestamps, colour-coded % deltas, live sparklines) — never pulsing pills or dot farms. |
+| **Brevity vs SEO Substance** | `4.1` | *"Cut descriptions; I hate reading"* ↔ *"Do we need more text there re SEO?"* | Zero tolerance for **filler text for robots** (keyword intros, FAQ walls). High appetite for **structured factual substance** (round histories, real transcripts, 1-concept explainers) in bite-sized prose. |
+
+---
+
+## Your Copy Voice — The 6-Word Cheat Sheet
+
+If an agent is writing any headline, label, tagline, ad, or explainer for you, it only needs to pass six quick checks:
+1. **Honest verb:** `Find` (not `Read`) on an aggregator; what the tool *outputs* (not *builds*).
+2. **Function over geography:** `"Robotics for housework"`, never `"London-based AI robotics startup"`.
+3. **Zero hype or AI tells:** No em-dashes, no `"sharp"`, `"deep"`, `"live"`, or `"Why X matters"`.
+4. **Exact payoff:** `"See 90 more"` (not `"See all"`), `"Reach over 2,000 company builders"` (only above 2k), `"Comments"` (not `"Discuss"`), `hi@` (not `hello@`).
+5. **One point + one example:** Cut 25% of copy; never cram pricing or 4 angles into one card.
+6. **Icon before word, prefix before column:** Drop `"Save"`, `"Night"`, `"Search"` when an icon already speaks; prepend `"Odd Lots: "` to generic-host titles and delete the duplicate right-hand source column.
 
 ---
 
