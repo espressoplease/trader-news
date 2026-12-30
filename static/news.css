@@ -4835,7 +4835,7 @@ tr.athing.submission + tr.spacer {
   min-width: 0;
 }
 .feed-hl {
-  font-size: 15.5px;
+  font-size: 18.5px;
   font-weight: 600;
   line-height: 1.32;
   letter-spacing: -0.012em;
@@ -10341,7 +10341,7 @@ tr.athing.submission:not([style*="display: none"]):not(:has(~ tr.athing.submissi
 .feed-hl,
 .feed-hl.titleline,
 .feed-hl.titleline > a {
-  font-size: 15.5px !important;
+  font-size: 18.5px !important;
   line-height: 1.32 !important;
   letter-spacing: -0.012em;
 }

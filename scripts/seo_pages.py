@@ -830,7 +830,7 @@ TN_NATIVE_CSS = """
   .tn-feed-row:last-child { border-bottom: 0; }
   .tn-feed-row:hover { background: #fcfbf8; }
   .tn-feed-main { min-width: 0; flex: 1; }
-  .tn-feed-title { display: block; font-size: 16px; font-weight: 500; line-height: 1.42; color: #14161a; text-decoration: none; }
+  .tn-feed-title { display: block; font-size: 18.5px; font-weight: 500; line-height: 1.32; letter-spacing: -0.012em; color: #14161a; text-decoration: none; }
   .tn-feed-title:hover { color: #15803d; text-decoration: none; }
   .tn-feed-meta { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #696d76; }
   .tn-feed-dom { display: inline-flex; align-items: center; gap: 6px; color: #696d76; text-decoration: none; }
