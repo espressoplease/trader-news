@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2026-12-29T23:15:54Z",
+  "updated_at": "2026-12-30T08:09:34Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -73,7 +73,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Dec 29 23:10"
+          "last_run": "Dec 30 08:00"
         },
         {
           "id": "trader-market-worker",
@@ -85,6 +85,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2026-12-30",
+          "agent": "Boss Design",
+          "text": "Rebuilt /today & /daily/* with chart/list toggles & mover news"
+        },
         {
           "date": "2026-12-29",
           "agent": "Boss Growth",
@@ -120,7 +125,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Dec 29 23:15"
+          "last_run": "Dec 30 08:05"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -134,6 +139,16 @@
       ],
       "updates": [
         {
+          "date": "2026-12-30",
+          "agent": "Boss Design",
+          "text": "Rebuilt /startups directory with root Funding Radar UI"
+        },
+        {
+          "date": "2026-12-30",
+          "agent": "Boss Design",
+          "text": "Rebuilt /funding/<YYYY-MM> archives with root Funding Radar UI"
+        },
+        {
           "date": "2026-12-29",
           "agent": "Boss Design",
           "text": "Rebuilt /today & /daily/* with root Funding Radar UI"
@@ -142,16 +157,6 @@
           "date": "2026-12-29",
           "agent": "VC Builder",
           "text": "Wave 5 live: USV (62 cos) & LocalGlobe (55 cos)"
-        },
-        {
-          "date": "2026-12-29",
-          "agent": "Boss Growth",
-          "text": "Shipped /sources hub (56 publications + per-source RSS)"
-        },
-        {
-          "date": "2026-12-28",
-          "agent": "Anti-Spam",
-          "text": "Scrubbed 23 backlink-spam posts & enforced rel=nofollow"
         }
       ]
     },
@@ -172,8 +177,8 @@
           "runner": "Sidecar",
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
-          "purpose": "Curates arXiv papers (+ 5-slide SmallDocs explainers), broad-ML opinions & podcasts.",
-          "last_run": "Dec 29 23:12"
+          "purpose": "Curates arXiv papers (+ ground-up SmallDocs concept explainers), broad-ML opinions & podcasts.",
+          "last_run": "Dec 30 08:02"
         },
         {
           "id": "ml-evals-worker",
@@ -220,7 +225,7 @@
           "sidecar_id": "daily-f1-news-editor",
           "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Dec 29 23:15"
+          "last_run": "Dec 30 08:05"
         },
         {
           "id": "daily-f1-historical-transcripts",
@@ -280,6 +285,23 @@
     "f1-news:/team/": {
       "reviewed_at": "2026-12-29",
       "note": "Aligned to root editorial layout"
+    },
+    "venture-news:/funding/": {
+      "reviewed_at": "2026-12-30",
+      "note": "Rebuilt monthly funding archive with root Funding Radar UI"
+    },
+    "venture-news:/startups": {
+      "reviewed_at": "2026-12-30",
+      "note": "Rebuilt startups directory with root Funding Radar UI"
+    },
+    "trader-news:/today": {
+      "reviewed_at": "2026-12-30",
+      "note": "Root UI + Chart/List toggles for indexes & movers + tied news"
+    },
+    "trader-news:/daily/": {
+      "reviewed_at": "2026-12-30",
+      "note": "Root UI + Chart/List index grid & native feed rows"
     }
-  }
+  },
+  "agent_notes": {}
 }
