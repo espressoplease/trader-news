@@ -47,8 +47,11 @@ function writeAnonVotes (map) {
 }
 
 function setScoreText (id, score) {
-  var el = $('score_' + id);
-  if (el && typeof score === 'number' && !isNaN(score)) {
+  if (typeof score !== 'number' || isNaN(score)) return;
+  var safeId = String(id).replace(/"/g, '');
+  var els = document.querySelectorAll('[id="score_' + safeId + '"]');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
     el.textContent = hasClass(el, 'feed-vote-count')
       ? String(score)
       : (score + (score === 1 ? ' point' : ' points'));
@@ -63,8 +66,10 @@ function vurl (id, how, auth, _goto) {
 
 function applyVoteUI (id, how, auth, _goto) {
   if (how == 'un') return;
-  var upEl = $('up_' + id);
-  if (upEl) {
+  var safeId = String(id).replace(/"/g, '');
+  var upEls = document.querySelectorAll('[id="up_' + safeId + '"]');
+  for (var i = 0; i < upEls.length; i++) {
+    var upEl = upEls[i];
     var votedUp = how == 'up';
     remClass(upEl, 'nosee');
     if (votedUp) {
@@ -730,7 +735,7 @@ document.addEventListener("click", onclick);
     }
     if (!id || !/^-?\d+$/.test(String(id))) return;
     if (!markClickedStory(String(id))) return;
-    var scoreEl = $('score_' + id);
+    var scoreEl = (row && row.querySelector && row.querySelector('[id="score_' + id + '"]')) || $('score_' + id);
     if (scoreEl) {
       var cur = tonum(scoreEl.textContent);
       if (cur !== null) setScoreText(id, cur + 1);
