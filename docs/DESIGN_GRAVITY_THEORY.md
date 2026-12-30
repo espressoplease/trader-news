@@ -11,7 +11,7 @@ Every design intervention you have made over the past month pulls toward one cen
 > **Calm, high-signal editorial utility — built for sharp readers, never for agents or SaaS showcases.**
 
 Principles sit in **four gravitational orbits** based on empirical consistency across our history:
-- **Ring 1 — Core Laws (`G 9.5–10.0`):** Invariant rules. Never once reversed. Breaking one triggers an immediate veto.
+- **Ring 1 — Core Laws (`G 9.1–10.0`):** Invariant rules. Never once reversed. Breaking one triggers an immediate veto.
 - **Ring 2 — Structural Principles (`G 7.5–9.0`):** Strong recurring patterns that define the `news.fyi` product grammar.
 - **Ring 3 — Contextual Orbits (`G 5.0–7.0`):** Sound instincts whose right answer depends on viewport, data type, or vertical maturity.
 - **Ring 4 — Active Tensions (`G 2.0–4.5`):** High-orbit areas where your feedback has genuinely oscillated between two poles — revealing a deeper hidden synthesis once named.
@@ -665,7 +665,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 
   <script>
     const PRINCIPLES = [
-      // RING 1: CORE LAWS (9.5 - 10.0)
+      // RING 1: CORE LAWS (9.1 - 10.0)
       {
         id: "root-led-ui",
         short: "Root-Led UI",
@@ -692,7 +692,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.8,
-        angle: -50,
+        angle: -57,
         evidenceCount: 8,
         summary: "Deliver the primary reader value immediately above the fold — never bury it beneath speculative search bars, duplicate widgets, or multi-row filter walls.",
         rule: "Put the actual content (race transcript, articles, funding rounds, movers) in the top third of the viewport. Only add controls users demonstrably need; never duplicate a widget that already has its own tab (e.g. tyres inside radio).",
@@ -710,7 +710,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.8,
-        angle: -10,
+        angle: -25,
         evidenceCount: 11,
         summary: "Titles must be casually readable from afar; secondary metadata must share uniform sizing and pill heights so the eye stays calm.",
         rule: "Desktop article titles at 18.5px / 1.32 (-0.012em), mobile at 15.25px. Match font size and exact height across sibling pills (explainers = grey topic tags). Prefer clean hierarchy over heavy bold everywhere.",
@@ -729,7 +729,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.7,
-        angle: 30,
+        angle: 8,
         evidenceCount: 14,
         summary: "Eliminate duplicate facts, dead badges, instructional tips, and verbose copy until only decision-useful signal remains.",
         rule: "Never repeat the same info twice (e.g. domain + right-side publisher name). Replace obvious words (Save, Comments, Night) with clean icons. Cut non-clickable tags, flag/hide/unvote clutter, tips, and em-dashes.",
@@ -748,7 +748,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.6,
-        angle: 70,
+        angle: 41,
         evidenceCount: 6,
         summary: "Consistent, crisp 24x24 Lucide stroke icons everywhere — never cheap Unicode triangles, raw chevrons, or UI emojis.",
         rule: "Use authentic inline Lucide SVGs for every chevron, arrow-up-right external indicator, bookmark, message-circle, check, moon/sun, and shuffle icon.",
@@ -761,13 +761,32 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         ]
       },
       {
+        id: "verified-links-and-controls",
+        short: "Verified Links",
+        name: "Zero Dead Links & End-to-End Verified Controls",
+        orbit: "core",
+        dim: "ui",
+        gravity: 9.6,
+        angle: 74,
+        evidenceCount: 7,
+        summary: "Every link inside dropdowns, popovers, buttons, and deep links must be click-tested and HTTP-verified live before shipping — never assume markup works.",
+        rule: "Verify every single link in topbar dropdowns, panel controls, podcast deep links, and CTA buttons returns HTTP 200 and performs real navigation or state updates on desktop and mobile (signed-in and signed-out).",
+        veto: "Dead dropdown links (404/500), preventDefault() swallowing real links, broken podcast episode URLs, unclickable badges, or untested buttons shipped to production.",
+        check: "Has every link in dropdowns, popovers, and buttons been click-verified (HTTP 200 + working interaction) on desktop and mobile?",
+        quotes: [
+          { text: "Sure, also check links in the buttons work — links in the drop down work.", meta: "Dec 30 · F1 dual-dropdown verification" },
+          { text: "Globally check our Spotify links — I don't think they deep link to episodes correctly — we should resolve + document.", meta: "Dec 26 · Podcast deep-link audit" },
+          { text: "The upvote does not seem to be showing any more — check signed in and not signed in state.", meta: "Dec 23 · Mobile interaction verification" }
+        ]
+      },
+      {
         id: "cross-site-consistency",
         short: "Cross-Site Parity",
         name: "Cross-Site Network Consistency (Shared Tokens & Brand Pills)",
         orbit: "core",
         dim: "ui",
         gravity: 9.5,
-        angle: 110,
+        angle: 106,
         evidenceCount: 7,
         summary: "Every shared element across the news.fyi network must look and behave identically — including canonical per-site brand colours on sister-site pills.",
         rule: "Keep shared topbar pills, card geometry, category tab SSR parity, typography, and dark-mode tokens 1:1 across all properties. Sister-site pills always wear their own canonical brand colour (Trader = green, Venture = indigo, ML = purple, F1 = red).",
@@ -785,7 +804,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.5,
-        angle: 150,
+        angle: 139,
         evidenceCount: 10,
         summary: "Attention to micro-geometry separates a refined publication from a sloppy prototype.",
         rule: "Wrapped pills align cleanly at 0px left indent. Sibling controls (search, sort, filter) match exact heights. Zero horizontal overflow on 390px mobile. SVGs clamp cleanly inside their containers. Always verify signed-in AND signed-out states.",
@@ -804,7 +823,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "copy",
         gravity: 9.4,
-        angle: 190,
+        angle: 172,
         evidenceCount: 10,
         summary: "Every verb and claim must match reality literally — zero marketing adjectives, zero AI-tell em-dashes, one clear point per block.",
         rule: "Use the exact honest verb ('Find opinion pieces', not 'Read opinion pieces' on an aggregator). Strip hype adjectives ('sharp', 'deep', 'live'). Never use em-dashes. Cut 25% of explanatory fluff; one sharp point beats four lukewarm claims.",
@@ -823,10 +842,10 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "ui",
         gravity: 9.2,
-        angle: 266,
-        evidenceCount: 5,
+        angle: 205,
+        evidenceCount: 6,
         summary: "When a higher-gravity principle (functional clarity) conflicts with a lower-gravity structural habit (e.g. 'one dropdown in the topbar'), clarity ALWAYS wins.",
-        rule: "Never cram two unrelated concepts under one vague umbrella menu just to preserve a slot count. If a vertical has two distinct reader jobs (e.g. F1 Cockpit Radio vs Season Standings/Teams), give them two clear, plain-English dropdowns instead of one muddy 'Pit Wall' or 'Race Data' bucket.",
+        rule: "Never cram two unrelated concepts under one vague umbrella menu just to preserve a slot count. Shipped proof on f1news.fyi: replaced one muddy 'Pit Wall' umbrella with two plain-English dropdowns ('Radio' for cockpit transcripts and 'Standings' for WDC/WCC, drivers, teams, tyres, calendar, circuits).",
         veto: "Forcing unrelated features into one ambiguous dropdown purely because sister sites only had one dropdown.",
         check: "Are navigation menus split by genuine user clarity rather than forced into an arbitrary slot-count convention?",
         quotes: [
@@ -841,16 +860,16 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         orbit: "core",
         dim: "copy",
         gravity: 9.1,
-        angle: 302,
-        evidenceCount: 10,
+        angle: 237,
+        evidenceCount: 11,
         summary: "Name things by what they literally DO or what the user literally GAINS — never clever metaphor, geography filler, or vague buttons.",
-        rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use plain functional nav labels ('Race Data' / 'Markets' / 'Portfolios' over 'Pit Wall'; 'Comments' over 'Discuss'; 'hi@' over 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible).",
+        rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use plain functional nav labels ('Radio' & 'Standings' on F1, 'Markets', 'Portfolios' — never 'Pit Wall'; 'Comments' over 'Discuss'; 'hi@' over 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible).",
         veto: "Metaphor nav labels ('Pit Wall'), vague labels ('Dossier', 'Track ideas & deal flow', 'Discuss', 'See all...'), geography-first blurbs, or hollow unverified numbers.",
         check: "Do labels and descriptions state plain function and exact user payoff ('See N more', everyday nouns, zero clever metaphor)?",
         quotes: [
           { text: "Focused on the functionality of the company, not where it is based: 'robotics for housework' or 'databases for agents'.", meta: "Dec 6 · Micro-descriptions" },
           { text: "Instead of 'see all...' have 'see X more' — deduct the ones that are there so people understand what they gain by clicking.", meta: "Dec 6 · Honest CTAs" },
-          { text: "Confirmed 'Pit Wall' breaks functional naming — replace umbrella metaphor with plain functional label.", meta: "Dec 30 · F1 News audit" }
+          { text: "Confirmed 'Pit Wall' breaks functional naming — replaced with separate 'Radio' and 'Standings' dropdowns on f1news.fyi.", meta: "Dec 30 · F1 News redesign" }
         ]
       },
 
@@ -1719,8 +1738,8 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 
 ## The Four Orbits at a Glance
 
-### Ring 1 — Core Laws (`G 9.5–10.0` · Hard Veto)
-*Zero reversals across 30 days. Every agent must pass all 5 before showing you a build.*
+### Ring 1 — Core Laws (`G 9.1–10.0` · Hard Veto)
+*Zero reversals across 30 days. Every agent must pass all 11 Ring-1 Core Laws before showing you a build.*
 
 | Principle | Gravity | Operational Rule | Instant Veto |
 |---|---:|---|---|
@@ -1729,14 +1748,15 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 | **Calm Readable Type** | `9.8` | Desktop titles `18.5px / 1.32`, mobile `15.25px`; uniform font size & pill height across sibling metadata. | Cramped micro-text, mismatched tag/explainer heights, bold-heavy shouting headers. |
 | **Signal-Only Chrome** | `9.7` | Never display the same fact twice (domain + publisher name); replace text actions with crisp icons; cut dead badges & tips. | Flag/hide/unvote clutter, unclickable `Video` tags, tips blurbs, em-dashes, verbose walls of text. |
 | **Authentic Lucide Icons** | `9.6` | Every chevron, external arrow, bookmark, comment bubble, and check uses inline Lucide SVGs (`24×24`). | Any Unicode (`▾`, `▲`, `★`, `↻`) or emoji used as UI chrome. |
+| **Verified Links & Controls** | `9.6` | Click-test and HTTP-verify every dropdown link, popover item, CTA button, and deep link on desktop & mobile before shipping. | Dead `404`/`500` dropdown links, `preventDefault()` blocking navigation, broken podcast deep links, untested controls. |
 | **Cross-Site Network Consistency** | `9.5` | Shared components (sister-site pills, topbar, article cards, typography, dark mode) match 1:1 across all properties; sister pills always wear their canonical brand colour (Trader = green, Venture = indigo, ML = purple, F1 = red). | All sister-site pills rendered in one mismatched colour, or CSS polish shipped to only one site. |
 | **Jevmail Precision** | `9.5` | `0px` left-aligned wrapped pills, matched control heights, zero 390px overflow, verified signed-in & signed-out. | Indented wrapped tags, clipped mobile headers, overflowing SVGs, broken mobile upvoted state. |
 | **Literal, Zero-Hype Copy** | `9.4` | Use the exact honest verb (`Find` not `Read`), strip hype adjectives (`sharp`, `deep`, `live`), zero em-dashes, one point per block. | Em-dashes, inflated taglines (*"Deep venture intelligence"*), ads trying to explain 4 things at once. |
 | **Clarity Overrides Convention** | `9.2` | Higher-gravity principles always outrank structural habits (e.g., use two plain topbar dropdowns like `Radio` + `Standings` if one umbrella bucket muddies clarity). | Cramming unrelated concepts under one vague menu just to match a sister site's slot count. |
-| **Plain Functional Naming** | `9.1` | Describe what a thing literally DOES (`"Robotics for housework"`, `"Databases for agents"`), everyday nouns (`Comments` not `Discuss`), exact click payoff (`See 90 more`). | Geography-first blurbs, HN/SaaS jargon (`Track ideas & deal flow`, `Discuss`), vague `See all...` buttons. |
+| **Plain Functional Naming** | `9.1` | Describe what a thing literally DOES (`"Robotics for housework"`, `"Databases for agents"`), everyday nouns (`Comments` not `Discuss`, `Radio` & `Standings` not `Pit Wall`), exact click payoff (`See 90 more`). | Metaphor nav labels (`Pit Wall`), geography-first blurbs, HN/SaaS jargon (`Track ideas & deal flow`, `Discuss`), vague `See all...` buttons. |
 
 ### Ring 2 — Structural Principles (`G 7.5–9.0` · Network Grammar)
-1. **Shared Skeleton + Domain-Native Side Panel (`G 8.9`):** One proven reading/SSO/analytics foundation paired with a side panel invented specifically for that audience's deepest curiosity (Markets, Funding Radar, Evals/Traffic, Pit Wall Cockpit Radio).
+1. **Shared Skeleton + Domain-Native Side Panel (`G 8.9`):** One proven reading/SSO/analytics foundation paired with a side panel invented specifically for that audience's deepest curiosity (Markets, Funding Radar, Evals/Traffic, F1 Cockpit Radio & Standings).
 2. **Ground-Up Teaching & Radical Brevity (`G 8.8` · Copy):** Short paragraphs and bullets, value prop + 1 direct example + CTA (no pricing walls or `"Why"` fluff), `<=12`-word agent updates, and explainers teaching ONE core concept from first principles.
 3. **Provenance Always Visible (`G 8.7`):** Favicon + domain on desktop & mobile, round dates on Venture lists, clickable direct press links on VC rounds.
 4. **Icon-First Labels & Headline Prefixes (`G 8.5` · Copy):** Cut words wherever an icon or domain already speaks (`Save`, `Night/Day`, `Watchlist`, mobile `Search`); prepend broadcaster/show names to generic-host titles (`Odd Lots: ...`).
@@ -1777,6 +1797,6 @@ If an agent is writing any headline, label, tagline, ad, or explainer for you, i
 
 ## How We Use This So You Stop Micromanaging
 
-1. **Pre-Ship Gravitational Gate (Every New Page, Subpage & Vertical):** Before any agent declares a UI build ready, it runs the **5 Ring-1 Core Law checks** (`G >= 9.5`) automatically. Failing *any* Ring-1 law blocks deployment — no more showing you agent-first KPI boxes, bad chevrons, or indented mobile tags.
+1. **Pre-Ship Gravitational Gate (Every New Page, Subpage & Vertical):** Before any agent declares a UI build ready, it runs all **11 Ring-1 Core Law checks** (`G >= 9.1`) automatically — including end-to-end link and button verification. Failing *any* Ring-1 law blocks deployment — no more showing you agent-first KPI boxes, bad chevrons, dead dropdown links, or indented mobile tags.
 2. **Living Gravity Weights:** Whenever your taste shifts (for example, when you decide to bring sponsors back into production or tighten a contextual rule), drag the gravity slider in the interactive map above and click **Save to Doc**. Any agent can read your updated weights directly from Cloud (`sdoc cloud read`) and adjust its self-evaluation automatically.
 3. **20-Second Page Audits:** Open the **Page Evaluator** tab, click through `Pass / Partial / Fail` on any live URL from Mission Control's *To Review* queue, and click **Copy Critique** to hand an agent an exact, gravity-prioritised fix list with zero back-and-forth.
