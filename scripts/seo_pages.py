@@ -858,7 +858,8 @@ TN_NATIVE_CSS = """
   .tn-idx-name { font-weight: 700; font-size: 15px; color: #14161a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tn-idx-reg { font-size: 12px; color: #757982; flex-shrink: 0; }
   .tn-idx-meta { font-size: 12.5px; color: #757982; margin-top: 2px; }
-  .tn-idx-spark { margin: 8px 0 6px; width: 100%; height: 48px; display: block; }
+  .tn-idx-spark { margin: 8px 0 8px; width: 100%; height: 48px; display: block; overflow: hidden; }
+  .tn-idx-spark svg { width: 100%; height: 100%; display: block; }
   .tn-idx-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 2px; }
   .tn-idx-px { font: 700 14.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
   .tn-pct { font: 700 14.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
