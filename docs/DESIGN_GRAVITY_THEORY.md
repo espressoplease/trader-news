@@ -587,8 +587,8 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     <div id="view-map">
       <div class="controls">
         <div class="pill-group" id="orbitFilters">
-          <button class="pill active" data-orbit="all">All (25)</button>
-          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (9)</button>
+          <button class="pill active" data-orbit="all">All (26)</button>
+          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (10)</button>
           <button class="pill" data-orbit="structural"><span class="swatch" style="background:var(--struct)"></span>Structural (8)</button>
           <button class="pill" data-orbit="contextual"><span class="swatch" style="background:var(--ctx)"></span>Contextual (3)</button>
           <button class="pill" data-orbit="tension"><span class="swatch" style="background:var(--tension)"></span>Active Tensions (5)</button>
@@ -612,7 +612,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         <div class="stage-card">
           <div class="stage-head">
             <span>Inner rings = stronger gravity (invariant) · Outer rings = lower gravity (active tension)</span>
-            <span id="visibleCount">25 principles</span>
+            <span id="visibleCount">26 principles</span>
           </div>
           <div class="stage-wrap">
             <svg id="orbital" viewBox="0 0 640 610" aria-label="Gravitational design principle map"></svg>
@@ -817,13 +817,31 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         ]
       },
       {
+        id: "clarity-over-convention",
+        short: "Clarity > Convention",
+        name: "Core Principles Override Structural Convention",
+        orbit: "core",
+        dim: "ui",
+        gravity: 9.2,
+        angle: 266,
+        evidenceCount: 5,
+        summary: "When a higher-gravity principle (functional clarity) conflicts with a lower-gravity structural habit (e.g. 'one dropdown in the topbar'), clarity ALWAYS wins.",
+        rule: "Never cram two unrelated concepts under one vague umbrella menu just to preserve a slot count. If a vertical has two distinct reader jobs (e.g. F1 Cockpit Radio vs Season Standings/Teams), give them two clear, plain-English dropdowns instead of one muddy 'Pit Wall' or 'Race Data' bucket.",
+        veto: "Forcing unrelated features into one ambiguous dropdown purely because sister sites only had one dropdown.",
+        check: "Are navigation menus split by genuine user clarity rather than forced into an arbitrary slot-count convention?",
+        quotes: [
+          { text: "The principles of the design can override convention — e.g. we have pit wall drop down in top menu which is one thing... I would be happy to have two drop downs for different things if that came with greater clarity.", meta: "Dec 30 · Meta-law on gravitational hierarchy" },
+          { text: "Always say that what is currently there should not limit what can be going forward.", meta: "Dec 25 · Playbook mandate" }
+        ]
+      },
+      {
         id: "copy-functional-naming",
         short: "Plain Functional Copy",
         name: "Functional Plain-English Labels & Honest Value CTAs",
         orbit: "core",
         dim: "copy",
         gravity: 9.1,
-        angle: 230,
+        angle: 302,
         evidenceCount: 10,
         summary: "Name things by what they literally DO or what the user literally GAINS — never clever metaphor, geography filler, or vague buttons.",
         rule: "Company micro-descriptions describe function only ('Robotics for housework', 'Databases for agents' — never 'London-based startup'). Use plain functional nav labels ('Race Data' / 'Markets' / 'Portfolios' over 'Pit Wall'; 'Comments' over 'Discuss'; 'hi@' over 'hello@'). Show exact click payoff ('See 90 more' deducting items already visible).",
@@ -1714,6 +1732,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 | **Cross-Site Network Consistency** | `9.5` | Shared components (sister-site pills, topbar, article cards, typography, dark mode) match 1:1 across all properties; sister pills always wear their canonical brand colour (Trader = green, Venture = indigo, ML = purple, F1 = red). | All sister-site pills rendered in one mismatched colour, or CSS polish shipped to only one site. |
 | **Jevmail Precision** | `9.5` | `0px` left-aligned wrapped pills, matched control heights, zero 390px overflow, verified signed-in & signed-out. | Indented wrapped tags, clipped mobile headers, overflowing SVGs, broken mobile upvoted state. |
 | **Literal, Zero-Hype Copy** | `9.4` | Use the exact honest verb (`Find` not `Read`), strip hype adjectives (`sharp`, `deep`, `live`), zero em-dashes, one point per block. | Em-dashes, inflated taglines (*"Deep venture intelligence"*), ads trying to explain 4 things at once. |
+| **Clarity Overrides Convention** | `9.2` | Higher-gravity principles always outrank structural habits (e.g., use two plain topbar dropdowns like `Radio` + `Standings` if one umbrella bucket muddies clarity). | Cramming unrelated concepts under one vague menu just to match a sister site's slot count. |
 | **Plain Functional Naming** | `9.1` | Describe what a thing literally DOES (`"Robotics for housework"`, `"Databases for agents"`), everyday nouns (`Comments` not `Discuss`), exact click payoff (`See 90 more`). | Geography-first blurbs, HN/SaaS jargon (`Track ideas & deal flow`, `Discuss`), vague `See all...` buttons. |
 
 ### Ring 2 — Structural Principles (`G 7.5–9.0` · Network Grammar)
