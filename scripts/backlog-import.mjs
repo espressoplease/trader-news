@@ -17,6 +17,8 @@ let publishAll = false;
 let publishNow = 0;
 let offlineMode = false;
 let skipVerify = false;
+let maxAgeDays = 14;
+let maxTimeless = 2;
 const files = [];
 
 for (let i = 0; i < cliArgs.length; i++) {
@@ -27,6 +29,9 @@ for (let i = 0; i < cliArgs.length; i++) {
     offlineMode = true;
   } else if (arg === "--no-verify") {
     skipVerify = true;
+  } else if (arg === "--max-age-days") {
+    const next = Number.parseInt(cliArgs[++i] || "", 10);
+    if (Number.isFinite(next) && next >= 1) maxAgeDays = next;
   } else if (arg === "--publish-now") {
     const next = Number.parseInt(cliArgs[++i] || "", 10);
     if (!Number.isFinite(next) || next < 0) {
@@ -89,6 +94,7 @@ for (const inputPath of files) {
     const tags = [
       ...new Set((Array.isArray(entry.tags) ? entry.tags : []).map((v) => String(v).trim().toLowerCase()).filter(Boolean)),
     ];
+    const timeless = Boolean(entry.timeless || tags.includes("timeless") || tags.includes("evergreen"));
     if (!title || !url) continue;
     let parsedUrl;
     try {
@@ -100,7 +106,7 @@ for (const inputPath of files) {
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    cleanEntries.push({ title, url, source, symbols, tags, ...(explainer_url ? { explainer_url } : {}) });
+    cleanEntries.push({ title, url, source, symbols, tags, timeless, ...(explainer_url ? { explainer_url } : {}) });
   }
 }
 
@@ -148,6 +154,46 @@ function canonicalizeUrl(rawUrl) {
   } catch {
     return rawUrl;
   }
+}
+
+function extractPublishedDate(html, rawUrl) {
+  const candidates = [];
+  const arxivMatch = String(rawUrl || "").match(/arxiv\.org\/(?:abs|pdf)\/(\d{2})(\d{2})\.\d+/i);
+  if (arxivMatch) {
+    const yy = Number.parseInt(arxivMatch[1], 10);
+    const mm = Number.parseInt(arxivMatch[2], 10);
+    if (mm >= 1 && mm <= 12) candidates.push(`${2000 + yy}-${String(mm).padStart(2, "0")}-15`);
+  }
+  if (html) {
+    const patterns = [
+      /<meta[^>]+(?:property|name)=["'](?:article:published_time|og:published_time|pubdate|publishdate|publication_date|citation_publication_date|citation_date|dc\.date\.issued|date)["'][^>]+content=["']([^"']+)["']/gi,
+      /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:article:published_time|og:published_time|pubdate|publishdate|publication_date|citation_publication_date|citation_date|dc\.date\.issued|date)["']/gi,
+      /"datePublished"\s*:\s*"([^"]+)"/gi,
+      /<time[^>]+datetime=["']([^"']+)["']/gi,
+    ];
+    for (const re of patterns) {
+      let m;
+      while ((m = re.exec(html)) !== null) {
+        if (m[1]) candidates.push(m[1].trim());
+        if (candidates.length >= 8) break;
+      }
+      if (candidates.length) break;
+    }
+  }
+  const urlDate = String(rawUrl || "").match(/\/(20\d{2})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])(?:\/|$|-)/);
+  if (urlDate) candidates.push(`${urlDate[1]}-${urlDate[2]}-${urlDate[3]}`);
+
+  const nowMs = Date.now();
+  const maxFutureMs = nowMs + 3 * 86400_000;
+  for (const raw of candidates) {
+    const iso = String(raw).match(/(20\d{2})[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\d|3[01])/);
+    const ts = iso ? Date.parse(`${iso[1]}-${iso[2]}-${iso[3]}T00:00:00Z`) : Date.parse(raw);
+    if (Number.isFinite(ts) && ts >= Date.parse("1995-01-01T00:00:00Z") && ts <= maxFutureMs) {
+      const ageDays = Math.floor((nowMs - ts) / 86400_000);
+      return { isoDate: new Date(ts).toISOString().slice(0, 10), ageDays };
+    }
+  }
+  return null;
 }
 
 async function verifyEntry(entry) {
@@ -204,6 +250,15 @@ async function verifyEntry(entry) {
           return { ok: false, reason: `title-mismatch (page="${(tMatch?.[1] || "").trim().slice(0, 70)}")` };
         }
       }
+      const pub = extractPublishedDate(html, finalUrl);
+      if (pub && pub.ageDays > maxAgeDays) {
+        const allowTimeless = entry.timeless && entry.tags.includes("technical");
+        if (!allowTimeless) {
+          return { ok: false, reason: `stale-article(published=${pub.isoDate}, age=${pub.ageDays}d > max=${maxAgeDays}d)` };
+        }
+        return { ok: true, finalUrl, timelessUsed: true, publishedDate: pub.isoDate, ageDays: pub.ageDays };
+      }
+      return { ok: true, finalUrl, publishedDate: pub?.isoDate, ageDays: pub?.ageDays };
     }
     return { ok: true, finalUrl };
   } catch (err) {
@@ -214,14 +269,24 @@ async function verifyEntry(entry) {
 const verifiedEntries = [];
 const verifiedSeen = new Set();
 const rejected = [];
+let timelessCount = 0;
 const checks = await Promise.all(cleanEntries.map(async (entry) => ({ entry, check: await verifyEntry(entry) })));
 for (const { entry, check } of checks) {
   if (check.ok) {
+    if (check.timelessUsed) {
+      if (timelessCount >= maxTimeless) {
+        rejected.push({ entry, reason: `timeless-cap-exceeded(max=${maxTimeless})` });
+        console.error(`REJECTED [timeless-cap-exceeded] "${entry.title}" -> ${entry.url}`);
+        continue;
+      }
+      timelessCount += 1;
+    }
     const resolvedUrl = check.finalUrl || entry.url;
     const canonKey = resolvedUrl.toLowerCase().replace(/\/+$/, "");
     if (verifiedSeen.has(canonKey)) continue;
     verifiedSeen.add(canonKey);
-    const outEntry = { ...entry, url: resolvedUrl };
+    const { timeless: _tl, ...cleanOut } = entry;
+    const outEntry = { ...cleanOut, url: resolvedUrl };
     if (outEntry.explainer_url && isBareHomepageUrl(outEntry.explainer_url)) {
       delete outEntry.explainer_url;
     }
