@@ -587,8 +587,8 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     <div id="view-map">
       <div class="controls">
         <div class="pill-group" id="orbitFilters">
-          <button class="pill active" data-orbit="all">All (26)</button>
-          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (10)</button>
+          <button class="pill active" data-orbit="all">All (27)</button>
+          <button class="pill" data-orbit="core"><span class="swatch" style="background:var(--core)"></span>Core Laws (11)</button>
           <button class="pill" data-orbit="structural"><span class="swatch" style="background:var(--struct)"></span>Structural (8)</button>
           <button class="pill" data-orbit="contextual"><span class="swatch" style="background:var(--ctx)"></span>Contextual (3)</button>
           <button class="pill" data-orbit="tension"><span class="swatch" style="background:var(--tension)"></span>Active Tensions (5)</button>
@@ -612,10 +612,10 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         <div class="stage-card">
           <div class="stage-head">
             <span>Inner rings = stronger gravity (invariant) · Outer rings = lower gravity (active tension)</span>
-            <span id="visibleCount">26 principles</span>
+            <span id="visibleCount">27 principles</span>
           </div>
           <div class="stage-wrap">
-            <svg id="orbital" viewBox="0 0 640 610" aria-label="Gravitational design principle map"></svg>
+            <svg id="orbital" viewBox="0 0 680 650" aria-label="Gravitational design principle map"></svg>
           </div>
           <div class="quick-list" id="quickList"></div>
         </div>
@@ -1238,9 +1238,12 @@ Explore each principle in the gravitational field below, inspect the exact chat 
     }
 
     function radiusForGravity(g) {
-      // 10.0 -> 72px (tightest core orbit), 2.0 -> 274px (highest outer orbit)
+      // Piece-wise orbital spacing so 11 Ring-1 Core Laws and 8 Ring-2 Structural nodes have crisp separation
       const clamped = Math.max(1.5, Math.min(10, g));
-      return 72 + ((10 - clamped) / 8.5) * 202;
+      if (clamped >= 9.0) return 96 + ((10 - clamped) / 1.0) * 20;     // 96px..116px (Ring 1 Core Laws)
+      if (clamped >= 7.2) return 156 + ((8.9 - clamped) / 1.7) * 28;    // 156px..184px (Ring 2 Structural)
+      if (clamped >= 4.8) return 216 + ((7.1 - clamped) / 2.3) * 26;    // 216px..242px (Ring 3 Contextual)
+      return 264 + ((4.7 - clamped) / 3.2) * 28;                        // 264px..292px (Ring 4 Tensions)
     }
 
     function matchesFilter(p) {
@@ -1268,14 +1271,27 @@ Explore each principle in the gravitational field below, inspect the exact chat 
 
     function renderOrbital() {
       svg.innerHTML = "";
-      const cx = 320, cy = 305;
+      const cx = 340, cy = 325;
+
+      // Keep top filter pill counts live when gravities change
+      const counts = { all: PRINCIPLES.length, core: 0, structural: 0, contextual: 0, tension: 0 };
+      PRINCIPLES.forEach(p => { counts[orbitFromGravity(getGravity(p))]++; });
+      const labels = { all: "All", core: "Core Laws", structural: "Structural", contextual: "Contextual", tension: "Active Tensions" };
+      document.querySelectorAll("#orbitFilters .pill").forEach(btn => {
+        const key = btn.dataset.orbit;
+        if (!key || counts[key] == null) return;
+        const sw = btn.querySelector(".swatch");
+        btn.textContent = "";
+        if (sw) btn.appendChild(sw);
+        btn.appendChild(document.createTextNode(`${labels[key]} (${counts[key]})`));
+      });
 
       // Concentric orbit rings
       const rings = [
-        { r: 84,  label: "CORE LAWS (G 9.0–10)",     dash: "none", stroke: "#c8dccf" },
-        { r: 148, label: "STRUCTURAL (G 7.2–8.9)",   dash: "3 4",  stroke: "#ccd7eb" },
-        { r: 210, label: "CONTEXTUAL (G 4.8–7.1)",   dash: "4 5",  stroke: "#e5d5b7" },
-        { r: 266, label: "ACTIVE TENSIONS (G < 4.8)", dash: "6 6", stroke: "#e9c5cf" }
+        { r: 106, label: "CORE LAWS (G 9.0–10)",     dash: "none", stroke: "#c8dccf" },
+        { r: 170, label: "STRUCTURAL (G 7.2–8.9)",   dash: "3 4",  stroke: "#ccd7eb" },
+        { r: 229, label: "CONTEXTUAL (G 4.8–7.1)",   dash: "4 5",  stroke: "#e5d5b7" },
+        { r: 282, label: "ACTIVE TENSIONS (G < 4.8)", dash: "6 6", stroke: "#e9c5cf" }
       ];
       rings.forEach(ring => {
         svg.appendChild(svgEl("circle", {
@@ -1314,7 +1330,7 @@ Explore each principle in the gravitational field below, inspect the exact chat 
         const rad = (deg * Math.PI) / 180;
         const x = cx + Math.cos(rad) * (r + wobble);
         const y = cy + Math.sin(rad) * (r + wobble);
-        const nodeR = 11 + (g / 10) * 7; // 12.5px to 18px
+        const nodeR = 10 + (g / 10) * 5.2; // 11px to 15.2px
         const isVis = matchesFilter(p);
         if (isVis) visible++;
         const isSel = p.id === appState.selectedId;
