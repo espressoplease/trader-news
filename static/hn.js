@@ -90,7 +90,7 @@ function vote (id, how, auth, _goto) {
   if (scoreEl) {
     var current = tonum(scoreEl.textContent);
     if (current !== null) {
-      var delta = how == 'up' ? (isComment ? 1 : 4) : (how == 'down' ? -1 : 0);
+      var delta = how == 'up' ? 1 : (how == 'down' ? -1 : 0);
       setScoreText(id, Math.max(0, current + delta));
     }
   }
@@ -714,9 +714,6 @@ document.addEventListener("click", onclick);
     } catch (_) { return true; }
   }
   function recordOutboundStoryClick (a) {
-    try {
-      if (localStorage.getItem('site_analytics_ignore') === '1') return;
-    } catch (_) {}
     if (!a || !a.closest) return;
     if (!a.closest('.feed-hl, .titleline')) return;
     var href = a.getAttribute('href') || '';

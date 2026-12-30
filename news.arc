@@ -67,6 +67,7 @@
   text       nil
   votes      nil   ; elts each (time ip by dir score effects)
   score      0
+  upvotes    0
   referral-bonus nil ; one-time bonus on a new post, independent of votes
   sockvotes  0
   flags      nil
@@ -642,7 +643,9 @@
 (def contro-score (score ncomments)
   (min 1 (expt (/ score ncomments) 2)))
 
-(def realscore (i) (- i!score i!sockvotes))
+(def realscore (i)
+  (+ (- i!score i!sockvotes)
+     (if (is i!type 'story) (* (or i!upvotes 0) upvote-rank-bonus*) 0)))
 
 (disktable lightweights* (+ newsdir* "lightweights"))
 
@@ -2512,8 +2515,9 @@
 (def anon-voter-ip ()
   (or (the visitor-ip) (ip)))
 
-(= upvote-points* 4
-   click-points*  1)
+(= upvote-points*     1
+   click-points*      1
+   upvote-rank-bonus* 3)
 
 (= click-votes-file* (+ newsdir* "click-votes"))
 (disktable click-votes* click-votes-file*)
@@ -2530,7 +2534,9 @@
         (let voter-ip (anon-voter-ip)
           (unless (or (mem i!id (anon-votes* tok))
                       (and voter-ip (mem i!id (anon-ip-votes* voter-ip))))
-            (++ i!score (if (is i!type 'story) upvote-points* 1))
+            (++ i!score upvote-points*)
+            (when (is i!type 'story)
+              (= i!upvotes (+ (or i!upvotes 0) 1)))
             (metastory&adjust-rank i)
             (save-item i)
             (pushnew i!id (anon-votes* tok))
@@ -2544,7 +2550,9 @@
     (when (news-type&live i)
       (whenlet tok (anon-voter-token)
         (when (mem i!id (anon-votes* tok))
-          (= i!score (max 0 (- i!score (if (is i!type 'story) upvote-points* 1))))
+          (= i!score (max 0 (- i!score upvote-points*)))
+          (when (is i!type 'story)
+            (= i!upvotes (max 0 (- (or i!upvotes 0) 1))))
           (metastory&adjust-rank i)
           (save-item i)
           (pull i!id (anon-votes* tok))
@@ -3146,7 +3154,9 @@
                          (find [is _!1 ip] i!votes))
                     (and (isnt i!type 'pollopt)
                          (biased-voter i vote)))
-          (++ i!score (effect 'score (case dir up (if (is i!type 'story) upvote-points* 1) down -1)))
+          (++ i!score (effect 'score (case dir up 1 down -1)))
+          (when (and (is dir 'up) (is i!type 'story))
+            (= i!upvotes (+ (or i!upvotes 0) (effect 'upvotes 1))))
           ; canvote protects against sockpuppet downvote of comments
           (when (and (is dir 'up) (possible-sockpuppet))
             (++ i!sockvotes (effect 'sockvotes 1)))
@@ -3177,6 +3187,7 @@
       (each (name n) (errsafe vote!5) ; legacy votes don't have effects
         (case name
           score     (-- i!score n)
+          upvotes   (= i!upvotes (max 0 (- (or i!upvotes 0) n)))
           sockvotes (-- i!sockvotes n)
           karma     (do (-- (karma (by i)) n)
                         (save-prof (by i)))
