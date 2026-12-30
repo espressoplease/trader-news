@@ -11435,3 +11435,39 @@ html[data-theme="dark"] .ml-sdoc-pill:hover {
     border-radius: 5px !important;
   }
 }
+
+/* === No-login-needed-to-upvote inline reminder === */
+.feed-intro-desc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.feed-intro-copy {
+  min-width: 0;
+}
+.feed-vote-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid #dfdacf;
+  background: #f2efe7;
+  color: #52524a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.feed-vote-hint-ico {
+  flex-shrink: 0;
+  color: var(--vote-accent, #2f7a44);
+}
+html[data-theme="dark"] .feed-vote-hint {
+  border-color: #2f3540;
+  background: #1e222a;
+  color: #b5becb;
+}

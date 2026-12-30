@@ -83,12 +83,14 @@ function applyVoteUI (id, how, auth, _goto) {
 
 function vote (id, how, auth, _goto) {
   if (how == 'un') return;
+  var upEl = $('up_' + id);
+  var isComment = !!(upEl && upclass(upEl, 'comtr'));
   applyVoteUI(id, how, auth, _goto);
   var scoreEl = $('score_' + id);
   if (scoreEl) {
     var current = tonum(scoreEl.textContent);
     if (current !== null) {
-      var delta = how == 'up' ? 1 : (how == 'down' ? -1 : 0);
+      var delta = how == 'up' ? (isComment ? 1 : 4) : (how == 'down' ? -1 : 0);
       setScoreText(id, Math.max(0, current + delta));
     }
   }
@@ -690,9 +692,73 @@ document.addEventListener("click", onclick);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver);
   else startObserver();
 
+  var CLICK_STORAGE_KEY = 'news.story-clicks.v1';
+  function readClickedStories () {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CLICK_STORAGE_KEY) || '{}');
+      return (raw && typeof raw === 'object') ? raw : {};
+    } catch (_) { return {}; }
+  }
+  function markClickedStory (id) {
+    try {
+      var map = readClickedStories();
+      if (map[id]) return false;
+      map[id] = Date.now();
+      var keys = Object.keys(map);
+      if (keys.length > 600) {
+        keys.sort(function (a, b) { return (map[a] || 0) - (map[b] || 0); });
+        for (var i = 0; i < keys.length - 500; i++) delete map[keys[i]];
+      }
+      localStorage.setItem(CLICK_STORAGE_KEY, JSON.stringify(map));
+      return true;
+    } catch (_) { return true; }
+  }
+  function recordOutboundStoryClick (a) {
+    try {
+      if (localStorage.getItem('site_analytics_ignore') === '1') return;
+    } catch (_) {}
+    if (!a || !a.closest) return;
+    if (!a.closest('.feed-hl, .titleline')) return;
+    var href = a.getAttribute('href') || '';
+    if (!/^https?:\/\//i.test(href)) return;
+    try {
+      var parsed = new URL(a.href, location.href);
+      if (parsed.origin === location.origin) return;
+    } catch (_) { return; }
+    var row = a.closest('tr.athing[id], .athing[id], .feed-card');
+    var id = row && row.getAttribute ? (row.getAttribute('id') || row.getAttribute('data-id') || '') : '';
+    if (!id && row && row.querySelector) {
+      var sc = row.querySelector('[id^="score_"]');
+      if (sc) id = sc.id.replace(/^score_/, '');
+    }
+    if (!id || !/^-?\d+$/.test(String(id))) return;
+    if (!markClickedStory(String(id))) return;
+    var scoreEl = $('score_' + id);
+    if (scoreEl) {
+      var cur = tonum(scoreEl.textContent);
+      if (cur !== null) setScoreText(id, cur + 1);
+    }
+    fetch('click?id=' + encodeURIComponent(id) + '&js=t', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'js=t'
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && typeof data.score === 'number') setScoreText(id, data.score);
+      })
+      .catch(function () {});
+  }
+
   function onLinkEvent (ev) {
     var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    if (a) enhanceExternalLink(a);
+    if (!a) return;
+    enhanceExternalLink(a);
+    if (ev.type === 'click' || (ev.type === 'auxclick' && ev.button === 1)) {
+      recordOutboundStoryClick(a);
+    }
   }
   document.addEventListener('click', onLinkEvent, true);
   document.addEventListener('auxclick', onLinkEvent, true);
