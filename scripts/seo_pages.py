@@ -764,6 +764,274 @@ def render_layout(
 </html>"""
 
 
+TN_NATIVE_CSS = """
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: clip; }
+  .tn-native-body { background: #f7f6f2; color: #14161a; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; -webkit-font-smoothing: antialiased; }
+  .tn-topbar { position: sticky; top: 0; z-index: 60; width: 100%; background: #ffffff; border-bottom: 1px solid #e5e2d8; box-shadow: 0 1px 2px rgba(20,24,20,0.03); }
+  .tn-topbar-in { max-width: 1380px; width: 100%; margin: 0 auto; padding: 9px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .tn-topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tn-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: #14161a; font-weight: 800; font-size: 17.5px; letter-spacing: -0.025em; white-space: nowrap; margin-right: 4px; }
+  .tn-brand img { width: 25px; height: 25px; border-radius: 6px; border: 1px solid #dcd9ce; background: #fff; }
+  .tn-theme-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2dfd5; background: #ffffff; color: #3f434a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .tn-theme-btn:hover { background: #f3f1ea; color: #14161a; }
+  .tn-nav { display: inline-flex; align-items: center; gap: 4px; }
+  .tn-nav a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; font-size: 13px; color: #545963; text-decoration: none; white-space: nowrap; transition: background-color 120ms ease, color 120ms ease; }
+  .tn-nav a:hover { background: #f2f0e8; color: #14161a; text-decoration: none; }
+  .tn-nav a.is-active { background: #f2f0e8; border-color: #dfdcd0; color: #14161a; }
+  .tn-nav a.is-submit { margin-left: 2px; border-color: #dbd7cb; background: #ffffff; color: #14161a; }
+  .tn-nav a.is-submit:hover { border-color: #15803d; background: #eef8f1; color: #14532d; }
+  .tn-topbar-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tn-sister { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 11px; border-radius: 8px; font-weight: 600; font-size: 12.5px; line-height: 1; text-decoration: none; white-space: nowrap; }
+  .tn-sister.is-vn { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+  .tn-sister.is-ml { background: #f3eefa; border: 1px solid #d8cbf6; color: #6d28d9; }
+  .tn-sister.is-f1 { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .tn-login-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 8px; background: #1e2026; color: #ffffff; font-weight: 600; font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .tn-login-btn:hover { background: #303440; text-decoration: none; }
+
+  .tn-wrap { max-width: 1380px; margin: 0 auto; padding: 18px 22px 48px; }
+  .tn-crumb { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #696d76; margin: 0 0 10px; }
+  .tn-crumb a { color: #696d76; text-decoration: none; }
+  .tn-crumb a:hover { color: #15803d; text-decoration: underline; }
+
+  .tn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 16px; }
+  .tn-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: #14161a; line-height: 1.2; }
+  .tn-sub { margin: 4px 0 0; font-size: 13.5px; color: #5b606a; line-height: 1.45; }
+  .tn-sub strong { color: #14161a; font-weight: 700; }
+  .tn-head-nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tn-pill-link { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #dfdcd0; background: #ffffff; color: #363a42; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .tn-pill-link:hover { border-color: #15803d; color: #14532d; background: #eef8f1; text-decoration: none; }
+  .tn-pill-link.is-active { background: #14161a; border-color: #14161a; color: #ffffff; }
+
+  .tn-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+  .tn-panel { background: #ffffff; border: 1px solid #e5e2d8; border-radius: 13px; box-shadow: 0 1px 2px rgba(20,24,20,0.025); overflow: hidden; min-width: 0; }
+  .tn-panel-head { padding: 11px 14px; background: #faf9f5; border-bottom: 1px solid #ece9df; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tn-panel-title { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 750; color: #14161a; margin: 0; letter-spacing: -0.01em; }
+  .tn-cnt { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #757982; }
+
+  .tn-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #f2f0e8; border: 1px solid #e5e2d8; border-radius: 9px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tn-seg::-webkit-scrollbar { display: none; }
+  .tn-seg-btn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .tn-seg-btn:hover { color: #14161a; }
+  .tn-seg-btn.is-active { background: #ffffff; color: #14161a; box-shadow: 0 1px 2px rgba(20,24,20,0.08); }
+  .tn-view-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: #f2f0e8; border: 1px solid #e5e2d8; border-radius: 8px; }
+  .tn-vbtn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 12px; height: 26px; padding: 0 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .tn-vbtn.is-active { background: #14161a; color: #ffffff; }
+
+  /* Root-Homepage Feed List (exact Trader News .feed-card grammar) */
+  .tn-feed-row { padding: 13px 15px; border-bottom: 1px solid #f0ede4; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; transition: background-color 110ms ease; }
+  .tn-feed-row:last-child { border-bottom: 0; }
+  .tn-feed-row:hover { background: #fcfbf8; }
+  .tn-feed-main { min-width: 0; flex: 1; }
+  .tn-feed-title { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.38; color: #14161a; text-decoration: none; }
+  .tn-feed-title:hover { color: #15803d; text-decoration: none; }
+  .tn-feed-meta { margin-top: 6px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; color: #696d76; }
+  .tn-feed-dom { display: inline-flex; align-items: center; gap: 5px; color: #696d76; text-decoration: none; }
+  .tn-feed-dom:hover { color: #14161a; text-decoration: underline; }
+  .tn-feed-dom img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; }
+  .tn-feed-cmt { display: inline-flex; align-items: center; gap: 3px; color: #7b808a; text-decoration: none; }
+  .tn-feed-cmt:hover { color: #14161a; }
+  .tn-tag-pill { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border-radius: 5px; background: #f4f2ec; border: 1px solid #e7e4da; color: #545963; font-size: 11px; font-weight: 500; }
+  .tn-feed-right { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; margin-top: 1px; }
+  .tn-cat-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .tn-cat-badge.is-macro { background: #fef6e0; color: #92590a; border: 1px solid #f4dea2; }
+  .tn-cat-badge.is-opinion { background: #eef1fc; color: #273287; border: 1px solid #cfd6f2; }
+  .tn-cat-badge.is-technical { background: #e6f7f2; color: #0f766e; border: 1px solid #bceee0; }
+  .tn-cat-badge.is-company { background: #ecfdf5; color: #166534; border: 1px solid #c6f0d6; }
+  .tn-cat-badge.is-podcast { background: #f3eefa; color: #6d28d9; border: 1px solid #ddd6fe; }
+  .tn-feed-age { font-size: 11.5px; color: #7b808a; white-space: nowrap; }
+
+  /* Root-Homepage Global Indexes Chart Grid + List View */
+  .tn-idx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+  .tn-idx-card { display: flex; flex-direction: column; justify-content: space-between; padding: 10px 11px; border-radius: 10px; border: 1px solid #e6e3da; background: #faf9f5; text-decoration: none; color: inherit; transition: border-color 120ms ease, transform 120ms ease; min-width: 0; }
+  .tn-idx-card.is-up { background: #f3faf5; border-color: #d3ead8; }
+  .tn-idx-card.is-down { background: #fdf5f4; border-color: #f1dad7; }
+  .tn-idx-card:hover { border-color: #9aa0aa; transform: translateY(-1px); text-decoration: none; }
+  .tn-idx-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .tn-idx-name { font-weight: 700; font-size: 13px; color: #14161a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tn-idx-reg { font-size: 10.5px; color: #757982; flex-shrink: 0; }
+  .tn-idx-meta { font-size: 11px; color: #757982; margin-top: 1px; }
+  .tn-idx-spark { margin: 6px 0 4px; width: 100%; height: 42px; display: block; }
+  .tn-idx-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 2px; }
+  .tn-idx-px { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
+  .tn-pct { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .tn-pct.is-up { color: #15803d; }
+  .tn-pct.is-down { color: #b91c1c; }
+
+  .tn-list-rows { display: flex; flex-direction: column; }
+  .tn-idx-list-row { display: grid; grid-template-columns: minmax(0, 1.3fr) 96px minmax(80px, auto) minmax(66px, auto); align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #f0ede4; text-decoration: none; color: inherit; }
+  .tn-idx-list-row:last-child { border-bottom: 0; }
+  .tn-idx-list-row:hover { background: #faf9f5; text-decoration: none; }
+
+  /* Sector Chip Strip */
+  .tn-sec-strip { padding: 11px 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tn-sec-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px; border: 1px solid #e5e2d8; background: #faf9f5; font-size: 12px; font-weight: 600; color: #24272e; text-decoration: none; }
+  .tn-sec-chip:hover { border-color: #15803d; background: #eef8f1; text-decoration: none; }
+
+  /* Top Movers Company Chart Cards + List View + Tied News */
+  .tn-movers-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 14px; align-items: start; }
+  .tn-co-card { display: flex; flex-direction: column; border-radius: 11px; border: 1px solid #e5e2d8; background: #ffffff; overflow: hidden; transition: border-color 120ms ease, box-shadow 120ms ease; min-width: 0; }
+  .tn-co-card:hover { border-color: #c9c5b8; box-shadow: 0 4px 14px rgba(20,24,20,0.05); }
+  .tn-co-top { padding: 11px 13px 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .tn-co-head { min-width: 0; flex: 1; }
+  .tn-co-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .tn-ticker { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 5px; background: #f2f0e8; border: 1px solid #e2dfd5; font: 700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; flex-shrink: 0; }
+  .tn-co-name { font-weight: 700; font-size: 14px; color: #14161a; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tn-co-name:hover { color: #15803d; text-decoration: none; }
+  .tn-co-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: #757982; }
+  .tn-sec-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; text-decoration: none; }
+  .tn-co-price-col { text-align: right; flex-shrink: 0; }
+  .tn-co-px { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
+  .tn-co-chart-box { margin: 0 13px; padding: 6px 8px; border-radius: 8px; background: #faf9f5; border: 1px solid #eeebe1; }
+  .tn-co-chart-box.is-up { background: #f3faf5; border-color: #d8edd9; }
+  .tn-co-chart-box.is-down { background: #fdf5f4; border-color: #f3dedb; }
+  .tn-co-chart-box svg { display: block; width: 100%; height: 48px; }
+  .tn-co-desc { margin: 8px 13px 11px; font-size: 12.5px; color: #474c56; line-height: 1.42; }
+  .tn-co-news { border-top: 1px solid #eeebe1; background: #faf9f5; padding: 8px 13px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .tn-co-news-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #696d76; }
+  .tn-co-news-link { font-size: 12px; font-weight: 500; color: #14161a; text-decoration: none; line-height: 1.35; display: block; }
+  .tn-co-news-link:hover { color: #15803d; text-decoration: underline; }
+  .tn-co-news-meta { font-size: 11px; color: #757982; }
+
+  /* Movers List View */
+  .tn-co-list-row { padding: 11px 14px; border-bottom: 1px solid #f0ede4; display: flex; flex-direction: column; gap: 6px; }
+  .tn-co-list-row:last-child { border-bottom: 0; }
+  .tn-co-list-row:hover { background: #fcfbf8; }
+  .tn-co-list-main { display: grid; grid-template-columns: minmax(0, 1.8fr) 110px minmax(84px, auto) minmax(72px, auto); align-items: center; gap: 12px; }
+  .tn-co-list-news { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+  .tn-co-news-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #f4f2ec; border: 1px solid #e5e2d8; font-size: 11.5px; color: #24272e; text-decoration: none; max-width: 100%; }
+  .tn-co-news-pill:hover { border-color: #15803d; color: #14532d; background: #eef8f1; text-decoration: none; }
+  .tn-co-news-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+
+  .tn-foot { max-width: 1380px; margin: 22px auto 0; padding: 16px 22px 34px; border-top: 1px solid #e5e2d8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: #696d76; }
+  .tn-foot a { color: #545963; text-decoration: none; }
+  .tn-foot a:hover { color: #15803d; text-decoration: underline; }
+
+  /* Dark mode */
+  html[data-theme="dark"] .tn-native-body { background: #101214; color: #f0f1f4; }
+  html[data-theme="dark"] .tn-topbar { background: #16181c; border-bottom-color: #262930; }
+  html[data-theme="dark"] .tn-brand, html[data-theme="dark"] .tn-title, html[data-theme="dark"] .tn-panel-title, html[data-theme="dark"] .tn-feed-title, html[data-theme="dark"] .tn-idx-name, html[data-theme="dark"] .tn-idx-px, html[data-theme="dark"] .tn-co-name, html[data-theme="dark"] .tn-co-px, html[data-theme="dark"] .tn-co-news-link, html[data-theme="dark"] .tn-sub strong { color: #f0f1f4; }
+  html[data-theme="dark"] .tn-panel, html[data-theme="dark"] .tn-co-card { background: #16181c; border-color: #262930; }
+  html[data-theme="dark"] .tn-panel-head, html[data-theme="dark"] .tn-co-news, html[data-theme="dark"] .tn-seg, html[data-theme="dark"] .tn-view-toggle { background: #1c1f25; border-color: #262930; }
+  html[data-theme="dark"] .tn-theme-btn, html[data-theme="dark"] .tn-pill-link, html[data-theme="dark"] .tn-nav a.is-submit, html[data-theme="dark"] .tn-sec-chip, html[data-theme="dark"] .tn-ticker, html[data-theme="dark"] .tn-tag-pill, html[data-theme="dark"] .tn-co-news-pill { background: #1e2128; border-color: #2c303a; color: #d5d8e0; }
+  html[data-theme="dark"] .tn-seg-btn.is-active { background: #292d36; color: #f0f1f4; }
+  html[data-theme="dark"] .tn-feed-row, html[data-theme="dark"] .tn-idx-list-row, html[data-theme="dark"] .tn-co-list-row, html[data-theme="dark"] .tn-foot { border-color: #24272f; }
+  html[data-theme="dark"] .tn-feed-row:hover, html[data-theme="dark"] .tn-idx-list-row:hover, html[data-theme="dark"] .tn-co-list-row:hover { background: #1b1e24; }
+  html[data-theme="dark"] .tn-idx-card.is-up, html[data-theme="dark"] .tn-co-chart-box.is-up { background: rgba(21,128,61,0.12); border-color: rgba(34,197,94,0.28); }
+  html[data-theme="dark"] .tn-idx-card.is-down, html[data-theme="dark"] .tn-co-chart-box.is-down { background: rgba(185,28,28,0.12); border-color: rgba(239,68,68,0.28); }
+  html[data-theme="dark"] .tn-co-desc { color: #b5bac6; }
+
+  @media (max-width: 1120px) {
+    .tn-split { grid-template-columns: minmax(0, 1fr); }
+    .tn-movers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .tn-topbar-in { padding: 7px 12px; gap: 8px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .tn-topbar-in::-webkit-scrollbar { display: none; }
+    .tn-topbar-left { flex-shrink: 0; }
+    .tn-brand { font-size: 15px; }
+    .tn-brand img { width: 22px; height: 22px; }
+    .tn-nav a, .tn-sister, .tn-login-btn { height: 28px; padding: 0 9px; font-size: 12px; }
+    .tn-wrap { padding: 14px 12px 36px; }
+    .tn-title { font-size: 19px; }
+    .tn-idx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 8px; }
+    .tn-movers-grid { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
+    .tn-co-list-main { grid-template-columns: minmax(0, 1fr) auto; }
+    .tn-co-list-spark, .tn-co-list-px { display: none; }
+    .tn-idx-list-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .tn-idx-list-spark { display: none; }
+  }
+"""
+
+
+def render_tn_native_layout(
+    *,
+    title: str,
+    description: str,
+    canonical_path: str,
+    body_html: str,
+    json_ld: Optional[list[dict[str, Any]]] = None,
+    noindex: bool = False,
+    og_image: Optional[str] = None,
+    active_nav: str = "",
+) -> str:
+    canonical = f"{SITE_URL}{canonical_path}"
+    og_img_url = og_image if (og_image and og_image.startswith("http")) else f"{SITE_URL}{og_image or '/og/default.png'}"
+    robots_meta = "noindex,follow" if noindex else "index,follow"
+    ld_scripts = "".join(
+        f'<script type="application/ld+json">{json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")}</script>'
+        for obj in (json_ld or [])
+    )
+    home_cls = ' class="is-active" aria-current="page"' if active_nav == "home" else ""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="origin">
+  <meta name="robots" content="{robots_meta}">
+  <title>{esc(title)}</title>
+  <meta name="description" content="{esc(description)}">
+  <link rel="canonical" href="{esc(canonical)}">
+  <link rel="alternate" type="application/rss+xml" title="Trader News RSS" href="/rss">
+  <link rel="shortcut icon" href="/trader-chart.svg">
+  <meta property="og:site_name" content="{SITE_NAME}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:url" content="{esc(canonical)}">
+  <meta property="og:image" content="{esc(og_img_url)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(description)}">
+  <meta name="twitter:image" content="{esc(og_img_url)}">
+  <script>try{{if(localStorage.getItem('trader-news.theme.v1')==='dark')document.documentElement.setAttribute('data-theme','dark');}}catch(_){{}}</script>
+  {ld_scripts}
+  <style>{TN_NATIVE_CSS}</style>
+  <script defer src="/pulse.js"></script>
+</head>
+<body class="tn-native-body">
+  <header class="tn-topbar">
+    <div class="tn-topbar-in">
+      <div class="tn-topbar-left">
+        <a class="tn-brand" href="/"><img src="/trader-chart.svg" alt=""><span>Trader News</span></a>
+        <button id="tn-theme-toggle" class="tn-theme-btn" type="button" aria-label="Toggle dark mode"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <nav class="tn-nav" aria-label="Primary navigation">
+          <a href="/"{home_cls}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></a>
+          <a href="/chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Chat</span></a>
+          <a href="/submit" class="is-submit"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Submit</span></a>
+        </nav>
+      </div>
+      <div class="tn-topbar-right">
+        <a class="tn-sister is-vn" href="https://venturenews.fyi" target="_blank" rel="noopener"><span>Venture News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        <a class="tn-sister is-ml" href="https://mlnews.fyi" target="_blank" rel="noopener"><span>ML News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        <a class="tn-sister is-f1" href="https://f1news.fyi" target="_blank" rel="noopener"><span>F1 News</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        <a class="tn-login-btn" href="/login">Sign in</a>
+      </div>
+    </div>
+  </header>
+  <main class="tn-wrap">
+    {body_html}
+  </main>
+  <footer class="tn-foot">
+    <div><a href="/">Trader News</a> · Live global market indexes, company stock news, macro &amp; podcasts</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <a href="/">Home</a>
+      <a href="/today">Today</a>
+      <a href="/archive">Archive</a>
+      <a href="/this-week">This Week</a>
+      <a href="/indexes">Indexes</a>
+      <a href="/sectors">Sectors</a>
+      <a href="/movers">Movers</a>
+      <a href="/sources">Sources</a>
+      <a href="/rss">RSS</a>
+    </div>
+  </footer>
+  <script>(function(){{var b=document.getElementById('tn-theme-toggle');if(!b)return;var sun='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';var moon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';var sync=function(){{b.innerHTML=document.documentElement.getAttribute('data-theme')==='dark'?sun:moon;}};sync();b.addEventListener('click',function(){{var d=document.documentElement.getAttribute('data-theme')==='dark';if(d){{document.documentElement.removeAttribute('data-theme');try{{localStorage.setItem('trader-news.theme.v1','light');}}catch(_){{}}}}else{{document.documentElement.setAttribute('data-theme','dark');try{{localStorage.setItem('trader-news.theme.v1','dark');}}catch(_){{}}}}sync();}});}})();</script>
+</body>
+</html>"""
+
+
 class TraderSEO:
     def __init__(self, connect_fn: Callable[[], sqlite3.Connection]):
         self.connect = connect_fn
@@ -848,6 +1116,158 @@ class TraderSEO:
                 (symbol, limit),
             ).fetchall()
         return [(int(r["ts"]), float(r["close"])) for r in reversed(rows)]
+
+    def _load_sparklines_batch(self, symbols: list[str], interval: str = "1d", limit: int = 30) -> dict[str, list[float]]:
+        """Batch-load recent close series for many symbols in one SQLite query."""
+        uniq = list(dict.fromkeys(s for s in symbols if s))
+        if not uniq:
+            return {}
+        out: dict[str, list[float]] = {s: [] for s in uniq}
+        placeholders = ",".join("?" for _ in uniq)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT symbol, close FROM (
+                  SELECT symbol, ts, close,
+                         ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY ts DESC) AS rn
+                  FROM bars
+                  WHERE symbol IN ({placeholders}) AND interval = ? AND close IS NOT NULL
+                ) WHERE rn <= ?
+                ORDER BY symbol, ts ASC
+                """,
+                uniq + [interval, limit],
+            ).fetchall()
+        for r in rows:
+            out[r["symbol"]].append(float(r["close"]))
+        return out
+
+    @staticmethod
+    def _compact_spark_svg(points: list[float], up: Optional[bool] = None, width: int = 160, height: int = 44) -> str:
+        clean = [float(p) for p in (points or []) if p is not None and math.isfinite(p)]
+        if len(clean) < 2:
+            return ""
+        lo = min(clean)
+        hi = max(clean)
+        span = (hi - lo) or 1.0
+        px, py = 3, 4
+        w = width - px * 2
+        h = height - py * 2
+        coords = []
+        n = len(clean)
+        for i, v in enumerate(clean):
+            x = px + (w * i / (n - 1))
+            y = py + h - ((v - lo) / span) * h
+            coords.append((x, y))
+        poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in coords)
+        area = f"{coords[0][0]:.1f},{height - py:.1f} " + poly + f" {coords[-1][0]:.1f},{height - py:.1f}"
+        is_up = (clean[-1] >= clean[0]) if up is None else bool(up)
+        stroke = "#15803d" if is_up else "#b91c1c"
+        fill = "rgba(21,128,61,0.13)" if is_up else "rgba(185,28,28,0.12)"
+        lx, ly = coords[-1]
+        return (
+            f'<svg viewBox="0 0 {width} {height}" preserveAspectRatio="none" aria-hidden="true">'
+            f'<polygon points="{area}" fill="{fill}" />'
+            f'<polyline points="{poly}" fill="none" stroke="{stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />'
+            f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="2.6" fill="{stroke}" />'
+            f'</svg>'
+        )
+
+    def _company_mini_desc(self, sym: str) -> str:
+        cs = self.company_sectors.get(sym) or {}
+        d = str(cs.get("d") or "").strip()
+        if d:
+            return d
+        prof = self.profiles.get(sym) or {}
+        full = str(prof.get("description") or "").strip()
+        if not full:
+            return ""
+        first = re.split(r"(?<=[.!?])\s+", full, maxsplit=1)[0]
+        return (first[:135].rstrip(" ,;:-") + "...") if len(first) > 138 else first
+
+    @staticmethod
+    def _fmt_rel_age(ts: int) -> str:
+        if not ts:
+            return ""
+        diff = max(0, int(time.time()) - int(ts))
+        if diff < 3600:
+            return f"{max(1, diff // 60)}m"
+        if diff < 86400:
+            return f"{diff // 3600}h"
+        return f"{diff // 86400}d"
+
+    @staticmethod
+    def _match_company_articles(sym: str, company_name: str, all_arts: list[dict[str, Any]], limit: int = 3) -> list[dict[str, Any]]:
+        """Match curated Trader News articles directly to a company by ticker symbol or clean company name."""
+        u_sym = (sym or "").strip().upper()
+        base_sym = u_sym.split(".", 1)[0]
+        stop_words = {"inc", "inc.", "corp", "corp.", "corporation", "ltd", "ltd.", "limited", "plc", "group", "holdings", "holding", "co", "co.", "company", "sa", "se", "ag", "nv", "ab", "asa", "the", "class", "common"}
+        name_clean = re.sub(r"\([^)]*\)", "", company_name or "").strip()
+        tokens = [t for t in re.split(r"[\s,/-]+", name_clean) if t and t.lower() not in stop_words]
+        phrase = " ".join(tokens[:2]).strip()
+        name_pat = re.compile(r"\b" + re.escape(phrase) + r"\b", re.I) if len(phrase) >= 4 else None
+        first_tok = tokens[0] if tokens else ""
+        first_pat = re.compile(r"\b" + re.escape(first_tok) + r"\b", re.I) if (len(first_tok) >= 6 and first_tok.lower() not in {"energy", "global", "united", "american", "national", "general", "capital", "financial", "systems", "digital", "network", "networks", "technologies", "technology", "international", "industries", "industrial", "health", "healthcare", "medical", "services", "markets", "partners", "pacific", "atlantic", "northern", "southern", "western", "eastern", "standard", "premier", "advanced", "first"}) else None
+
+        hits = []
+        seen_urls: set[str] = set()
+        for a in all_arts:
+            u = str(a.get("url") or "")
+            if not u or u in seen_urls:
+                continue
+            a_syms = {str(x).strip().upper() for x in (a.get("symbols") or []) if x}
+            matched = (u_sym in a_syms) or (base_sym and len(base_sym) >= 2 and base_sym in a_syms)
+            if not matched:
+                title = str(a.get("title") or "")
+                if name_pat and name_pat.search(title):
+                    matched = True
+                elif first_pat and first_pat.search(title):
+                    matched = True
+            if matched:
+                seen_urls.add(u)
+                hits.append(a)
+                if len(hits) >= limit:
+                    break
+        return hits
+
+    def _tn_native_feed_row(self, a: dict[str, Any]) -> str:
+        url = str(a.get("url") or "/")
+        title = str(a.get("title") or "").strip()
+        raw_cat = (a.get("category") or "macro").strip().lower()
+        tags = [str(t).strip() for t in (a.get("tags") or []) if str(t).strip()]
+        low_url = url.lower()
+        if raw_cat == "podcast" or "podcast" in [t.lower() for t in tags] or "podcasts.apple.com" in low_url or "open.spotify.com/" in low_url:
+            cat_cls = "podcast"
+        elif raw_cat in ("macro", "opinion", "technical", "company"):
+            cat_cls = raw_cat
+        else:
+            cat_cls = "macro"
+        cat_lbl = cat_cls.upper()
+        dom = self._norm_source_domain(url) or domain_of(url)
+        age = self._fmt_rel_age(int(a.get("time") or 0))
+        cmt_svg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>'
+        fav_img = f'<img src="https://www.google.com/s2/favicons?domain={esc(quote(dom))}&sz=32" alt="" loading="lazy" onerror="this.style.display=\'none\'">' if dom else ""
+        dom_html = f'<a class="tn-feed-dom" href="/source/{esc(quote(dom))}">{fav_img}<span>{esc(dom)}</span></a>' if dom else ""
+        cmt_cnt = int(a.get("comments") or a.get("descendants") or 0)
+        disc_html = (
+            f'<a class="tn-feed-cmt" href="/item?id={a["id"]}" aria-label="Comments">{cmt_svg}'
+            + (f'<span>{cmt_cnt}</span>' if cmt_cnt > 0 else '')
+            + '</a>'
+            if a.get("id") else ""
+        )
+        tag_pills = "".join(f'<span class="tn-tag-pill">{esc(t)}</span>' for t in tags[:3])
+        age_html = f'<span class="tn-feed-age">{esc(age)}</span>' if age else ""
+        return (
+            f'<div class="tn-feed-row" data-feed-cat="{cat_cls}">'
+            f'<div class="tn-feed-main">'
+            f'<a class="tn-feed-title" href="{esc(with_ref(url))}" target="_blank" rel="nofollow ugc noopener">{esc(title)}</a>'
+            f'<div class="tn-feed-meta">{dom_html}{disc_html}{tag_pills}</div>'
+            f'</div>'
+            f'<div class="tn-feed-right">'
+            f'<span class="tn-cat-badge is-{cat_cls}">{esc(cat_lbl)}</span>'
+            f'{age_html}'
+            f'</div>'
+            f'</div>'
+        )
 
     def _period_return(self, closes: list[tuple[int, float]], current_price: Optional[float], days: int) -> Optional[float]:
         if current_price is None or not closes:
@@ -2892,39 +3312,12 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
 
     def render_today_page(self) -> str:
         mkts = self._canonical_markets()
-        quotes, funds = self._load_quotes_and_funds()
+        quotes, _funds = self._load_quotes_and_funds()
         today_dt = datetime.date.today()
         today_iso = today_dt.isoformat()
         today_label = today_dt.strftime("%b %d, %Y").replace(" 0", " ")
 
-        idx_rows = []
-        up_idx = 0
-        down_idx = 0
-        idx_lines = []
-        best_idx = None
-        best_dp = -999.0
-        for m in mkts:
-            sym = m.get("symbol", "")
-            q = quotes.get(sym) or {}
-            p = q.get("price")
-            dp = q.get("day_pct")
-            if dp is not None:
-                if dp >= 0:
-                    up_idx += 1
-                else:
-                    down_idx += 1
-                if dp > best_dp:
-                    best_dp = dp
-                    best_idx = (m["name"], dp)
-            d_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
-            idx_rows.append(
-                f'<tr><td><a href="/index/{esc(m["slug"])}"><strong>{esc(m["name"])}</strong></a>'
-                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(m.get("region", ""))}</span></td>'
-                f'<td class="seo-num">{esc(fmt_price(p))}</td>'
-                f'<td class="seo-num {d_cls}"><strong>{esc(fmt_pct(dp))}</strong></td></tr>'
-            )
-            idx_lines.append(f"{m['name']}: {fmt_price(p)} ({fmt_pct(dp)})")
-
+        # Collect movers & sector equal-weighted 1D moves
         movers = []
         sector_moves: dict[str, list[float]] = {}
         for sym, info in self.stock_by_sym.items():
@@ -2940,78 +3333,187 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
                     sector_moves.setdefault(sk, []).append(dp)
         gainers = sorted(movers, key=lambda x: x[0], reverse=True)[:10]
         losers = sorted(movers, key=lambda x: x[0])[:10]
+        mover_all = gainers + losers
 
+        # Batch-load sparklines for 14 indexes (prefer 5m intraday, fallback 1d) + 20 movers (1d 30-day)
+        idx_syms = [m.get("symbol", "") for m in mkts if m.get("symbol")]
+        mover_syms = [sym for _, sym, _, _, _ in mover_all]
+        idx_sparks_5m = self._load_sparklines_batch(idx_syms, interval="5m", limit=60)
+        idx_sparks_1d = self._load_sparklines_batch(idx_syms, interval="1d", limit=30)
+        mover_sparks_1d = self._load_sparklines_batch(mover_syms, interval="1d", limit=30)
+
+        # Load curated articles once for both feed list & tying onto mover company records
+        all_arts = fetch_arc_articles()
+        cutoff_36h = time.time() - 36 * 3600
+        today_arts = [a for a in all_arts if int(a.get("time") or 0) >= cutoff_36h][:18] or all_arts[:14]
+
+        # Build 14 Global Indexes (Chart View + List View)
+        up_idx = 0
+        best_idx = None
+        best_dp = -999.0
+        idx_chart_cards = []
+        idx_list_rows = []
+        for m in mkts:
+            sym = m.get("symbol", "")
+            q = quotes.get(sym) or {}
+            p = q.get("price")
+            dp = q.get("day_pct")
+            if dp is not None:
+                if dp >= 0:
+                    up_idx += 1
+                if dp > best_dp:
+                    best_dp = dp
+                    best_idx = (m["name"], dp)
+            is_up = (dp is not None and dp >= 0)
+            tone_cls = "is-up" if (dp is not None and dp > 0) else ("is-down" if (dp is not None and dp < 0) else "")
+            reg = str(m.get("region") or "").strip()
+            reg_key = "us" if "us" in reg.lower() else ("europe" if "eu" in reg.lower() else "asia")
+            cnt_stocks = len(m.get("constituents") or [])
+            pts = idx_sparks_5m.get(sym) if len(idx_sparks_5m.get(sym) or []) >= 6 else (idx_sparks_1d.get(sym) or [])
+            spark_card = self._compact_spark_svg(pts, up=is_up, width=160, height=42)
+            spark_mini = self._compact_spark_svg(pts, up=is_up, width=92, height=24)
+            idx_chart_cards.append(
+                f'<a class="tn-idx-card {tone_cls}" href="/index/{esc(m["slug"])}" data-idx-reg="{reg_key}">'
+                f'<div><div class="tn-idx-top"><span class="tn-idx-name">{esc(m["name"])}</span><span class="tn-idx-reg">{esc(reg)}</span></div>'
+                f'<div class="tn-idx-meta">{cnt_stocks} stocks</div></div>'
+                f'<div class="tn-idx-spark">{spark_card}</div>'
+                f'<div class="tn-idx-foot"><span class="tn-idx-px">{esc(fmt_price(p))}</span><span class="tn-pct {tone_cls}">{esc(fmt_pct(dp))}</span></div>'
+                f'</a>'
+            )
+            idx_list_rows.append(
+                f'<a class="tn-idx-list-row" href="/index/{esc(m["slug"])}" data-idx-reg="{reg_key}">'
+                f'<div style="min-width:0"><div class="tn-idx-name">{esc(m["name"])}</div><div class="tn-idx-meta">{esc(reg)} · {cnt_stocks} stocks</div></div>'
+                f'<div class="tn-idx-list-spark" style="height:24px">{spark_mini}</div>'
+                f'<div class="tn-idx-px" style="text-align:right">{esc(fmt_price(p))}</div>'
+                f'<div class="tn-pct {tone_cls}" style="text-align:right">{esc(fmt_pct(dp))}</div>'
+                f'</a>'
+            )
+
+        # Build Sectors strip
         sec_ranked = []
         for sec in self.sectors:
             sk = str(sec.get("key") or "").strip().lower()
             vals = sector_moves.get(sk) or []
             if vals:
-                sec_ranked.append((sum(vals) / len(vals), sk, sec.get("label") or sk.title(), len(vals)))
+                sec_ranked.append((sum(vals) / len(vals), sk, sec.get("label") or sk.title()))
         sec_ranked.sort(key=lambda x: x[0], reverse=True)
-        top_sec_lbl = f"{sec_ranked[0][2]} ({fmt_pct(sec_ranked[0][0])})" if sec_ranked else "—"
+        top_sec_lbl = f"{sec_ranked[0][2]} ({fmt_pct(sec_ranked[0][0])})" if sec_ranked else ""
         sec_chips = "".join(
-            f'<a class="seo-chip" href="/sector/{esc(sk)}"><strong>{esc(lbl)}</strong> '
-            f'<span class="{"seo-up" if avg >= 0 else "seo-down"}">{esc(fmt_pct(avg))}</span></a>'
-            for avg, sk, lbl, _ in sec_ranked
+            f'<a class="tn-sec-chip" href="/sector/{esc(sk)}"><span>{esc(lbl)}</span>'
+            f'<span class="tn-pct {"is-up" if avg >= 0 else "is-down"}">{esc(fmt_pct(avg))}</span></a>'
+            for avg, sk, lbl in sec_ranked
         )
 
-        arts = fetch_arc_articles()
-        cutoff_36h = time.time() - 36 * 3600
-        today_arts = [a for a in arts if int(a.get("time") or 0) >= cutoff_36h][:14] or arts[:10]
+        # Build Movers (Chart Cards + List Rows) with descriptions & tied Trader News articles
+        news_ico = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>'
+        mover_chart_cards = []
+        mover_list_rows = []
+        movers_with_news = 0
 
-        def mrows(items):
-            return "".join(
-                f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
-                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a>'
-                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(mname)}</span></td>'
-                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
-                f'<td class="seo-num {"seo-up" if pct > 0 else "seo-down"}"><strong>{esc(fmt_pct(pct))}</strong></td></tr>'
-                for pct, sym, name, mname, q in items
-            )
+        for direction, group in (("gainer", gainers), ("loser", losers)):
+            for pct, sym, name, mname, q in group:
+                is_up = pct >= 0
+                tone = "is-up" if is_up else "is-down"
+                pts = mover_sparks_1d.get(sym) or []
+                spark_lg = self._compact_spark_svg(pts, up=is_up, width=280, height=48)
+                spark_sm = self._compact_spark_svg(pts, up=is_up, width=106, height=26)
+                desc = self._company_mini_desc(sym)
+                sk = str((self.company_sectors.get(sym) or {}).get("s") or "").strip().lower()
+                sec_obj = self.sector_by_key.get(sk) or {}
+                sec_badge = (
+                    f'<a class="tn-sec-badge" href="/sector/{esc(sk)}" style="background:{sec_obj.get("bg", "#f1f5f9")};color:{sec_obj.get("ink", "#334155")}">{esc(sec_obj.get("short") or sec_obj.get("label") or sk)}</a>'
+                    if sk and sec_obj else ""
+                )
+                px_str = fmt_price(q.get("price"), q.get("currency") or "")
+                rel_arts = self._match_company_articles(sym, name, all_arts, limit=3)
+                has_news = "1" if rel_arts else "0"
+                if rel_arts:
+                    movers_with_news += 1
 
-        best_idx_lbl = f"{best_idx[0]} ({fmt_pct(best_idx[1])})" if best_idx else "—"
-        x_thread = "\n".join([
-            f"Global Markets Today ({today_label}) — {up_idx}/{len(mkts)} major indexes green:",
-            "",
-            "• " + " | ".join(idx_lines[:4]),
-            "• Top global gainers: " + ", ".join(f"{s} ({fmt_pct(p)})" for p, s, _, _, _ in gainers[:4]),
-            f"• Leading sector: {top_sec_lbl}",
-            "",
-            f"Full live tape + curated macro & company reads: {SITE_URL}/today",
-        ])
-        slack_brief = "\n".join([
-            f"*Global Markets Today ({today_label})* — {up_idx}/{len(mkts)} indexes green | Top sector: {top_sec_lbl}",
-            "• Indexes: " + " · ".join(idx_lines[:6]),
-            "• Gainers: " + ", ".join(f"{nm} ({s} {fmt_pct(p)})" for p, s, nm, _, _ in gainers[:4]),
-            "• Losers: " + ", ".join(f"{nm} ({s} {fmt_pct(p)})" for p, s, nm, _, _ in losers[:4]),
-            f"Live dashboard: {SITE_URL}/today",
-        ])
-        md_brief = "\n".join([
-            f"## Global Markets Today ({today_label}) — Trader News",
-            f"- **{up_idx}/{len(mkts)} global indexes green** · Strongest: {best_idx_lbl} · Top sector: {top_sec_lbl}",
-            "- **Top Gainers (1D):** " + ", ".join(f"{nm} ({s}, {fmt_pct(p)})" for p, s, nm, _, _ in gainers[:5]),
-            "- **Top Losers (1D):** " + ", ".join(f"{nm} ({s}, {fmt_pct(p)})" for p, s, nm, _, _ in losers[:5]),
-            f"\nLive daily briefing: {SITE_URL}/today",
-        ])
-        x_href = f"https://x.com/intent/tweet?text={quote(f'Global Markets Today ({today_label}): {up_idx}/{len(mkts)} indexes green · Leading: {best_idx_lbl} · Top sector: {top_sec_lbl}')}&url={quote(f'{SITE_URL}/today')}"
-        share_bar = (
-            '<div class="seo-share-bar">'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(x_thread)}">Copy X Thread</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(slack_brief)}">Copy Slack Brief</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown</button>'
-            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X ↗</a>'
-            '</div>'
+                # Tied news block for Chart Card
+                if rel_arts:
+                    rel_items = []
+                    for ra in rel_arts:
+                        rdom = self._norm_source_domain(ra.get("url") or "") or domain_of(ra.get("url") or "")
+                        rage = self._fmt_rel_age(int(ra.get("time") or 0))
+                        rel_items.append(
+                            f'<div><a class="tn-co-news-link" href="{esc(with_ref(ra.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(ra.get("title") or "")}</a>'
+                            f'<span class="tn-co-news-meta">{esc(rdom)}{f" · {esc(rage)}" if rage else ""}</span></div>'
+                        )
+                    card_news_html = f'<div class="tn-co-news"><span class="tn-co-news-lbl">{news_ico}<span>Related on Trader News ({len(rel_arts)})</span></span>{"".join(rel_items)}</div>'
+                    list_news_pills = "".join(
+                        f'<a class="tn-co-news-pill" href="{esc(with_ref(ra.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{news_ico}<span>{esc(ra.get("title") or "")}</span></a>'
+                        for ra in rel_arts
+                    )
+                    list_news_html = f'<div class="tn-co-list-news">{list_news_pills}</div>'
+                else:
+                    card_news_html = ""
+                    list_news_html = ""
+
+                desc_card = f'<p class="tn-co-desc">{esc(desc)}</p>' if desc else '<div style="height:10px"></div>'
+                desc_list = f'<div style="font-size:12px;color:#5b606a;margin-top:3px">{esc(desc)}</div>' if desc else ""
+                chart_box = f'<div class="tn-co-chart-box {tone}">{spark_lg}</div>' if spark_lg else ""
+
+                mover_chart_cards.append(
+                    f'<article class="tn-co-card" data-mv-dir="{direction}" data-mv-news="{has_news}">'
+                    f'<div class="tn-co-top">'
+                    f'<div class="tn-co-head">'
+                    f'<div class="tn-co-title-row"><a class="tn-ticker" href="/stock/{esc(quote(sym))}">{esc(sym)}</a>'
+                    f'<a class="tn-co-name" href="/stock/{esc(quote(sym))}">{esc(name)}</a></div>'
+                    f'<div class="tn-co-badges">{sec_badge}{f"<span>{esc(mname)}</span>" if mname else ""}</div>'
+                    f'</div>'
+                    f'<div class="tn-co-price-col"><div class="tn-co-px">{esc(px_str)}</div><div class="tn-pct {tone}">{esc(fmt_pct(pct))}</div></div>'
+                    f'</div>'
+                    f'{chart_box}{desc_card}{card_news_html}'
+                    f'</article>'
+                )
+                mover_list_rows.append(
+                    f'<div class="tn-co-list-row" data-mv-dir="{direction}" data-mv-news="{has_news}">'
+                    f'<div class="tn-co-list-main">'
+                    f'<div style="min-width:0">'
+                    f'<div class="tn-co-title-row"><a class="tn-ticker" href="/stock/{esc(quote(sym))}">{esc(sym)}</a>'
+                    f'<a class="tn-co-name" href="/stock/{esc(quote(sym))}">{esc(name)}</a>{sec_badge}</div>'
+                    f'{desc_list}'
+                    f'</div>'
+                    f'<div class="tn-co-list-spark" style="height:26px">{spark_sm}</div>'
+                    f'<div class="tn-co-px tn-co-list-px" style="text-align:right">{esc(px_str)}</div>'
+                    f'<div class="tn-pct {tone}" style="text-align:right">{esc(fmt_pct(pct))}</div>'
+                    f'</div>'
+                    f'{list_news_html}'
+                    f'</div>'
+                )
+
+        # Icons (100% authentic Lucide inline SVGs)
+        ico_grid = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>'
+        ico_list = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>'
+        ico_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+
+        ed_dates = self._daily_edition_dates()
+        prev_ed = next((d for d in ed_dates if d < today_iso), None)
+        try:
+            prev_lbl = datetime.date.fromisoformat(prev_ed).strftime("%b %d").replace(" 0", " ") if prev_ed else ""
+        except Exception:
+            prev_lbl = prev_ed or ""
+
+        best_idx_lbl = f"{best_idx[0]} ({fmt_pct(best_idx[1])})" if best_idx else ""
+        sub_bits = [f"<strong>{up_idx}/{len(mkts)} indexes green</strong>"]
+        if best_idx_lbl:
+            sub_bits.append(f"Strongest: {esc(best_idx_lbl)}")
+        if top_sec_lbl:
+            sub_bits.append(f"Top sector: {esc(top_sec_lbl)}")
+        sub_bits.append(f"{len(today_arts)} stories")
+        sub_line = " &middot; ".join(sub_bits)
+
+        head_nav = (
+            '<div class="tn-head-nav">'
+            + (f'<a class="tn-pill-link" href="/daily/{esc(prev_ed)}">{ico_prev}<span>{esc(prev_lbl)}</span></a>' if prev_ed else "")
+            + '<a class="tn-pill-link is-active" href="/today">Today</a>'
+            + '<a class="tn-pill-link" href="/this-week">7-Day</a>'
+            + '<a class="tn-pill-link" href="/archive">Archive</a>'
+            + '</div>'
         )
-        faq_html, faq_ld = render_faq_card_and_ld([
-            (
-                f"How are global stock markets moving today ({today_label})?",
-                f"Across 14 tracked US, European, and Asia-Pacific equity benchmarks, {up_idx} are up and {down_idx} are down today. Strongest index: {best_idx_lbl}; top sector: {top_sec_lbl}.",
-            ),
-            (
-                f"Which global stocks are moving most today ({today_label})?",
-                "Top 1D global gainers include " + ", ".join(f"{nm} ({s}, {fmt_pct(p)})" for p, s, nm, _, _ in gainers[:4]) + ".",
-            ),
-        ])
+
+        feed_rows_html = "".join(self._tn_native_feed_row(a) for a in today_arts)
         news_ld = {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
@@ -3022,61 +3524,168 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
-        ed_dates = self._daily_edition_dates()
-        prev_ed = next((d for d in ed_dates if d < today_iso), None)
-        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
-        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
-        edition_nav = (
-            '<div class="seo-share-bar" style="margin-bottom:12px">'
-            + (f'<a class="seo-share-btn" href="/daily/{prev_ed}">{lucide_prev}<span>Prev Edition ({esc(prev_ed)})</span></a>' if prev_ed else '')
-            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Daily Editions</span></a>'
-            + '</div>'
-        )
+
+        today_js = """
+<script>(function(){
+  // 1. News category filter
+  var feedBox = document.getElementById('tn-today-feed');
+  if (feedBox) {
+    feedBox.querySelectorAll('[data-cat-filter]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var cat = btn.getAttribute('data-cat-filter') || 'all';
+        feedBox.querySelectorAll('[data-cat-filter]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        feedBox.querySelectorAll('.tn-feed-row').forEach(function(row){
+          row.style.display = (cat === 'all' || row.getAttribute('data-feed-cat') === cat) ? '' : 'none';
+        });
+      });
+    });
+  }
+  // 2. Global Indexes region filter + Chart/List toggle
+  var idxBox = document.getElementById('tn-today-indexes');
+  if (idxBox) {
+    var idxReg = 'all', idxMode = 'chart';
+    function syncIdx() {
+      var g = document.getElementById('tn-idx-chart');
+      var l = document.getElementById('tn-idx-list');
+      if (g) g.style.display = idxMode === 'chart' ? '' : 'none';
+      if (l) l.style.display = idxMode === 'list' ? '' : 'none';
+      idxBox.querySelectorAll('[data-idx-reg]').forEach(function(el){
+        el.style.display = (idxReg === 'all' || el.getAttribute('data-idx-reg') === idxReg) ? '' : 'none';
+      });
+    }
+    idxBox.querySelectorAll('[data-reg-btn]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        idxReg = btn.getAttribute('data-reg-btn') || 'all';
+        idxBox.querySelectorAll('[data-reg-btn]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        syncIdx();
+      });
+    });
+    idxBox.querySelectorAll('[data-idx-view]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        idxMode = btn.getAttribute('data-idx-view') || 'chart';
+        idxBox.querySelectorAll('[data-idx-view]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        syncIdx();
+      });
+    });
+  }
+  // 3. Movers filter (Gainers | Losers | All | With News) + Chart/List toggle
+  var mvBox = document.getElementById('tn-today-movers');
+  if (mvBox) {
+    var mvTab = 'all', mvMode = 'chart';
+    function syncMv() {
+      var g = document.getElementById('tn-mv-chart');
+      var l = document.getElementById('tn-mv-list');
+      if (g) g.style.display = mvMode === 'chart' ? '' : 'none';
+      if (l) l.style.display = mvMode === 'list' ? '' : 'none';
+      mvBox.querySelectorAll('[data-mv-dir]').forEach(function(el){
+        var dir = el.getAttribute('data-mv-dir');
+        var hasN = el.getAttribute('data-mv-news') === '1';
+        var ok = mvTab === 'all' || (mvTab === 'news' ? hasN : dir === mvTab);
+        el.style.display = ok ? '' : 'none';
+      });
+    }
+    mvBox.querySelectorAll('[data-mv-tab]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        mvTab = btn.getAttribute('data-mv-tab') || 'all';
+        mvBox.querySelectorAll('[data-mv-tab]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        syncMv();
+      });
+    });
+    mvBox.querySelectorAll('[data-mv-view]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        mvMode = btn.getAttribute('data-mv-view') || 'chart';
+        mvBox.querySelectorAll('[data-mv-view]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+        syncMv();
+      });
+    });
+  }
+})();</script>"""
+
+        news_tab_btn = f'<button type="button" class="tn-seg-btn" data-mv-tab="news">With News ({movers_with_news})</button>' if movers_with_news > 0 else ""
         body = f"""
-<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Today</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Global Markets Today — {esc(today_label)}</h1>
-  <p class="seo-sub">Live daily briefing across 14 US, European, and Asia-Pacific equity indexes, 11 GICS sectors, top 1D stock movers, and today's curated macro &amp; company links.</p>
-  {edition_nav}
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Indexes Green (1D)</div><div class="seo-stat-v seo-up">{up_idx} / {len(mkts)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Strongest Index</div><div class="seo-stat-v" style="font-size:15px">{esc(best_idx_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Top Sector (1D)</div><div class="seo-stat-v" style="font-size:15px">{esc(top_sec_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Fresh Stories</div><div class="seo-stat-v">{len(today_arts)}</div></div>
+<nav class="tn-crumb"><a href="/">Trader News</a><span>/</span><span>Today</span></nav>
+<div class="tn-head">
+  <div>
+    <h1 class="tn-title">Global Markets Today — {esc(today_label)}</h1>
+    <p class="tn-sub">{sub_line}</p>
   </div>
-  {share_bar}
+  {head_nav}
+</div>
+
+<div class="tn-split">
+  <section class="tn-panel" id="tn-today-feed">
+    <div class="tn-panel-head">
+      <h2 class="tn-panel-title">Today's Market Reads <span class="tn-cnt">{len(today_arts)}</span></h2>
+      <div class="tn-seg" role="tablist" aria-label="Filter news by category">
+        <button type="button" class="tn-seg-btn is-active" data-cat-filter="all">All</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="macro">Macro</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="opinion">Opinions</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="technical">Technical</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="company">Company</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="podcast">Podcasts</button>
+      </div>
+    </div>
+    <div>{feed_rows_html}</div>
+  </section>
+
+  <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <section class="tn-panel" id="tn-today-indexes">
+      <div class="tn-panel-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 class="tn-panel-title">Global Indexes <span class="tn-cnt">{len(mkts)}</span></h2>
+          <div class="tn-seg" role="tablist" aria-label="Filter indexes by region">
+            <button type="button" class="tn-seg-btn is-active" data-reg-btn="all">All</button>
+            <button type="button" class="tn-seg-btn" data-reg-btn="us">US</button>
+            <button type="button" class="tn-seg-btn" data-reg-btn="europe">Europe</button>
+            <button type="button" class="tn-seg-btn" data-reg-btn="asia">Asia</button>
+          </div>
+        </div>
+        <div class="tn-view-toggle" aria-label="Index view mode">
+          <button type="button" class="tn-vbtn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
+          <button type="button" class="tn-vbtn" data-idx-view="list">{ico_list}<span>List</span></button>
+        </div>
+      </div>
+      <div class="tn-idx-grid" id="tn-idx-chart">{"".join(idx_chart_cards)}</div>
+      <div class="tn-list-rows" id="tn-idx-list" style="display:none">{"".join(idx_list_rows)}</div>
+    </section>
+
+    <section class="tn-panel">
+      <div class="tn-panel-head">
+        <h2 class="tn-panel-title">Global Sectors (1D)</h2>
+        <a href="/sectors" style="font-size:12px;font-weight:600;color:#15803d;text-decoration:none">All Sectors</a>
+      </div>
+      <div class="tn-sec-strip">{sec_chips}</div>
+    </section>
+  </div>
+</div>
+
+<section class="tn-panel" id="tn-today-movers">
+  <div class="tn-panel-head">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 class="tn-panel-title">Top Global Movers (1D) <span class="tn-cnt">{len(mover_all)}</span></h2>
+      <div class="tn-seg" role="tablist" aria-label="Filter movers">
+        <button type="button" class="tn-seg-btn is-active" data-mv-tab="all">All ({len(mover_all)})</button>
+        <button type="button" class="tn-seg-btn" data-mv-tab="gainer">Gainers ({len(gainers)})</button>
+        <button type="button" class="tn-seg-btn" data-mv-tab="loser">Losers ({len(losers)})</button>
+        {news_tab_btn}
+      </div>
+    </div>
+    <div class="tn-view-toggle" aria-label="Movers view mode">
+      <button type="button" class="tn-vbtn is-active" data-mv-view="chart">{ico_grid}<span>Chart</span></button>
+      <button type="button" class="tn-vbtn" data-mv-view="list">{ico_list}<span>List</span></button>
+    </div>
+  </div>
+  <div class="tn-movers-grid" id="tn-mv-chart">{"".join(mover_chart_cards)}</div>
+  <div class="tn-list-rows" id="tn-mv-list" style="display:none">{"".join(mover_list_rows)}</div>
 </section>
-<div class="seo-card" style="margin-bottom:18px">
-  <h2>11 Global Equity Sectors Today (Equal-Weighted 1D)</h2>
-  <div class="seo-chip-list">{sec_chips}</div>
-</div>
-<div class="seo-card" style="margin-bottom:18px">
-  <h2>14 Global Equity Indexes — Live 1D Tape</h2>
-  <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Index</th><th class="seo-num">Level</th><th class="seo-num">1D</th></tr></thead><tbody>{"".join(idx_rows)}</tbody></table></div>
-</div>
-<div class="seo-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-  <div class="seo-card">
-    <h2>Top 10 Global Gainers (1D)</h2>
-    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{mrows(gainers)}</tbody></table></div>
-  </div>
-  <div class="seo-card">
-    <h2>Top 10 Global Losers (1D)</h2>
-    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">1D</th></tr></thead><tbody>{mrows(losers)}</tbody></table></div>
-  </div>
-</div>
-<div class="seo-card">
-  <h2>Today's Curated Macro, Technical &amp; Company Reads ({len(today_arts)})</h2>
-  <div class="seo-list">{"".join(self._article_row_html(a) for a in today_arts)}</div>
-</div>
-{faq_html}
-{self._follow_strip_html()}"""
-        return render_layout(
+{today_js}"""
+
+        return render_tn_native_layout(
             title=f"Global Markets Today ({today_label}) — Live Indexes, Sectors & Movers | {SITE_NAME}",
             description=f"Daily global stock market briefing for {today_label}: {up_idx}/{len(mkts)} indexes green, leading sector {top_sec_lbl}, top 1D gainers & losers, and curated macro reads.",
             canonical_path="/today",
             body_html=body,
-            json_ld=[news_ld] + ([faq_ld] if faq_ld else []),
-            active_nav="today",
+            json_ld=[news_ld],
             og_image="/og/today.png",
         )
 
@@ -3227,39 +3836,54 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
         date_label = dt_obj.strftime("%b %d, %Y").replace(" 0", " ")
         prev_d = next((d for d in dates if d < iso_date), None)
         next_d = next((d for d in reversed(dates) if d > iso_date), None)
-        lucide_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
-        lucide_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
-        lucide_cal = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>'
-        nav_bar = (
-            '<div class="seo-share-bar" style="margin-bottom:12px">'
-            + (f'<a class="seo-share-btn" href="/daily/{prev_d}">{lucide_prev}<span>{esc(prev_d)}</span></a>' if prev_d else '')
-            + f'<a class="seo-share-btn" href="/archive">{lucide_cal}<span>All Editions</span></a>'
-            + (f'<a class="seo-share-btn" href="/daily/{next_d}"><span>{esc(next_d)}</span>{lucide_next}</a>' if next_d else '')
-            + '<a class="seo-share-btn" href="/today">Live Today</a>'
+        ico_prev = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        ico_next = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+        ico_grid = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>'
+        ico_list = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>'
+        def _short_md(d: Optional[str]) -> str:
+            try:
+                return datetime.date.fromisoformat(d or "").strftime("%b %d").replace(" 0", " ")
+            except Exception:
+                return d or ""
+        head_nav = (
+            '<div class="tn-head-nav">'
+            + (f'<a class="tn-pill-link" href="/daily/{esc(prev_d)}">{ico_prev}<span>{esc(_short_md(prev_d))}</span></a>' if prev_d else '')
+            + (f'<a class="tn-pill-link" href="/daily/{esc(next_d)}"><span>{esc(_short_md(next_d))}</span>{ico_next}</a>' if next_d else '')
+            + '<a class="tn-pill-link" href="/today">Today</a>'
+            + '<a class="tn-pill-link" href="/archive">Archive</a>'
             + '</div>'
         )
 
         up_idx = sum(1 for x in idx_snap if (x.get("day_pct") or 0) >= 0)
-        idx_rows = "".join(
-            f'<tr><td><a href="/index/{esc(x["slug"])}"><strong>{esc(x["name"])}</strong></a>'
-            f' <span style="color:var(--seo-muted);font-size:12px">· {esc(x["region"])}</span></td>'
-            f'<td class="seo-num">{esc(fmt_price(x["close"]))}</td>'
-            f'<td class="seo-num {"seo-up" if (x["day_pct"] or 0) > 0 else ("seo-down" if (x["day_pct"] or 0) < 0 else "")}"><strong>{esc(fmt_pct(x["day_pct"]))}</strong></td></tr>'
-            for x in idx_snap
-        )
-        cats = Counter((a.get("category") or "market").lower() for a in arts)
-        md_brief = "\n".join(
-            [f"## Trader News Daily Edition — {date_label}", f"Permalink: {SITE_URL}/daily/{iso_date}", ""]
-            + [f"- [{a.get('title')}]({a.get('url')}) ({a.get('category') or 'market'})" for a in arts[:12]]
-        )
-        x_href = f"https://x.com/intent/tweet?text={quote(f'Global Markets Daily Briefing ({date_label}) on Trader News: {len(arts)} curated stories · {up_idx}/{len(idx_snap)} indexes green')}&url={quote(f'{SITE_URL}/daily/{iso_date}')}"
-        share_bar = (
-            '<div class="seo-share-bar">'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(md_brief)}">Copy Markdown Brief</button>'
-            f'<button type="button" class="seo-share-btn" data-copy-text="{esc(SITE_URL + "/daily/" + iso_date)}">Copy Permalink</button>'
-            f'<a class="seo-share-btn" href="{esc(x_href)}" target="_blank" rel="noopener" data-no-ref="1">Share on X</a>'
-            '</div>'
-        )
+        idx_syms = [self.index_by_slug.get(x["slug"], {}).get("symbol", "") for x in idx_snap]
+        idx_sparks = self._load_sparklines_batch([s for s in idx_syms if s], interval="1d", limit=30)
+        idx_chart_cards = []
+        idx_list_rows = []
+        for x in idx_snap:
+            dp = x.get("day_pct")
+            is_up = (dp is not None and dp >= 0)
+            tone = "is-up" if (dp is not None and dp > 0) else ("is-down" if (dp is not None and dp < 0) else "")
+            m_obj = self.index_by_slug.get(x["slug"]) or {}
+            pts = idx_sparks.get(m_obj.get("symbol", "")) or []
+            sp_lg = self._compact_spark_svg(pts, up=is_up, width=160, height=42)
+            sp_sm = self._compact_spark_svg(pts, up=is_up, width=92, height=24)
+            idx_chart_cards.append(
+                f'<a class="tn-idx-card {tone}" href="/index/{esc(x["slug"])}">'
+                f'<div><div class="tn-idx-top"><span class="tn-idx-name">{esc(x["name"])}</span><span class="tn-idx-reg">{esc(x["region"])}</span></div></div>'
+                f'<div class="tn-idx-spark">{sp_lg}</div>'
+                f'<div class="tn-idx-foot"><span class="tn-idx-px">{esc(fmt_price(x["close"]))}</span><span class="tn-pct {tone}">{esc(fmt_pct(dp))}</span></div>'
+                f'</a>'
+            )
+            idx_list_rows.append(
+                f'<a class="tn-idx-list-row" href="/index/{esc(x["slug"])}">'
+                f'<div style="min-width:0"><div class="tn-idx-name">{esc(x["name"])}</div><div class="tn-idx-meta">{esc(x["region"])}</div></div>'
+                f'<div class="tn-idx-list-spark" style="height:24px">{sp_sm}</div>'
+                f'<div class="tn-idx-px" style="text-align:right">{esc(fmt_price(x["close"]))}</div>'
+                f'<div class="tn-pct {tone}" style="text-align:right">{esc(fmt_pct(dp))}</div>'
+                f'</a>'
+            )
+
+        feed_html = "".join(self._tn_native_feed_row(a) for a in arts) or '<div style="padding:18px;color:#696d76;font-size:13.5px">No stories logged on this date.</div>'
         news_ld = {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
@@ -3269,33 +3893,52 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             "image": [f"{SITE_URL}/og/today.png"],
             "publisher": {"@type": "Organization", "name": SITE_NAME, "url": SITE_URL},
         }
+        toggle_js = """
+<script>(function(){
+  var box = document.getElementById('tn-daily-indexes');
+  if (!box) return;
+  box.querySelectorAll('[data-idx-view]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var m = btn.getAttribute('data-idx-view') || 'chart';
+      box.querySelectorAll('[data-idx-view]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
+      document.getElementById('tn-didx-chart').style.display = m === 'chart' ? '' : 'none';
+      document.getElementById('tn-didx-list').style.display = m === 'list' ? '' : 'none';
+    });
+  });
+})();</script>"""
         body = f"""
-<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(iso_date)}</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Global Markets Daily Briefing — {esc(date_label)}</h1>
-  <p class="seo-sub">Permanent daily edition for {esc(date_label)}: historical 14-index global closing tape paired with {len(arts)} curated macro, company, technical &amp; podcast reads.</p>
-  {nav_bar}
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Edition Date</div><div class="seo-stat-v" style="font-size:17px">{esc(date_label)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Curated Stories</div><div class="seo-stat-v">{len(arts)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Indexes Green</div><div class="seo-stat-v seo-up">{up_idx} / {len(idx_snap)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Top Desk</div><div class="seo-stat-v" style="font-size:16px">{esc(cats.most_common(1)[0][0].title() if cats else 'Markets')}</div></div>
+<nav class="tn-crumb"><a href="/">Trader News</a><span>/</span><a href="/archive">Archive</a><span>/</span><span>{esc(date_label)}</span></nav>
+<div class="tn-head">
+  <div>
+    <h1 class="tn-title">Global Markets — {esc(date_label)}</h1>
+    <p class="tn-sub"><strong>{up_idx}/{len(idx_snap)} indexes green</strong> &middot; {len(arts)} curated market stories</p>
   </div>
-  {share_bar}
-</section>
-<div class="seo-card" style="margin-bottom:18px">
-  <h2>Curated Stories on {esc(date_label)} ({len(arts)})</h2>
-  <div class="seo-list">{"".join(self._article_row_html(a) for a in arts) or '<p class="seo-sub">No stories logged on this date.</p>'}</div>
+  {head_nav}
 </div>
-{f'<div class="seo-card"><h2>14 Global Equity Indexes — Close as of {esc(date_label)}</h2><div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Index</th><th class="seo-num">Close</th><th class="seo-num">1D</th></tr></thead><tbody>{idx_rows}</tbody></table></div></div>' if idx_rows else ''}
-{self._follow_strip_html()}"""
-        return 200, "text/html; charset=utf-8", render_layout(
+<div class="tn-split">
+  <section class="tn-panel">
+    <div class="tn-panel-head"><h2 class="tn-panel-title">Curated Stories <span class="tn-cnt">{len(arts)}</span></h2></div>
+    <div>{feed_html}</div>
+  </section>
+  <section class="tn-panel" id="tn-daily-indexes">
+    <div class="tn-panel-head">
+      <h2 class="tn-panel-title">Global Indexes Close <span class="tn-cnt">{len(idx_snap)}</span></h2>
+      <div class="tn-view-toggle">
+        <button type="button" class="tn-vbtn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
+        <button type="button" class="tn-vbtn" data-idx-view="list">{ico_list}<span>List</span></button>
+      </div>
+    </div>
+    <div class="tn-idx-grid" id="tn-didx-chart">{"".join(idx_chart_cards)}</div>
+    <div class="tn-list-rows" id="tn-didx-list" style="display:none">{"".join(idx_list_rows)}</div>
+  </section>
+</div>
+{toggle_js}"""
+        return 200, "text/html; charset=utf-8", render_tn_native_layout(
             title=f"Global Markets Briefing ({date_label}) — {len(arts)} Stories & 14 Indexes | {SITE_NAME}",
             description=f"Permanent daily edition for {date_label}: {up_idx}/{len(idx_snap)} global indexes green and {len(arts)} curated macro, company & technical reads on Trader News.",
             canonical_path=f"/daily/{iso_date}",
             body_html=body,
             json_ld=[news_ld],
-            active_nav="today",
             og_image="/og/today.png",
         )
 
