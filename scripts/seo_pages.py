@@ -789,141 +789,155 @@ TN_NATIVE_CSS = """
   .tn-login-btn { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 8px; background: #1e2026; color: #ffffff; font-weight: 600; font-size: 13px; text-decoration: none; white-space: nowrap; }
   .tn-login-btn:hover { background: #303440; text-decoration: none; }
 
-  .tn-wrap { max-width: 1380px; margin: 0 auto; padding: 18px 22px 48px; }
-  .tn-crumb { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #696d76; margin: 0 0 10px; }
+  .tn-wrap { max-width: 1280px; margin: 0 auto; padding: 22px 24px 60px; }
+  .tn-crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #696d76; margin: 0 0 12px; }
   .tn-crumb a { color: #696d76; text-decoration: none; }
   .tn-crumb a:hover { color: #15803d; text-decoration: underline; }
 
-  .tn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 16px; }
-  .tn-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: #14161a; line-height: 1.2; }
-  .tn-sub { margin: 4px 0 0; font-size: 13.5px; color: #5b606a; line-height: 1.45; }
+  .tn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 26px; padding-bottom: 18px; border-bottom: 1px solid #e5e2d8; }
+  .tn-title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; color: #14161a; line-height: 1.2; }
+  .tn-sub { margin: 6px 0 0; font-size: 15px; color: #545963; line-height: 1.5; }
   .tn-sub strong { color: #14161a; font-weight: 700; }
-  .tn-head-nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .tn-pill-link { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #dfdcd0; background: #ffffff; color: #363a42; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .tn-head-nav { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .tn-pill-link { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #dfdcd0; background: #ffffff; color: #363a42; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
   .tn-pill-link:hover { border-color: #15803d; color: #14532d; background: #eef8f1; text-decoration: none; }
   .tn-pill-link.is-active { background: #14161a; border-color: #14161a; color: #ffffff; }
 
-  .tn-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+  /* Clear standalone page sections with generous vertical separation */
+  .tn-section { margin: 0 0 38px; }
+  .tn-section:last-of-type { margin-bottom: 0; }
+  .tn-sec-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .tn-sec-h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #14161a; display: inline-flex; align-items: center; gap: 8px; }
+  .tn-sec-controls { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .tn-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 20px; align-items: start; margin-bottom: 24px; }
   .tn-panel { background: #ffffff; border: 1px solid #e5e2d8; border-radius: 13px; box-shadow: 0 1px 2px rgba(20,24,20,0.025); overflow: hidden; min-width: 0; }
-  .tn-panel-head { padding: 11px 14px; background: #faf9f5; border-bottom: 1px solid #ece9df; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .tn-panel-title { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 750; color: #14161a; margin: 0; letter-spacing: -0.01em; }
-  .tn-cnt { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #757982; }
+  .tn-panel-head { padding: 12px 16px; background: #faf9f5; border-bottom: 1px solid #ece9df; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tn-panel-title { display: inline-flex; align-items: center; gap: 7px; font-size: 15.5px; font-weight: 750; color: #14161a; margin: 0; letter-spacing: -0.01em; }
+  .tn-cnt { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #757982; }
 
   .tn-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #f2f0e8; border: 1px solid #e5e2d8; border-radius: 9px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .tn-seg::-webkit-scrollbar { display: none; }
-  .tn-seg-btn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .tn-seg-btn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1; padding: 7px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
   .tn-seg-btn:hover { color: #14161a; }
   .tn-seg-btn.is-active { background: #ffffff; color: #14161a; box-shadow: 0 1px 2px rgba(20,24,20,0.08); }
-  .tn-view-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; background: #f2f0e8; border: 1px solid #e5e2d8; border-radius: 8px; }
-  .tn-vbtn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 12px; height: 26px; padding: 0 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .tn-view-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: #f2f0e8; border: 1px solid #e5e2d8; border-radius: 9px; }
+  .tn-vbtn { appearance: none; border: 0; background: transparent; color: #545963; font-family: inherit; font-weight: 600; font-size: 13px; height: 28px; padding: 0 10px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
   .tn-vbtn.is-active { background: #14161a; color: #ffffff; }
 
-  /* Root-Homepage Feed List (exact Trader News .feed-card grammar) */
-  .tn-feed-row { padding: 13px 15px; border-bottom: 1px solid #f0ede4; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; transition: background-color 110ms ease; }
+  /* Root-Homepage Feed List (larger readable titles & generous breathing room) */
+  .tn-feed-row { padding: 16px 18px; border-bottom: 1px solid #f0ede4; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; transition: background-color 110ms ease; }
   .tn-feed-row:last-child { border-bottom: 0; }
   .tn-feed-row:hover { background: #fcfbf8; }
   .tn-feed-main { min-width: 0; flex: 1; }
-  .tn-feed-title { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.38; color: #14161a; text-decoration: none; }
+  .tn-feed-title { display: block; font-size: 16px; font-weight: 500; line-height: 1.42; color: #14161a; text-decoration: none; }
   .tn-feed-title:hover { color: #15803d; text-decoration: none; }
-  .tn-feed-meta { margin-top: 6px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; color: #696d76; }
-  .tn-feed-dom { display: inline-flex; align-items: center; gap: 5px; color: #696d76; text-decoration: none; }
+  .tn-feed-meta { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #696d76; }
+  .tn-feed-dom { display: inline-flex; align-items: center; gap: 6px; color: #696d76; text-decoration: none; }
   .tn-feed-dom:hover { color: #14161a; text-decoration: underline; }
-  .tn-feed-dom img { width: 14px; height: 14px; border-radius: 3px; object-fit: contain; }
-  .tn-feed-cmt { display: inline-flex; align-items: center; gap: 3px; color: #7b808a; text-decoration: none; }
+  .tn-feed-dom img { width: 15px; height: 15px; border-radius: 3px; object-fit: contain; }
+  .tn-feed-cmt { display: inline-flex; align-items: center; gap: 4px; color: #7b808a; text-decoration: none; }
   .tn-feed-cmt:hover { color: #14161a; }
-  .tn-tag-pill { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border-radius: 5px; background: #f4f2ec; border: 1px solid #e7e4da; color: #545963; font-size: 11px; font-weight: 500; }
-  .tn-feed-right { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; margin-top: 1px; }
-  .tn-cat-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .tn-tag-pill { display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border-radius: 5px; background: #f4f2ec; border: 1px solid #e7e4da; color: #545963; font-size: 12px; font-weight: 500; }
+  .tn-feed-right { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; margin-top: 2px; }
+  .tn-cat-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
   .tn-cat-badge.is-macro { background: #fef6e0; color: #92590a; border: 1px solid #f4dea2; }
   .tn-cat-badge.is-opinion { background: #eef1fc; color: #273287; border: 1px solid #cfd6f2; }
   .tn-cat-badge.is-technical { background: #e6f7f2; color: #0f766e; border: 1px solid #bceee0; }
   .tn-cat-badge.is-company { background: #ecfdf5; color: #166534; border: 1px solid #c6f0d6; }
   .tn-cat-badge.is-podcast { background: #f3eefa; color: #6d28d9; border: 1px solid #ddd6fe; }
-  .tn-feed-age { font-size: 11.5px; color: #7b808a; white-space: nowrap; }
+  .tn-feed-age { font-size: 12.5px; color: #7b808a; white-space: nowrap; }
 
   /* Root-Homepage Global Indexes Chart Grid + List View */
-  .tn-idx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 12px; }
-  .tn-idx-card { display: flex; flex-direction: column; justify-content: space-between; padding: 10px 11px; border-radius: 10px; border: 1px solid #e6e3da; background: #faf9f5; text-decoration: none; color: inherit; transition: border-color 120ms ease, transform 120ms ease; min-width: 0; }
+  .tn-idx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px; }
+  .tn-idx-card { display: flex; flex-direction: column; justify-content: space-between; padding: 13px 14px; border-radius: 11px; border: 1px solid #e6e3da; background: #faf9f5; text-decoration: none; color: inherit; transition: border-color 120ms ease, transform 120ms ease; min-width: 0; }
   .tn-idx-card.is-up { background: #f3faf5; border-color: #d3ead8; }
   .tn-idx-card.is-down { background: #fdf5f4; border-color: #f1dad7; }
   .tn-idx-card:hover { border-color: #9aa0aa; transform: translateY(-1px); text-decoration: none; }
   .tn-idx-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-  .tn-idx-name { font-weight: 700; font-size: 13px; color: #14161a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tn-idx-reg { font-size: 10.5px; color: #757982; flex-shrink: 0; }
-  .tn-idx-meta { font-size: 11px; color: #757982; margin-top: 1px; }
-  .tn-idx-spark { margin: 6px 0 4px; width: 100%; height: 42px; display: block; }
+  .tn-idx-name { font-weight: 700; font-size: 15px; color: #14161a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tn-idx-reg { font-size: 12px; color: #757982; flex-shrink: 0; }
+  .tn-idx-meta { font-size: 12.5px; color: #757982; margin-top: 2px; }
+  .tn-idx-spark { margin: 8px 0 6px; width: 100%; height: 48px; display: block; }
   .tn-idx-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 2px; }
-  .tn-idx-px { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
-  .tn-pct { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .tn-idx-px { font: 700 14.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
+  .tn-pct { font: 700 14.5px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
   .tn-pct.is-up { color: #15803d; }
   .tn-pct.is-down { color: #b91c1c; }
 
   .tn-list-rows { display: flex; flex-direction: column; }
-  .tn-idx-list-row { display: grid; grid-template-columns: minmax(0, 1.3fr) 96px minmax(80px, auto) minmax(66px, auto); align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #f0ede4; text-decoration: none; color: inherit; }
+  .tn-idx-list-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 110px minmax(100px, auto) minmax(80px, auto); align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid #f0ede4; text-decoration: none; color: inherit; }
   .tn-idx-list-row:last-child { border-bottom: 0; }
   .tn-idx-list-row:hover { background: #faf9f5; text-decoration: none; }
 
   /* Sector Chip Strip */
-  .tn-sec-strip { padding: 11px 14px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tn-sec-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px; border: 1px solid #e5e2d8; background: #faf9f5; font-size: 12px; font-weight: 600; color: #24272e; text-decoration: none; }
+  .tn-sec-strip { padding: 12px 16px; border-top: 1px solid #ece9df; background: #faf9f5; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  .tn-sec-strip-lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #696d76; margin-right: 4px; }
+  .tn-sec-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px; border: 1px solid #e5e2d8; background: #ffffff; font-size: 13px; font-weight: 600; color: #24272e; text-decoration: none; }
   .tn-sec-chip:hover { border-color: #15803d; background: #eef8f1; text-decoration: none; }
+  .tn-sec-chip .tn-pct { font-size: 13px; }
 
-  /* Top Movers Company Chart Cards + List View + Tied News */
-  .tn-movers-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 14px; align-items: start; }
-  .tn-co-card { display: flex; flex-direction: column; border-radius: 11px; border: 1px solid #e5e2d8; background: #ffffff; overflow: hidden; transition: border-color 120ms ease, box-shadow 120ms ease; min-width: 0; }
-  .tn-co-card:hover { border-color: #c9c5b8; box-shadow: 0 4px 14px rgba(20,24,20,0.05); }
-  .tn-co-top { padding: 11px 13px 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  /* Top Movers Company Chart Cards (roomy 2-column grid + larger readable typography) */
+  .tn-movers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; align-items: start; }
+  .tn-co-card { display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #e5e2d8; background: #ffffff; overflow: hidden; transition: border-color 120ms ease, box-shadow 120ms ease; min-width: 0; }
+  .tn-co-card:hover { border-color: #c9c5b8; box-shadow: 0 4px 16px rgba(20,24,20,0.05); }
+  .tn-co-top { padding: 15px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .tn-co-head { min-width: 0; flex: 1; }
-  .tn-co-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .tn-ticker { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 5px; background: #f2f0e8; border: 1px solid #e2dfd5; font: 700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; flex-shrink: 0; }
-  .tn-co-name { font-weight: 700; font-size: 14px; color: #14161a; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tn-co-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tn-ticker { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; background: #f2f0e8; border: 1px solid #e2dfd5; font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; flex-shrink: 0; text-decoration: none; }
+  .tn-co-name { font-weight: 700; font-size: 16.5px; color: #14161a; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tn-co-name:hover { color: #15803d; text-decoration: none; }
-  .tn-co-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: #757982; }
-  .tn-sec-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; text-decoration: none; }
+  .tn-co-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: #696d76; }
+  .tn-sec-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 600; text-decoration: none; }
   .tn-co-price-col { text-align: right; flex-shrink: 0; }
-  .tn-co-px { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
-  .tn-co-chart-box { margin: 0 13px; padding: 6px 8px; border-radius: 8px; background: #faf9f5; border: 1px solid #eeebe1; }
+  .tn-co-px { font: 700 15.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: #14161a; }
+  .tn-co-chart-box { margin: 0 16px; padding: 8px 10px; border-radius: 9px; background: #faf9f5; border: 1px solid #eeebe1; }
   .tn-co-chart-box.is-up { background: #f3faf5; border-color: #d8edd9; }
   .tn-co-chart-box.is-down { background: #fdf5f4; border-color: #f3dedb; }
-  .tn-co-chart-box svg { display: block; width: 100%; height: 48px; }
-  .tn-co-desc { margin: 8px 13px 11px; font-size: 12.5px; color: #474c56; line-height: 1.42; }
-  .tn-co-news { border-top: 1px solid #eeebe1; background: #faf9f5; padding: 8px 13px 10px; display: flex; flex-direction: column; gap: 5px; }
-  .tn-co-news-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #696d76; }
-  .tn-co-news-link { font-size: 12px; font-weight: 500; color: #14161a; text-decoration: none; line-height: 1.35; display: block; }
+  .tn-co-chart-box svg { display: block; width: 100%; height: 58px; }
+  .tn-co-desc { margin: 11px 16px 14px; font-size: 14.5px; color: #363a42; line-height: 1.5; }
+  .tn-co-news { border-top: 1px solid #eeebe1; background: #faf9f5; padding: 11px 16px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .tn-co-news-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #696d76; }
+  .tn-co-news-link { font-size: 14px; font-weight: 500; color: #14161a; text-decoration: none; line-height: 1.4; display: block; }
   .tn-co-news-link:hover { color: #15803d; text-decoration: underline; }
-  .tn-co-news-meta { font-size: 11px; color: #757982; }
+  .tn-co-news-meta { font-size: 12px; color: #757982; margin-top: 2px; display: block; }
 
   /* Movers List View */
-  .tn-co-list-row { padding: 11px 14px; border-bottom: 1px solid #f0ede4; display: flex; flex-direction: column; gap: 6px; }
+  .tn-co-list-row { padding: 15px 18px; border-bottom: 1px solid #f0ede4; display: flex; flex-direction: column; gap: 8px; }
   .tn-co-list-row:last-child { border-bottom: 0; }
   .tn-co-list-row:hover { background: #fcfbf8; }
-  .tn-co-list-main { display: grid; grid-template-columns: minmax(0, 1.8fr) 110px minmax(84px, auto) minmax(72px, auto); align-items: center; gap: 12px; }
-  .tn-co-list-news { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
-  .tn-co-news-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #f4f2ec; border: 1px solid #e5e2d8; font-size: 11.5px; color: #24272e; text-decoration: none; max-width: 100%; }
+  .tn-co-list-main { display: grid; grid-template-columns: minmax(0, 1.8fr) 120px minmax(100px, auto) minmax(82px, auto); align-items: center; gap: 14px; }
+  .tn-co-list-desc { font-size: 13.5px; color: #474c56; margin-top: 4px; line-height: 1.45; }
+  .tn-co-list-news { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 2px; }
+  .tn-co-news-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px; background: #f4f2ec; border: 1px solid #e5e2d8; font-size: 13px; color: #24272e; text-decoration: none; max-width: 100%; }
   .tn-co-news-pill:hover { border-color: #15803d; color: #14532d; background: #eef8f1; text-decoration: none; }
-  .tn-co-news-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+  .tn-co-news-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 440px; }
 
-  .tn-foot { max-width: 1380px; margin: 22px auto 0; padding: 16px 22px 34px; border-top: 1px solid #e5e2d8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: #696d76; }
+  .tn-foot { max-width: 1280px; margin: 28px auto 0; padding: 18px 24px 36px; border-top: 1px solid #e5e2d8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 13px; color: #696d76; }
   .tn-foot a { color: #545963; text-decoration: none; }
   .tn-foot a:hover { color: #15803d; text-decoration: underline; }
 
   /* Dark mode */
   html[data-theme="dark"] .tn-native-body { background: #101214; color: #f0f1f4; }
   html[data-theme="dark"] .tn-topbar { background: #16181c; border-bottom-color: #262930; }
-  html[data-theme="dark"] .tn-brand, html[data-theme="dark"] .tn-title, html[data-theme="dark"] .tn-panel-title, html[data-theme="dark"] .tn-feed-title, html[data-theme="dark"] .tn-idx-name, html[data-theme="dark"] .tn-idx-px, html[data-theme="dark"] .tn-co-name, html[data-theme="dark"] .tn-co-px, html[data-theme="dark"] .tn-co-news-link, html[data-theme="dark"] .tn-sub strong { color: #f0f1f4; }
+  html[data-theme="dark"] .tn-brand, html[data-theme="dark"] .tn-title, html[data-theme="dark"] .tn-sec-h2, html[data-theme="dark"] .tn-panel-title, html[data-theme="dark"] .tn-feed-title, html[data-theme="dark"] .tn-idx-name, html[data-theme="dark"] .tn-idx-px, html[data-theme="dark"] .tn-co-name, html[data-theme="dark"] .tn-co-px, html[data-theme="dark"] .tn-co-news-link, html[data-theme="dark"] .tn-sub strong { color: #f0f1f4; }
   html[data-theme="dark"] .tn-panel, html[data-theme="dark"] .tn-co-card { background: #16181c; border-color: #262930; }
-  html[data-theme="dark"] .tn-panel-head, html[data-theme="dark"] .tn-co-news, html[data-theme="dark"] .tn-seg, html[data-theme="dark"] .tn-view-toggle { background: #1c1f25; border-color: #262930; }
+  html[data-theme="dark"] .tn-panel-head, html[data-theme="dark"] .tn-sec-strip, html[data-theme="dark"] .tn-co-news, html[data-theme="dark"] .tn-seg, html[data-theme="dark"] .tn-view-toggle { background: #1c1f25; border-color: #262930; }
+  html[data-theme="dark"] .tn-head { border-bottom-color: #262930; }
   html[data-theme="dark"] .tn-theme-btn, html[data-theme="dark"] .tn-pill-link, html[data-theme="dark"] .tn-nav a.is-submit, html[data-theme="dark"] .tn-sec-chip, html[data-theme="dark"] .tn-ticker, html[data-theme="dark"] .tn-tag-pill, html[data-theme="dark"] .tn-co-news-pill { background: #1e2128; border-color: #2c303a; color: #d5d8e0; }
   html[data-theme="dark"] .tn-seg-btn.is-active { background: #292d36; color: #f0f1f4; }
   html[data-theme="dark"] .tn-feed-row, html[data-theme="dark"] .tn-idx-list-row, html[data-theme="dark"] .tn-co-list-row, html[data-theme="dark"] .tn-foot { border-color: #24272f; }
   html[data-theme="dark"] .tn-feed-row:hover, html[data-theme="dark"] .tn-idx-list-row:hover, html[data-theme="dark"] .tn-co-list-row:hover { background: #1b1e24; }
   html[data-theme="dark"] .tn-idx-card.is-up, html[data-theme="dark"] .tn-co-chart-box.is-up { background: rgba(21,128,61,0.12); border-color: rgba(34,197,94,0.28); }
   html[data-theme="dark"] .tn-idx-card.is-down, html[data-theme="dark"] .tn-co-chart-box.is-down { background: rgba(185,28,28,0.12); border-color: rgba(239,68,68,0.28); }
-  html[data-theme="dark"] .tn-co-desc { color: #b5bac6; }
+  html[data-theme="dark"] .tn-co-desc, html[data-theme="dark"] .tn-co-list-desc { color: #c4c9d4; }
 
   @media (max-width: 1120px) {
     .tn-split { grid-template-columns: minmax(0, 1fr); }
-    .tn-movers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tn-idx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .tn-movers-grid { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 720px) {
     .tn-topbar-in { padding: 7px 12px; gap: 8px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
@@ -932,10 +946,11 @@ TN_NATIVE_CSS = """
     .tn-brand { font-size: 15px; }
     .tn-brand img { width: 22px; height: 22px; }
     .tn-nav a, .tn-sister, .tn-login-btn { height: 28px; padding: 0 9px; font-size: 12px; }
-    .tn-wrap { padding: 14px 12px 36px; }
-    .tn-title { font-size: 19px; }
+    .tn-wrap { padding: 14px 12px 40px; }
+    .tn-title { font-size: 21px; }
+    .tn-sec-h2 { font-size: 17px; }
     .tn-idx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 8px; }
-    .tn-movers-grid { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
+    .tn-movers-grid { padding: 10px; gap: 12px; }
     .tn-co-list-main { grid-template-columns: minmax(0, 1fr) auto; }
     .tn-co-list-spark, .tn-co-list-px { display: none; }
     .tn-idx-list-row { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -1176,7 +1191,8 @@ class TraderSEO:
         cs = self.company_sectors.get(sym) or {}
         d = str(cs.get("d") or "").strip()
         if d:
-            return d
+            d = re.sub(r"^(?:and|or)\s+", "", d, flags=re.I).strip()
+            return (d[0].upper() + d[1:]) if d else ""
         prof = self.profiles.get(sym) or {}
         full = str(prof.get("description") or "").strip()
         if not full:
@@ -3425,7 +3441,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
                     if sk and sec_obj else ""
                 )
                 px_str = fmt_price(q.get("price"), q.get("currency") or "")
-                rel_arts = self._match_company_articles(sym, name, all_arts, limit=3)
+                rel_arts = self._match_company_articles(sym, name, all_arts, limit=2)
                 has_news = "1" if rel_arts else "0"
                 if rel_arts:
                     movers_with_news += 1
@@ -3440,7 +3456,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
                             f'<div><a class="tn-co-news-link" href="{esc(with_ref(ra.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{esc(ra.get("title") or "")}</a>'
                             f'<span class="tn-co-news-meta">{esc(rdom)}{f" · {esc(rage)}" if rage else ""}</span></div>'
                         )
-                    card_news_html = f'<div class="tn-co-news"><span class="tn-co-news-lbl">{news_ico}<span>Related on Trader News ({len(rel_arts)})</span></span>{"".join(rel_items)}</div>'
+                    card_news_html = f'<div class="tn-co-news"><span class="tn-co-news-lbl">{news_ico}<span>Related on Trader News</span></span>{"".join(rel_items)}</div>'
                     list_news_pills = "".join(
                         f'<a class="tn-co-news-pill" href="{esc(with_ref(ra.get("url") or "/"))}" target="_blank" rel="nofollow ugc noopener">{news_ico}<span>{esc(ra.get("title") or "")}</span></a>'
                         for ra in rel_arts
@@ -3450,8 +3466,8 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
                     card_news_html = ""
                     list_news_html = ""
 
-                desc_card = f'<p class="tn-co-desc">{esc(desc)}</p>' if desc else '<div style="height:10px"></div>'
-                desc_list = f'<div style="font-size:12px;color:#5b606a;margin-top:3px">{esc(desc)}</div>' if desc else ""
+                desc_card = f'<p class="tn-co-desc">{esc(desc)}</p>' if desc else '<div style="height:12px"></div>'
+                desc_list = f'<div class="tn-co-list-desc">{esc(desc)}</div>' if desc else ""
                 chart_box = f'<div class="tn-co-chart-box {tone}">{spark_lg}</div>' if spark_lg else ""
 
                 mover_chart_cards.append(
@@ -3612,71 +3628,64 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
   {head_nav}
 </div>
 
-<div class="tn-split">
-  <section class="tn-panel" id="tn-today-feed">
-    <div class="tn-panel-head">
-      <h2 class="tn-panel-title">Today's Market Reads <span class="tn-cnt">{len(today_arts)}</span></h2>
-      <div class="tn-seg" role="tablist" aria-label="Filter news by category">
-        <button type="button" class="tn-seg-btn is-active" data-cat-filter="all">All</button>
-        <button type="button" class="tn-seg-btn" data-cat-filter="macro">Macro</button>
-        <button type="button" class="tn-seg-btn" data-cat-filter="opinion">Opinions</button>
-        <button type="button" class="tn-seg-btn" data-cat-filter="technical">Technical</button>
-        <button type="button" class="tn-seg-btn" data-cat-filter="company">Company</button>
-        <button type="button" class="tn-seg-btn" data-cat-filter="podcast">Podcasts</button>
+<section class="tn-section" id="tn-today-indexes">
+  <div class="tn-sec-bar">
+    <h2 class="tn-sec-h2">Index Changes <span class="tn-cnt">{len(mkts)}</span></h2>
+    <div class="tn-sec-controls">
+      <div class="tn-seg" role="tablist" aria-label="Filter indexes by region">
+        <button type="button" class="tn-seg-btn is-active" data-reg-btn="all">All</button>
+        <button type="button" class="tn-seg-btn" data-reg-btn="us">US</button>
+        <button type="button" class="tn-seg-btn" data-reg-btn="europe">Europe</button>
+        <button type="button" class="tn-seg-btn" data-reg-btn="asia">Asia</button>
+      </div>
+      <div class="tn-view-toggle" aria-label="Index view mode">
+        <button type="button" class="tn-vbtn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
+        <button type="button" class="tn-vbtn" data-idx-view="list">{ico_list}<span>List</span></button>
       </div>
     </div>
-    <div>{feed_rows_html}</div>
-  </section>
-
-  <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-    <section class="tn-panel" id="tn-today-indexes">
-      <div class="tn-panel-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2 class="tn-panel-title">Global Indexes <span class="tn-cnt">{len(mkts)}</span></h2>
-          <div class="tn-seg" role="tablist" aria-label="Filter indexes by region">
-            <button type="button" class="tn-seg-btn is-active" data-reg-btn="all">All</button>
-            <button type="button" class="tn-seg-btn" data-reg-btn="us">US</button>
-            <button type="button" class="tn-seg-btn" data-reg-btn="europe">Europe</button>
-            <button type="button" class="tn-seg-btn" data-reg-btn="asia">Asia</button>
-          </div>
-        </div>
-        <div class="tn-view-toggle" aria-label="Index view mode">
-          <button type="button" class="tn-vbtn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
-          <button type="button" class="tn-vbtn" data-idx-view="list">{ico_list}<span>List</span></button>
-        </div>
-      </div>
-      <div class="tn-idx-grid" id="tn-idx-chart">{"".join(idx_chart_cards)}</div>
-      <div class="tn-list-rows" id="tn-idx-list" style="display:none">{"".join(idx_list_rows)}</div>
-    </section>
-
-    <section class="tn-panel">
-      <div class="tn-panel-head">
-        <h2 class="tn-panel-title">Global Sectors (1D)</h2>
-        <a href="/sectors" style="font-size:12px;font-weight:600;color:#15803d;text-decoration:none">All Sectors</a>
-      </div>
-      <div class="tn-sec-strip">{sec_chips}</div>
-    </section>
   </div>
-</div>
+  <div class="tn-panel">
+    <div class="tn-idx-grid" id="tn-idx-chart">{"".join(idx_chart_cards)}</div>
+    <div class="tn-list-rows" id="tn-idx-list" style="display:none">{"".join(idx_list_rows)}</div>
+    <div class="tn-sec-strip"><span class="tn-sec-strip-lbl">Sectors 1D</span>{sec_chips}</div>
+  </div>
+</section>
 
-<section class="tn-panel" id="tn-today-movers">
-  <div class="tn-panel-head">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <h2 class="tn-panel-title">Top Global Movers (1D) <span class="tn-cnt">{len(mover_all)}</span></h2>
+<section class="tn-section" id="tn-today-movers">
+  <div class="tn-sec-bar">
+    <h2 class="tn-sec-h2">Company Changes <span class="tn-cnt">{len(mover_all)}</span></h2>
+    <div class="tn-sec-controls">
       <div class="tn-seg" role="tablist" aria-label="Filter movers">
         <button type="button" class="tn-seg-btn is-active" data-mv-tab="all">All ({len(mover_all)})</button>
         <button type="button" class="tn-seg-btn" data-mv-tab="gainer">Gainers ({len(gainers)})</button>
         <button type="button" class="tn-seg-btn" data-mv-tab="loser">Losers ({len(losers)})</button>
         {news_tab_btn}
       </div>
-    </div>
-    <div class="tn-view-toggle" aria-label="Movers view mode">
-      <button type="button" class="tn-vbtn is-active" data-mv-view="chart">{ico_grid}<span>Chart</span></button>
-      <button type="button" class="tn-vbtn" data-mv-view="list">{ico_list}<span>List</span></button>
+      <div class="tn-view-toggle" aria-label="Movers view mode">
+        <button type="button" class="tn-vbtn is-active" data-mv-view="chart">{ico_grid}<span>Chart</span></button>
+        <button type="button" class="tn-vbtn" data-mv-view="list">{ico_list}<span>List</span></button>
+      </div>
     </div>
   </div>
-  <div class="tn-movers-grid" id="tn-mv-chart">{"".join(mover_chart_cards)}</div>
-  <div class="tn-list-rows" id="tn-mv-list" style="display:none">{"".join(mover_list_rows)}</div>
+  <div class="tn-panel">
+    <div class="tn-movers-grid" id="tn-mv-chart">{"".join(mover_chart_cards)}</div>
+    <div class="tn-list-rows" id="tn-mv-list" style="display:none">{"".join(mover_list_rows)}</div>
+  </div>
+</section>
+
+<section class="tn-section" id="tn-today-feed">
+  <div class="tn-sec-bar">
+    <h2 class="tn-sec-h2">Articles <span class="tn-cnt">{len(today_arts)}</span></h2>
+    <div class="tn-seg" role="tablist" aria-label="Filter news by category">
+      <button type="button" class="tn-seg-btn is-active" data-cat-filter="all">All</button>
+      <button type="button" class="tn-seg-btn" data-cat-filter="macro">Macro</button>
+      <button type="button" class="tn-seg-btn" data-cat-filter="opinion">Opinions</button>
+      <button type="button" class="tn-seg-btn" data-cat-filter="technical">Technical</button>
+      <button type="button" class="tn-seg-btn" data-cat-filter="company">Company</button>
+      <button type="button" class="tn-seg-btn" data-cat-filter="podcast">Podcasts</button>
+    </div>
+  </div>
+  <div class="tn-panel">{feed_rows_html}</div>
 </section>
 {today_js}"""
 
