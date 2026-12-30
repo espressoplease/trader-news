@@ -157,8 +157,19 @@ Adopt the battle-tested `news.fyi` editorial bar — **Hunt Hidden Gems, Skip Ma
 2. **Signal-First Pre-Brief:** Before searching the web, sync live domain APIs/feeds, pull `/articles.json` + local backlog for 3-layer deduplication, and compute category gaps so the feed stays balanced across beats (e.g., `Team Blogs`, `Substacks`, `Technical`, `Strategy`, `Podcasts`).
 3. **Parallel `flash` Research Desks (Never `flash_lite`):** Shard searches across 4–6 specialized beats.
 4. **Zero Fabricated URLs & Hard Paywall/Clickbait Blocklist:** Every URL must come verbatim from live search/API/RSS output and pass a live HTTP fetch + title-token sanity check. Block hard paywalls, Google News redirect wrappers, bare homepages, clickbait rumor mills, and messy publisher title suffixes.
-5. **Drip Publishing (Zero Downtime):** Write validated stories to the live `backlog.arc` inbox (`--publish-now 4`, rest dripped steadily through the day). **Never restart SBCL just to publish stories.**
-6. **Staggered Catch-Up Daily Sidecar Registry:** Wire each new site's daily researcher gated by `~/.gemini/config/sidecars/daily-catchup-gate.sh` at a staggered morning slot (`Europe/London`) so jobs never stampede simultaneously — and still catch up automatically if the laptop was asleep:
+5. **Strict Quality, Freshness & Timeless Niche Policy (Enforced in Code + Prompts):**
+   - **Quality is #1.** Never pad with stale posts, filler, or AI rewrites.
+   - **Freshness by default:** Target ≤ 48–72 hours for news, funding, and market movers, and ≤ 7 days for opinions, essays, and podcasts. All 4 site importers (`backlog-import.mjs`, `venture-import.mjs`, `ml-news/scripts/agent_ingest.py`, `f1-news/scripts/agent_ingest.py`) extract published dates from HTML/meta/JSON-LD/arXiv IDs and enforce hard age caps (`7d` for funding rounds, `14d` default, `21d` for ML papers/systems/education), and RSS pre-briefers drop stale posts automatically before editors ever see them.
+   - **Timeless Niche Exception:** Deep technical writeups, foundational systems/quant/aero explanations, or genuinely timeless niche pieces may filter through older than 14 days ONLY when explicitly flagged `"timeless": true` (capped at max `2` per daily batch).
+6. **Shared Network Signal Store (HN `/newest` + Reddit `old.reddit.com`):**
+   - Lives centrally in `/home/deploy/apps/allthenews/data/signals.sqlite3` (`scripts/signals_cli.py`).
+   - **Global Harvester #1 — HN `/newest` Tracker (`allthenews/scripts/hn_harvester.py`):** Runs 24/7 every 15 minutes on `r5c` via `deploy` crontab. Polls HN `newstories` + `topstories` + `beststories`, tracks vote/comment progression over 36h, and records whether each story ever hit the HN front page (`hit_frontpage`, `best_frontpage_rank`) so editors **mainly pull promising non-frontpage hidden gems** (`hnNonFrontpageGems`) and **occasionally include a standout front-page story** (`hnFrontpageHighlights` / `hnGeneralBreakouts`).
+   - **Global Harvester #2 — Subreddit Link Store (`global-reddit-link-harvester`):** Runs 3×/day (`07:00`, `13:00`, `19:00` Europe/London) via browser subagent over curated `old.reddit.com` multireddits for each vertical (`signals_config.json`), extracting vote-scored external links (skipping memes/self-posts/paywalls/clickbait) into `signals.sqlite3`.
+   - Every site editor queries this store (`python3 scripts/signals_cli.py query --site <site-id>` — or automatically inside `ml-news` and `f1-news` `research-brief`) as **ONE OF** its discovery sources alongside primary beats.
+7. **Drip Publishing (Zero Downtime):** Write validated stories to the live `backlog.arc` inbox (`--publish-now 4`, rest dripped steadily through the day). **Never restart SBCL just to publish stories.**
+8. **Staggered Catch-Up Daily Sidecar Registry:** Wire each new site's daily researcher gated by `~/.gemini/config/sidecars/daily-catchup-gate.sh` at a staggered morning slot (`Europe/London`) so jobs never stampede simultaneously — and still catch up automatically if the laptop was asleep:
+   - `*/15` (24/7 on `r5c`) — `HN /newest Signal Tracker` (`signals_cli.py harvest-hn`)
+   - `07:00, 13:00, 19:00` — `global-reddit-link-harvester` (`old.reddit.com` multireddit link store)
    - `08:30` — `daily-trader-news-editorial-backlog`
    - `08:35` — `daily-ml-news-editor`
    - `08:45` — `daily-venture-news-editor`
