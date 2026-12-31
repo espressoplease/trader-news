@@ -207,8 +207,8 @@ When a new vertical chat (like **`f1news.fyi`**) contacts the **Boss Chat**, fol
 ### Phase 1 — Vertical Blueprint & Side-Panel Concept (Align with Boss Chat First)
 1. Confirm reserved ports from Section 1 (`f1news.fyi` → SBCL `8083`, Python sidecar `8769`) and verify early whether DNS (`dig +short <domain>`) already points to `178.156.150.201`.
 2. **Audience-First Source Quality Audit (Superpower):** Browse the vertical's top community spaces (e.g., flagship subreddits, forums, and any community-maintained *Source Ratings / Banned Clickbait* wikis like `r/formula1`'s 3-tier list) BEFORE writing code. Encode the banned clickbait/rehash domains directly into `scripts/agent_ingest.py` alongside hard paywalls.
-3. Propose the **editorial beats/tabs**, verified free primary RSS/API feeds, a **bespoke first-principles Side Panel design**, and 2–3 signature evergreen entity hubs.
-4. Check in with the Boss Chat to confirm port reservation, topbar budget, naming, and design cohesion before scaffolding.
+3. Propose the **editorial beats/tabs**, verified free primary RSS/API feeds, **specialist link-rich subreddits + high-signal domains/keywords for the shared Content Store** (`allthenews/data/signals_config.json` — focusing on substantive external-link communities, never meme/gossip/self-post-only subs), a **bespoke first-principles Side Panel design**, and 2–3 signature evergreen entity hubs.
+4. Check in with the Boss Chat to confirm port reservation, subreddit Content Store registration, topbar budget, naming, and design cohesion before scaffolding.
 
 ### Phase 2 — Local Scaffold & Prototype (`localhost:8083`)
 1. Clone `/Users/mac/code/ml-news` into `/Users/mac/code/<topic>-news`, reset git remote to the new repo (`github.com/espressoplease/<topic>-news`), and run the **Template Cleanup & Brand-Swap Checklist** *(every item below was caught during real V1 builds — don't skip any!)*:
@@ -241,6 +241,7 @@ Before calling V1 done, verify **every single item**:
 - [ ] Playwright desktop (`1280px`) & mobile (`390px`) screenshots inspected visually — zero horizontal overflow (ensure `.seo-table-wrap { overflow-x: auto; max-width: 100%; }` in every `seo_pages.py`!), **zero native `<select>` dropdowns** (`selectCount === 0`, clickable pills + inline expand instead), crisp Lucide icons, working side-panel narrow/fullscreen toggles, **mobile collapsed preview strip with articles above the fold**, working Back button across tabs/panels, working pagination with `?tab=`.
 - [ ] Cookieless `/p` analytics ping verified in `analytics.sqlite3` (no cookies set).
 - [ ] IndexNow pinged (`HTTP 200`).
+- [ ] **Shared Content Store Subreddits & HN Keywords Registered:** Verify the new vertical exists in `/Users/mac/code/allthenews/data/signals_config.json` AND synced to `r5c:/home/deploy/apps/allthenews/data/signals_config.json` (confirm `ssh r5c 'cd /home/deploy/apps/allthenews && python3 scripts/signals_cli.py subreddits'` outputs its `old.reddit.com` multireddit URLs so the 3×/day `global-reddit-link-harvester` and 24/7 HN `/newest` harvester immediately feed the new vertical's daily editor).
 - [ ] **Daily Background Loops Verified (Not Left Disabled!):**
   - **Daily Editorial Automation (`~/.gemini/config/sidecars/daily-<topic>-news-editor/sidecar.json`):** Remember new Antigravity scheduled automations start **DISABLED** — always surface `<automation-card sidecar-id="daily-<topic>-news-editor"></automation-card>` immediately at launch so the user can click **Enable**, AND run an initial Day-1 fresh editorial batch right away so the feed isn't frozen on seed data.
   - **Daily Incremental Deep-Archive Builder (`IsDaemon: true` staggered cron):** Every vertical should pair its live daily feed with a compounding, roster-driven historical/entity archive built incrementally every day at `$0` (e.g., Venture News's `13:00` Deep VC Portfolio Builder via `data/vc-roster.json`; F1 News's `13:30` Historical Race Cockpit Radio Transcripts Builder via `data/historical-transcripts-roster.json` -> `/transcripts` & `/transcript/<season>/<race>/<driver>`).
@@ -250,7 +251,8 @@ Send the Boss Chat your live URLs, repo path, port numbers, and health endpoints
 1. Add your site pill to the **cross-site topbar/network navigation** across all sister `news.fyi` sites + update `/network.opml` to include your RSS feed — **ONLY AFTER DNS + Let's Encrypt HTTPS `200 OK` is live!** *(Never link live readers on sister sites to a Porkbun parking page or unissued TLS cert.)*
 2. Add your repo + `/stats-data` + health endpoint + daily editor + archive builder + anti-spam `os.walk` scan to the **daily `10:00 GMT` Autonomous Growth Loop & Anti-Spam Audit** (`static/growth-log.json`).
 3. Add your `r5c` app to the **daily `09:15` rolling 7-day backup script** (`/Users/mac/Backups/news-sites/backup-r5c-news.sh`).
-4. Help coordinate your **daily catch-up researcher sidecar** (`daily-catchup-gate.sh`), daily archive builder, and ongoing growth experiments!
+4. Verify your vertical's **subreddits, high-signal domains & HN keywords** are live in `/home/deploy/apps/allthenews/data/signals_config.json` so `global-reddit-link-harvester` (3×/day) and `hn_harvester.py` (24/7) farm links for it immediately.
+5. Help coordinate your **daily catch-up researcher sidecar** (`daily-catchup-gate.sh`), daily archive builder, and ongoing growth experiments!
 
 ---
 
