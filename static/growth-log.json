@@ -3,6 +3,22 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "date": "2026-12-31",
+      "title": "Root-Led /this-week Global Markets Scorecard + Silent-Click / 4x-Rank Voting Across Network",
+      "category": "UX & SEO Retention",
+      "hypothesis": "Replacing the legacy SaaS hero/KPI /this-week template with native root sparkline index cards (Chart/List toggle), 5D movers, and curated weekly stories will cut bounce rate and drive multi-page exploration.",
+      "changes": [
+        "Rebuilt /this-week on render_tn_native_layout with compact root topbar, canonical colored sister pills, 14 5D sparkline index cards (Chart/List + region filters), Top 5D Movers, and native curated stories.",
+        "Shipped silent +1 outbound click / +1 visible upvote (4x ranking weight) and matched Lucide triangle no-login upvote reminder."
+      ],
+      "metrics_to_watch": [
+        "/this-week visitors & bounce rate",
+        "7d returning reader %",
+        "outbound clicks per session"
+      ],
+      "evaluations": []
+    },
+    {
       "day": 15,
       "date": "2026-12-29",
       "status": "watching",
@@ -39,7 +55,12 @@
         "googleVisitors": 18,
         "returningReaders": 16
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2026-12-31",
+          "note": "2026-12-31 (+14d check): 7d 278 vis, 343 pv, 25 outbound clicks, 4.4% returning (D1 1.4%, D7 0.8%). /item (18 vis) and /today+/2026 (10 vis) lead non-root pages; upgraded /this-week to root-led UI to capture weekly scorecard traffic cleanly."
+        }
+      ]
     },
     {
       "day": 14,

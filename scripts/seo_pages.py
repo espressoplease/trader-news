@@ -4334,13 +4334,25 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
 
     def render_this_week_page(self) -> str:
         mkts = self._canonical_markets()
-        quotes, funds = self._load_quotes_and_funds()
+        quotes, _funds = self._load_quotes_and_funds()
         ret5_map = self._load_5d_returns_map(quotes)
+        today_dt = datetime.date.today()
+        week_start = today_dt - datetime.timedelta(days=6)
+        week_label = (
+            f"{week_start.strftime('%b %d').replace(' 0', ' ')} - "
+            f"{today_dt.strftime('%b %d, %Y').replace(' 0', ' ')}"
+        )
 
-        idx_rows = []
+        idx_syms = [m.get("symbol", "") for m in mkts if m.get("symbol")]
+        idx_sparks_1d = self._load_sparklines_batch(idx_syms, interval="1d", limit=10)
+
         up_idx = 0
-        down_idx = 0
-        scorecard_lines = []
+        best_idx = None
+        worst_idx = None
+        best_w5 = -999.0
+        worst_w5 = 999.0
+        idx_chart_cards = []
+        idx_list_rows = []
         for m in mkts:
             sym = m.get("symbol", "")
             q = quotes.get(sym) or {}
@@ -4350,19 +4362,35 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             if w5 is not None:
                 if w5 >= 0:
                     up_idx += 1
-                else:
-                    down_idx += 1
-            scorecard_lines.append(f"- {m['name']} ({m.get('region', '')}): {fmt_price(p)} ({fmt_pct(w5)} 5D · {fmt_pct(dp)} 1D)")
-            w_cls = "seo-up" if (w5 or 0) > 0 else ("seo-down" if (w5 or 0) < 0 else "")
-            d_cls = "seo-up" if (dp or 0) > 0 else ("seo-down" if (dp or 0) < 0 else "")
-            idx_rows.append(
-                f'<tr>'
-                f'<td><a href="/index/{esc(m["slug"])}"><strong>{esc(m["name"])}</strong></a>'
-                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(m.get("region", ""))}</span></td>'
-                f'<td class="seo-num">{esc(fmt_price(p))}</td>'
-                f'<td class="seo-num {d_cls}">{esc(fmt_pct(dp))}</td>'
-                f'<td class="seo-num {w_cls}"><strong>{esc(fmt_pct(w5))}</strong></td>'
-                f'</tr>'
+                if w5 > best_w5:
+                    best_w5 = w5
+                    best_idx = (m["name"], w5)
+                if w5 < worst_w5:
+                    worst_w5 = w5
+                    worst_idx = (m["name"], w5)
+            is_up = (w5 is not None and w5 >= 0)
+            tone_cls = "is-up" if (w5 is not None and w5 > 0) else ("is-down" if (w5 is not None and w5 < 0) else "")
+            reg = str(m.get("region") or "").strip()
+            reg_key = "us" if "us" in reg.lower() else ("europe" if "eu" in reg.lower() else "asia")
+            cnt_stocks = len(m.get("constituents") or [])
+            pts = (idx_sparks_1d.get(sym) or [])[-7:]
+            spark_card = self._compact_spark_svg(pts, up=is_up, width=160, height=42)
+            spark_mini = self._compact_spark_svg(pts, up=is_up, width=92, height=24)
+            idx_chart_cards.append(
+                f'<a class="tn-idx-card {tone_cls}" href="/index/{esc(m["slug"])}" data-idx-reg="{reg_key}">'
+                f'<div><div class="tn-idx-top"><span class="tn-idx-name">{esc(m["name"])}</span><span class="tn-idx-reg">{esc(reg)}</span></div>'
+                f'<div class="tn-idx-meta">1D {esc(fmt_pct(dp))} · {cnt_stocks} stocks</div></div>'
+                f'<div class="tn-idx-spark">{spark_card}</div>'
+                f'<div class="tn-idx-foot"><span class="tn-idx-px">{esc(fmt_price(p))}</span><span class="tn-pct {tone_cls}">{esc(fmt_pct(w5))} 5D</span></div>'
+                f'</a>'
+            )
+            idx_list_rows.append(
+                f'<a class="tn-idx-list-row" href="/index/{esc(m["slug"])}" data-idx-reg="{reg_key}">'
+                f'<div style="min-width:0"><div class="tn-idx-name">{esc(m["name"])}</div><div class="tn-idx-meta">{esc(reg)} · 1D {esc(fmt_pct(dp))}</div></div>'
+                f'<div class="tn-idx-list-spark" style="height:24px">{spark_mini}</div>'
+                f'<div class="tn-idx-px" style="text-align:right">{esc(fmt_price(p))}</div>'
+                f'<div class="tn-pct {tone_cls}" style="text-align:right">{esc(fmt_pct(w5))}</div>'
+                f'</a>'
             )
 
         stock_moves = []
@@ -4371,44 +4399,45 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
                 continue
             w5 = ret5_map.get(sym)
             q = quotes.get(sym) or {}
-            if w5 is not None and q.get("price") is not None:
+            if w5 is not None and q.get("price") is not None and abs(w5) < 85:
                 mname = info["markets"][0]["name"] if info["markets"] else ""
                 stock_moves.append((w5, sym, info["name"], mname, q))
-        gainers = sorted(stock_moves, key=lambda x: x[0], reverse=True)[:15]
-        losers = sorted(stock_moves, key=lambda x: x[0])[:15]
+        gainers = sorted(stock_moves, key=lambda x: x[0], reverse=True)[:12]
+        losers = sorted(stock_moves, key=lambda x: x[0])[:12]
+        mover_all = gainers + losers
 
-        def mrows(items):
-            return "".join(
-                f'<tr><td><a href="/stock/{esc(quote(sym))}"><strong>{esc(sym)}</strong></a></td>'
-                f'<td><a href="/stock/{esc(quote(sym))}" style="color:var(--seo-ink)">{esc(name)}</a>'
-                f' <span style="color:var(--seo-muted);font-size:12px">· {esc(mname)}</span></td>'
-                f'<td class="seo-num">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</td>'
-                f'<td class="seo-num {("seo-up" if pct > 0 else "seo-down")}"><strong>{esc(fmt_pct(pct))}</strong></td></tr>'
-                for pct, sym, name, mname, q in items
+        mover_rows = []
+        for pct, sym, name, mname, q in mover_all:
+            side = "gainer" if pct >= 0 else "loser"
+            tone_cls = "is-up" if pct > 0 else "is-down"
+            mover_rows.append(
+                f'<a class="tn-idx-list-row" href="/stock/{esc(quote(sym))}" data-mover-side="{side}">'
+                f'<div style="min-width:0"><div class="tn-idx-name"><span style="font-family:var(--mono);margin-right:7px">{esc(sym)}</span>{esc(name)}</div>'
+                f'<div class="tn-idx-meta">{esc(mname)}</div></div>'
+                f'<div class="tn-idx-meta" style="text-align:right">5D move</div>'
+                f'<div class="tn-idx-px" style="text-align:right">{esc(fmt_price(q.get("price"), q.get("currency") or ""))}</div>'
+                f'<div class="tn-pct {tone_cls}" style="text-align:right">{esc(fmt_pct(pct))}</div>'
+                f'</a>'
             )
 
-        best_idx = max(mkts, key=lambda m: ret5_map.get(m.get("symbol", ""), -999.0)) if mkts else None
-        worst_idx = min(mkts, key=lambda m: ret5_map.get(m.get("symbol", ""), 999.0)) if mkts else None
-        best_lbl = f"{best_idx['name']} ({fmt_pct(ret5_map.get(best_idx.get('symbol', '')))})" if best_idx else "—"
-        worst_lbl = f"{worst_idx['name']} ({fmt_pct(ret5_map.get(worst_idx.get('symbol', '')))})" if worst_idx else "—"
+        all_arts = fetch_arc_articles()
+        cutoff_7d = time.time() - 7 * 86400
+        week_arts = [a for a in all_arts if int(a.get("time") or 0) >= cutoff_7d][:22] or all_arts[:16]
+        feed_rows_html = "".join(self._tn_native_feed_row(a) for a in week_arts)
 
-        md_brief = (
-            f"Global Markets This Week ({datetime.date.today().isoformat()}) — {up_idx} indexes up / {down_idx} down (5D):\n"
-            + "\n".join(scorecard_lines[:8])
-            + f"\nFull live scorecard: {SITE_URL}/this-week"
-        )
-        tweet_txt = f"Global Markets This Week: {up_idx}/{len(mkts)} major indexes green (5D). Best: {best_lbl} · Lagging: {worst_lbl}."
-        top_g_txt = ", ".join(f"{nm} ({sym}, {fmt_pct(pct)})" for pct, sym, nm, _, _ in gainers[:5])
-        faq_html, faq_ld = render_faq_card_and_ld([
-            (
-                "How are global stock markets performing this week?",
-                f"Across the 14 global benchmarks tracked by Trader News, {up_idx} are up and {down_idx} are down over the past 5 trading sessions. Strongest index: {best_lbl}; lagging: {worst_lbl}.",
-            ),
-            (
-                "Which global stocks are the biggest gainers this week?",
-                f"Top 5-day global gainers include {top_g_txt}.",
-            ),
-        ])
+        best_lbl = f"{best_idx[0]} ({fmt_pct(best_idx[1])})" if best_idx else ""
+        worst_lbl = f"{worst_idx[0]} ({fmt_pct(worst_idx[1])})" if worst_idx else ""
+        sub_bits = [f"<strong>{up_idx}/{len(mkts)} indexes green (5D)</strong>"]
+        if best_lbl:
+            sub_bits.append(f"Strongest: {esc(best_lbl)}")
+        if worst_lbl:
+            sub_bits.append(f"Lagging: {esc(worst_lbl)}")
+        sub_bits.append(f"{len(week_arts)} stories")
+        sub_line = " &middot; ".join(sub_bits)
+
+        ico_grid = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>'
+        ico_list = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>'
+
         item_list_ld = {
             "@context": "https://schema.org",
             "@type": "ItemList",
@@ -4420,45 +4449,97 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             ],
         }
         body = f"""
-<nav class="seo-crumb"><a href="/">Trader News</a><span>/</span><span>Global Markets This Week</span></nav>
-<section class="seo-hero">
-  <h1 class="seo-h1">Global Markets This Week — Live 5-Day Scorecard</h1>
-  <p class="seo-sub">Weekly 5-day performance across all 14 US, European, and Asia-Pacific equity benchmarks plus top global gainers and losers.</p>
-  <div class="seo-stats">
-    <div class="seo-stat"><div class="seo-stat-k">Indexes Green (5D)</div><div class="seo-stat-v seo-up">{up_idx} / {len(mkts)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Strongest Index</div><div class="seo-stat-v" style="font-size:15px">{esc(best_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Lagging Index</div><div class="seo-stat-v" style="font-size:15px">{esc(worst_lbl)}</div></div>
-    <div class="seo-stat"><div class="seo-stat-k">Stocks Tracked</div><div class="seo-stat-v">{len(stock_moves)}</div></div>
+<nav class="tn-crumb"><a href="/">Trader News</a><span>/</span><span>This Week</span></nav>
+<header class="tn-page-head">
+  <div>
+    <h1>This Week in Global Markets ({esc(week_label)})</h1>
+    <div class="tn-page-sub">{sub_line}</div>
   </div>
-  {render_share_bar(f"{SITE_URL}/this-week", tweet_txt, md_brief)}
+  <div class="tn-head-nav">
+    <a class="tn-pill-link" href="/today">Today</a>
+    <a class="tn-pill-link is-active" href="/this-week">7-Day</a>
+    <a class="tn-pill-link" href="/archive">Archive</a>
+  </div>
+</header>
+
+<section class="tn-panel" id="tn-week-indexes" style="margin-bottom:20px">
+  <div class="tn-panel-head">
+    <div class="tn-panel-title">14 Global Equity Indexes (5D)</div>
+    <div class="tn-panel-controls">
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-idx-reg-btn="all">All</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="us">US</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="europe">Europe</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="asia">Asia</button>
+      </div>
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
+        <button type="button" class="tn-seg-btn" data-idx-view="list">{ico_list}<span>List</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="tn-idx-grid" id="tn-week-idx-chart">{"".join(idx_chart_cards)}</div>
+  <div class="tn-idx-list" id="tn-week-idx-list" style="display:none">{"".join(idx_list_rows)}</div>
 </section>
-<div class="seo-card" style="margin-bottom:18px">
-  <h2>14 Global Equity Indexes — 1D &amp; 5D Performance</h2>
-  <div class="seo-table-wrap">
-    <table class="seo-table">
-      <thead><tr><th>Index</th><th class="seo-num">Level</th><th class="seo-num">1D</th><th class="seo-num">5D</th></tr></thead>
-      <tbody>{"".join(idx_rows)}</tbody>
-    </table>
+
+<section class="tn-panel" id="tn-week-movers" style="margin-bottom:20px">
+  <div class="tn-panel-head">
+    <div class="tn-panel-title">Top Global Movers (5D)</div>
+    <div class="tn-panel-controls">
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-mover-filter="all">All ({len(mover_all)})</button>
+        <button type="button" class="tn-seg-btn" data-mover-filter="gainer">Gainers ({len(gainers)})</button>
+        <button type="button" class="tn-seg-btn" data-mover-filter="loser">Losers ({len(losers)})</button>
+      </div>
+    </div>
   </div>
-</div>
-<div class="seo-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-  <div class="seo-card">
-    <h2>Top 15 Global Gainers (5D)</h2>
-    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">5D</th></tr></thead><tbody>{mrows(gainers)}</tbody></table></div>
+  <div class="tn-idx-list">{"".join(mover_rows)}</div>
+</section>
+
+<section class="tn-panel" id="tn-week-feed">
+  <div class="tn-panel-head">
+    <div class="tn-panel-title">Top Market Stories This Week ({len(week_arts)})</div>
+    <div class="tn-panel-controls">
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-cat-filter="all">All</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="macro">Macro</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="opinion">Opinions</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="technical">Technical</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="podcast">Podcasts</button>
+      </div>
+    </div>
   </div>
-  <div class="seo-card">
-    <h2>Top 15 Global Losers (5D)</h2>
-    <div class="seo-table-wrap"><table class="seo-table"><thead><tr><th>Ticker</th><th>Company</th><th class="seo-num">Price</th><th class="seo-num">5D</th></tr></thead><tbody>{mrows(losers)}</tbody></table></div>
-  </div>
-</div>
-{faq_html}"""
-        return render_layout(
-            title=f"Global Markets This Week — 14 Indexes & Top 5-Day Movers | {SITE_NAME}",
-            description=f"Live weekly global market scorecard: {up_idx}/{len(mkts)} major indexes up (5D). Best: {best_lbl}. Top gainers & losers across US, Europe & Asia.",
+  <div class="tn-feed-list">{feed_rows_html}</div>
+</section>
+
+<script>(function(){{
+  var idxBox=document.getElementById('tn-week-indexes');
+  if(idxBox){{
+    var reg='all', view='chart';
+    function sync(){{
+      var g=document.getElementById('tn-week-idx-chart'), l=document.getElementById('tn-week-idx-list');
+      if(g) g.style.display = view==='chart'?'':'none';
+      if(l) l.style.display = view==='list'?'':'none';
+      idxBox.querySelectorAll('[data-idx-reg]').forEach(function(el){{ el.style.display=(reg==='all'||el.getAttribute('data-idx-reg')===reg)?'':'none'; }});
+    }}
+    idxBox.querySelectorAll('[data-idx-reg-btn]').forEach(function(b){{ b.addEventListener('click',function(){{ reg=b.getAttribute('data-idx-reg-btn')||'all'; idxBox.querySelectorAll('[data-idx-reg-btn]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); sync(); }}); }});
+    idxBox.querySelectorAll('[data-idx-view]').forEach(function(b){{ b.addEventListener('click',function(){{ view=b.getAttribute('data-idx-view')||'chart'; idxBox.querySelectorAll('[data-idx-view]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); sync(); }}); }});
+  }}
+  var mvBox=document.getElementById('tn-week-movers');
+  if(mvBox){{
+    mvBox.querySelectorAll('[data-mover-filter]').forEach(function(b){{ b.addEventListener('click',function(){{ var f=b.getAttribute('data-mover-filter')||'all'; mvBox.querySelectorAll('[data-mover-filter]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); mvBox.querySelectorAll('[data-mover-side]').forEach(function(el){{ el.style.display=(f==='all'||el.getAttribute('data-mover-side')===f)?'':'none'; }}); }}); }});
+  }}
+  var fBox=document.getElementById('tn-week-feed');
+  if(fBox){{
+    fBox.querySelectorAll('[data-cat-filter]').forEach(function(b){{ b.addEventListener('click',function(){{ var c=b.getAttribute('data-cat-filter')||'all'; fBox.querySelectorAll('[data-cat-filter]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); fBox.querySelectorAll('.tn-feed-row').forEach(function(el){{ el.style.display=(c==='all'||el.getAttribute('data-feed-cat')===c)?'':'none'; }}); }}); }});
+  }}
+}})();</script>"""
+        return render_tn_native_layout(
+            title=f"This Week in Global Markets ({week_label}) | {SITE_NAME}",
+            description=f"5-day global market scorecard ({week_label}): {up_idx}/{len(mkts)} major indexes up. Strongest: {best_lbl}. Top 5D gainers, losers, and market stories.",
             canonical_path="/this-week",
             body_html=body,
-            json_ld=[item_list_ld] + ([faq_ld] if faq_ld else []),
-            active_nav="this-week",
+            json_ld=[item_list_ld],
             og_image="/og/this-week.png",
         )
 
