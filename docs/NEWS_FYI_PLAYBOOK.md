@@ -32,7 +32,8 @@ flowchart LR
 | **Venture News** | `venturenews.fyi` | `/Users/mac/code/venture-news` *(push: `origin main`)* | `/home/deploy/apps/venture-news` | `8081` | `8767` | `venture-news`, `venture-news-data` | Live |
 | **ML News** | `mlnews.fyi` | `/Users/mac/code/ml-news` *(push: `origin main`)* | `/home/deploy/apps/ml-news` | `8082` | `8768` | `ml-news`, `ml-news-data` | Live |
 | **F1 News** | `f1news.fyi` | `/Users/mac/code/f1-news` *(push: `origin main`)* | `/home/deploy/apps/f1-news` | `8083` | `8769` | `f1-news`, `f1-news-data` | **Live** |
-| *Future Site N* | `<topic>news.fyi` | `/Users/mac/code/<topic>-news` | `/home/deploy/apps/<topic>-news` | `8084+` | `8770+` | `<topic>-news`, `<topic>-news-data` | Register w/ Boss Chat |
+| **Political News** | `politicalnews.fyi` | `/Users/mac/code/political-news` | `/home/deploy/apps/political-news` | `8084` | `8772` *(8770/8771 in use)* | `political-news`, `political-news-data` | **Building (Builder Chat)** |
+| *Future Site N* | `<topic>news.fyi` | `/Users/mac/code/<topic>-news` | `/home/deploy/apps/<topic>-news` | `8085+` | `8773+` | `<topic>-news`, `<topic>-news-data` | Register w/ Boss Chat |
 
 > **Important Protected Files (Never Overwrite or Commit):** On `r5c`, `arc/hpw`, `arc/uids`, `arc/max-uid`, `arc/admins`, `arc/hmac-key`, `arc/cooks`, `arc/news/google-oauth.json`, and `arc/news/sso-config.json` (plus `/home/deploy/apps/allthenews/data/{auth.sqlite3,google-oauth.json,sso-secret.key}`) hold live user auth & SSO state. Never push/pull or rsync over them (`ml-news/deploy/deploy-r5c.sh` shows the exact safe exclude flags).
 
