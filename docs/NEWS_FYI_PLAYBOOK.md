@@ -279,3 +279,21 @@ python3 /Users/mac/code/sharc/scripts/update_network_dashboard.py \
 ```
 
 When onboarding a new vertical property, add its entry to `properties` in `/Users/mac/code/sharc/docs/network-dashboard-state.json` and run `--sync` — a new Trello column appears automatically.
+
+---
+
+## 7. Legal, Terms, Privacy & Copyright (`Odd Solutions Ltd`)
+
+Every `news.fyi` vertical is operated by **Odd Solutions Ltd** (private limited company registered in England and Wales, **Company No. 16186575**, registered office: `98 Downhills Park Road, London, United Kingdom, N17 6PA`). Canonical legal documents live in ONE place on the central hub:
+- **Terms of Use & Limitation of Liability:** `https://allthenews.fyi/terms`
+- **Copyright, Publisher Opt-Out & Takedown Notice:** `https://allthenews.fyi/terms#copyright` (contact: `hi@allthenews.fyi`)
+- **Privacy Notice:** `https://allthenews.fyi/privacy`
+
+**Mandatory Day-1 Checklist for Every New Vertical:**
+1. **`news.arc` footer:** Link `Terms` (`https://allthenews.fyi/terms`), `Privacy` (`https://allthenews.fyi/privacy`), `Copyright` (`https://allthenews.fyi/terms#copyright`), and `Contact` (`mailto:hi@@allthenews.fyi` — note Arc's `@@` escape!) and include `Operated by Odd Solutions Ltd · hi@@allthenews.fyi` in `site-footer-credit`.
+2. **`news.arc` clickwrap notices:** Include the 1-line Odd Solutions Ltd Terms & Privacy notice on `login-page` (`gonly`) and `submit-page` (user responsibility + zero Odd Solutions Ltd liability for submissions).
+3. **`chat.arc` redirectors:** Always use `(defopr terms "https://allthenews.fyi/terms")`, `(defopr privacy "https://allthenews.fyi/privacy")`, `(defopr copyright "https://allthenews.fyi/terms#copyright")`, and `(defopr dmca "https://allthenews.fyi/terms#copyright")` — NEVER duplicate hardcoded per-site terms stubs!
+4. **`static/dmca.html` & `static/security.html`:** Never ship legacy Y Combinator / Hacker News HTML files; keep clean Odd Solutions Ltd redirect pages pointing to `https://allthenews.fyi/terms#copyright` and `hi@allthenews.fyi`.
+5. **`scripts/seo_pages.py` footers:** Include `Operated by Odd Solutions Ltd · hi@allthenews.fyi` and links to `Terms`, `Privacy`, and `Copyright` on every SEO/editorial page template.
+6. **Future sponsorships / commercial placements:** Always label clearly as sponsored/ad; covered under Section 6 (`#sponsors`) of `https://allthenews.fyi/terms`.
+
