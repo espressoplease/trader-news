@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2026-12-30T10:03:41Z",
+  "updated_at": "2027-01-01T17:02:57Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -10,8 +10,8 @@
       "runner": "Boss Chat Cron",
       "status": "active",
       "purpose": "Audits 4-site analytics & researchers, removes backlink spam, ships 1 daily growth feature.",
-      "last_run": "2026-12-30",
-      "last_note": "Shipped 4-site freshness gates + HN/Reddit Signal Store"
+      "last_run": "2027-01-01",
+      "last_note": "Jan 1: Root-Led /2027 hubs live (4/4), F1 podcasts 11/11, 0 spam"
     },
     {
       "id": "daily-local-backup",
@@ -20,7 +20,7 @@
       "runner": "macOS launchd",
       "status": "active",
       "purpose": "Snapshots SQLite DBs & Arc auth state for all 4 sites with SHA-256 checks.",
-      "last_run": "2026-12-30 09:15",
+      "last_run": "2027-01-01 10:02",
       "last_note": "All 4 sites backed up cleanly (60 MB total)"
     },
     {
@@ -50,13 +50,46 @@
       "schedule": "07/13/19:00 GMT",
       "runner": "Sidecar",
       "sidecar_id": "global-reddit-link-harvester",
-      "status": "disabled",
+      "status": "active",
       "purpose": "Browses curated old.reddit.com multireddits across all verticals into shared Signal Store.",
-      "last_run": "Not enabled",
-      "last_note": "Initial 26 links harvested; enable card to run 3x/day"
+      "last_run": "Jan 01 13:00",
+      "last_note": "Blocked: browser unavailable without Hub window and DOM eval"
     }
   ],
   "blockers": [
+    {
+      "id": "political-news-dns",
+      "site": "Political News",
+      "severity": "high",
+      "title": "Flip Porkbun DNS for politicalnews.fyi",
+      "action": "In Porkbun DNS, delete pixie.porkbun.com ALIAS/CNAME and set A records for @ and www -> 178.156.150.201 so TLS & cross-site nav can go live.",
+      "created_at": "2027-01-01"
+    },
+    {
+      "id": "political-news-enable-editor",
+      "site": "Political News",
+      "severity": "medium",
+      "title": "Enable Daily Political Editor Automation",
+      "action": "Click Enable on 'Daily Political News Editor & Explainers' in Automations.",
+      "auto_resolve_sidecar": "daily-political-news-editor",
+      "created_at": "2027-01-01"
+    },
+    {
+      "id": "reddit-harvester-hub-required",
+      "site": "Global",
+      "severity": "medium",
+      "title": "Reddit harvester needs open window",
+      "action": "Open the conversation in the app window so browser access can run",
+      "created_at": "2027-01-01"
+    },
+    {
+      "id": "reddit-harvester-hub-window",
+      "site": "Global",
+      "severity": "medium",
+      "title": "Reddit harvester needs Hub window & DOM script",
+      "action": "Open chat in Hub window or enable script-capable browser tool",
+      "created_at": "2027-01-01"
+    },
     {
       "id": "newsletter-email-provider",
       "site": "All 4 Sites",
@@ -94,7 +127,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Dec 30 10:00"
+          "last_run": "Jan 01 17:00"
         },
         {
           "id": "trader-market-worker",
@@ -107,24 +140,24 @@
       ],
       "updates": [
         {
+          "date": "2027-01-01",
+          "agent": "Trader Editor",
+          "text": "Published 32 stories (25 company, 7 general) + 2 live explainers"
+        },
+        {
+          "date": "2026-12-31",
+          "agent": "Boss Growth",
+          "text": "Root-led /this-week 5D index sparklines & movers live"
+        },
+        {
+          "date": "2026-12-31",
+          "agent": "Trader Editor",
+          "text": "Curated 51 stories (48 live, 2 drip) + 3 explainers"
+        },
+        {
           "date": "2026-12-30",
           "agent": "Trader Editor",
           "text": "Published 41 stories, queued 6 drip + 3 SmallDocs explainers"
-        },
-        {
-          "date": "2026-12-30",
-          "agent": "Boss Design",
-          "text": "Rebuilt /today & /daily/* with chart/list toggles & mover news"
-        },
-        {
-          "date": "2026-12-29",
-          "agent": "Boss Growth",
-          "text": "Shipped /sources hub (63 publications + per-source RSS)"
-        },
-        {
-          "date": "2026-12-28",
-          "agent": "Boss Growth",
-          "text": "Added F1 News topbar pill, 4-site OPML & rel=nofollow"
         }
       ]
     },
@@ -146,7 +179,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Dec 30 10:00"
+          "last_run": "Jan 01 16:56"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -155,29 +188,29 @@
           "runner": "Boss Cron",
           "status": "active",
           "purpose": "Maps 1–2 VCs/day via 6 desks into multi-round /portfolios dossiers.",
-          "badge": "11/120 VCs"
+          "badge": "17/120 VCs"
         }
       ],
       "updates": [
         {
-          "date": "2026-12-30",
+          "date": "2027-01-01",
+          "agent": "VC Builder",
+          "text": "Wave 8 live: Thrive Capital (75 cos) & Plural (50 cos)"
+        },
+        {
+          "date": "2027-01-01",
           "agent": "Venture Editor",
-          "text": "Added 26 global funding rounds and 20 stories (12 editorial)"
+          "text": "Added 37 global funding rounds + 14 editorial stories"
         },
         {
-          "date": "2026-12-30",
-          "agent": "Boss Design",
-          "text": "Rebuilt /startups directory with root Funding Radar UI"
+          "date": "2026-12-31",
+          "agent": "VC Builder",
+          "text": "Wave 7 live: Founders Fund (69 cos) & Dawn Capital (47 cos)"
         },
         {
-          "date": "2026-12-30",
-          "agent": "Boss Design",
-          "text": "Rebuilt /funding/<YYYY-MM> archives with root Funding Radar UI"
-        },
-        {
-          "date": "2026-12-29",
-          "agent": "Boss Design",
-          "text": "Rebuilt /today & /daily/* with root Funding Radar UI"
+          "date": "2026-12-31",
+          "agent": "Boss Growth",
+          "text": "Root-led /this-week live; removed 2 backlink spam posts"
         }
       ]
     },
@@ -199,7 +232,7 @@
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
           "purpose": "Curates arXiv papers (+ ground-up SmallDocs concept explainers), broad-ML opinions & podcasts.",
-          "last_run": "Dec 30 10:02"
+          "last_run": "Jan 01 17:02"
         },
         {
           "id": "ml-evals-worker",
@@ -212,24 +245,24 @@
       ],
       "updates": [
         {
+          "date": "2027-01-01",
+          "agent": "ML Editor",
+          "text": "Published 6 stories + 4 SmallDocs explainers (10 queued for drip)"
+        },
+        {
+          "date": "2026-12-31",
+          "agent": "Boss Growth",
+          "text": "Root-led /this-week with pastel pills & Lucide explainers"
+        },
+        {
+          "date": "2026-12-31",
+          "agent": "ML Editor",
+          "text": "Published 17 stories (6 immediate, 11 dripped) + 4 SmallDocs explainers"
+        },
+        {
           "date": "2026-12-30",
           "agent": "ML Editor",
           "text": "Curated 16 stories (6 live, 10 dripped) + 4 SmallDocs explainers"
-        },
-        {
-          "date": "2026-12-29",
-          "agent": "Boss Growth",
-          "text": "Shipped /sources hub (27 publications + explainer counts)"
-        },
-        {
-          "date": "2026-12-29",
-          "agent": "ML Editor",
-          "text": "4/4 papers with SmallDocs explainers + 4 broad-ML opinions"
-        },
-        {
-          "date": "2026-12-28",
-          "agent": "Boss Growth",
-          "text": "Added F1 News topbar pill & 4-site OPML"
         }
       ]
     },
@@ -251,7 +284,7 @@
           "sidecar_id": "daily-f1-news-editor",
           "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Dec 30 10:00"
+          "last_run": "Jan 01 16:56"
         },
         {
           "id": "daily-f1-historical-transcripts",
@@ -260,7 +293,7 @@
           "runner": "F1 Chat Cron",
           "status": "active",
           "purpose": "Builds 3 classic F1 cockpit radio transcripts/day into /transcripts SEO pages.",
-          "badge": "8/35 historical"
+          "badge": "30/200 historical"
         },
         {
           "id": "f1-telemetry-worker",
@@ -273,24 +306,61 @@
       ],
       "updates": [
         {
-          "date": "2026-12-30",
+          "date": "2027-01-01",
+          "agent": "Transcripts Builder",
+          "text": "Added 3 cockpit transcripts (2026 Qatar: NOR, HAD, BEA)"
+        },
+        {
+          "date": "2027-01-01",
           "agent": "F1 Editor",
-          "text": "Published 4 stories, queued 13 + 1 SmallDocs explainer"
+          "text": "Published 4 stories (10 queued) + 1 aeroelasticity SmallDocs explainer"
         },
         {
-          "date": "2026-12-29",
-          "agent": "F1 Editor",
-          "text": "Published 4 live, queued 10 stories + 2 explainers"
+          "date": "2026-12-31",
+          "agent": "Transcripts Builder",
+          "text": "Skipped daily YouTube fetch cleanly (temporary IP rate-limit; 173 queued)"
         },
         {
-          "date": "2026-12-29",
-          "agent": "Boss",
-          "text": "Added Google OAuth redirect & JS origin for f1news.fyi"
+          "date": "2026-12-31",
+          "agent": "F1 News",
+          "text": "Published graphical 2026 Cockpit Radio Report across all 22 drivers"
+        }
+      ]
+    },
+    {
+      "id": "political-news",
+      "name": "Political News",
+      "domain": "politicalnews.fyi",
+      "url": "https://politicalnews.fyi",
+      "accent": "#1d4ed8",
+      "accent_soft": "#eff6ff",
+      "accent_border": "#bfdbfe",
+      "health_path": "/political-health",
+      "agents": [
+        {
+          "id": "daily-political-news-editor",
+          "name": "Daily Political Editor & Explainers",
+          "schedule": "08:55",
+          "runner": "Sidecar",
+          "sidecar_id": "daily-political-news-editor",
+          "status": "disabled",
+          "purpose": "Curates non-partisan global politics across 6 regions, explainers & podcasts.",
+          "last_run": "Not enabled"
         },
         {
-          "date": "2026-12-29",
-          "agent": "F1 Chat",
-          "text": "Shipped /transcripts hub + 8 classic races (2021–2025)"
+          "id": "political-polls-sync",
+          "name": "Global Polls & Elections Sync",
+          "schedule": "Every 6h (r5c)",
+          "runner": "r5c cron",
+          "status": "active",
+          "purpose": "Refreshes 26 democracies' polling averages, approvals & election calendar."
+        }
+      ],
+      "updates": [
+        {
+          "date": "2027-01-01",
+          "agent": "Boss Deploy",
+          "text": "Bootstrapped on r5c (:8084/:8772), 176 stories, 26-country polls; awaiting DNS"
         }
       ]
     }
