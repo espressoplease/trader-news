@@ -358,6 +358,11 @@
     f1Link.className = 'topbar-sister-link is-f1';
     f1Link.innerHTML = '<span>F1 News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
     right.appendChild(f1Link);
+    var polLink = document.createElement('a');
+    polLink.href = sisterHref('https://politicalnews.fyi');
+    polLink.className = 'topbar-sister-link is-political';
+    polLink.innerHTML = '<span>Political News</span><svg class="topbar-sister-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
+    right.appendChild(polLink);
     if (accountSpan) {
       var acctWrap = document.createElement('div'); acctWrap.className = 'trader-topbar-account';
       var meLink = accountSpan.querySelector('#me');

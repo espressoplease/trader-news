@@ -11471,3 +11471,24 @@ html[data-theme="dark"] .feed-vote-hint {
   background: #1e222a;
   color: #b5becb;
 }
+
+.topbar-sister-link.is-political {
+  background: #f0fdfa !important;
+  border-color: #99f6e4 !important;
+  color: #115e59 !important;
+}
+.topbar-sister-link.is-political:hover {
+  background: #ccfbf1 !important;
+  border-color: #5eead4 !important;
+  color: #134e4a !important;
+}
+html[data-theme="dark"] .topbar-sister-link.is-political {
+  background: rgba(20, 184, 166, 0.14) !important;
+  border-color: rgba(45, 212, 191, 0.34) !important;
+  color: #5eead4 !important;
+}
+html[data-theme="dark"] .topbar-sister-link.is-political:hover {
+  background: rgba(20, 184, 166, 0.22) !important;
+  border-color: rgba(94, 234, 212, 0.5) !important;
+  color: #99f6e4 !important;
+}
