@@ -3,6 +3,16 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "date": "2027-01-01",
+      "category": "SEO & Root-Led UI",
+      "status": "shipped",
+      "hypothesis": "Launching clean, Root-Led /2027 hubs + /og/2027.png cards on Day 1 of 2027 captures early 2027 search and AI-citation demand while keeping every page visually identical to the homepage.",
+      "metrics": "Track /2027 pageviews, Google/AI referrers, and outbound clicks at +7d and +30d.",
+      "id": "2027-01-01-hub-2027",
+      "title": "2027 Global Markets Hub (/2027) & /og/2027.png",
+      "summary": "Shipped Root-Led /2027 hub (14 global indexes chart/list toggle + 2027 macro feed) and /og/2027.png across sitemap & IndexNow."
+    },
+    {
       "date": "2026-12-31",
       "title": "Root-Led /this-week Global Markets Scorecard + Silent-Click / 4x-Rank Voting Across Network",
       "category": "UX & SEO Retention",

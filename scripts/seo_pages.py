@@ -737,6 +737,7 @@ def render_layout(
         <a href="/">Home</a>
         <a href="/today">Today</a>
         <a href="/archive">Archive</a>
+        <a href="/2027">2027 Hub</a>
         <a href="/2026">2026 in Review</a>
         <a href="/this-week">This Week</a>
         <a href="/indexes">Indexes</a>
@@ -1374,6 +1375,8 @@ class TraderSEO:
             return self.render_daily_edition_page(iso_d)
         if clean_path == "/2026":
             return 200, "text/html; charset=utf-8", self.render_year_review_2026()
+        if clean_path == "/2027":
+            return 200, "text/html; charset=utf-8", self.render_year_hub_2027()
         if clean_path == "/this-week":
             return 200, "text/html; charset=utf-8", self.render_this_week_page()
         if clean_path.startswith("/og/") and clean_path.endswith(".png"):
@@ -1484,6 +1487,7 @@ class TraderSEO:
         quotes, funds = self._load_quotes_and_funds()
         urls: list[tuple[str, str, str, str]] = [
             ("/", today, "hourly", "1.0"),
+            ("/2027", today, "hourly", "0.95"),
             ("/2026", today, "daily", "0.95"),
             ("/today", today, "hourly", "0.95"),
             ("/subscribe", today, "weekly", "0.85"),
@@ -4543,10 +4547,174 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             og_image="/og/this-week.png",
         )
 
+    def render_year_hub_2027(self) -> str:
+        mkts = self._canonical_markets()
+        quotes, _funds = self._load_quotes_and_funds()
+        ret5_map = self._load_5d_returns_map(quotes)
+        idx_syms = [m.get("symbol", "") for m in mkts if m.get("symbol")]
+        idx_sparks = self._load_sparklines_batch(idx_syms, interval="1d", limit=14)
+        idx_cards = []
+        idx_rows = []
+        up_idx = 0
+        for m in mkts:
+            sym = m.get("symbol", "")
+            q = quotes.get(sym) or {}
+            p = q.get("price")
+            dp = q.get("day_pct")
+            w5 = ret5_map.get(sym)
+            if (w5 if w5 is not None else (dp or 0)) >= 0:
+                up_idx += 1
+            reg_key = "us" if m.get("region") in ("US", "Americas") else ("europe" if m.get("region") == "Europe" else "asia")
+            name = m.get("display") or m["name"]
+            slug = m.get("slug") or slugify(name)
+            pts = idx_sparks.get(sym) or []
+            spark = _render_sparkline_svg(pts, (w5 if w5 is not None else (dp or 0)) >= 0) if pts else ""
+            pct_val = w5 if w5 is not None else dp
+            cls = "is-up" if (pct_val or 0) >= 0 else "is-down"
+            idx_cards.append(
+                f'<a class="tn-idx-card" href="/index/{esc(slug)}" data-idx-reg="{reg_key}">'
+                f'<div class="tn-idx-top"><strong>{esc(name)}</strong><span class="tn-pct {cls}">{esc(fmt_pct(pct_val))}</span></div>'
+                f'<div class="tn-idx-sub"><span>{esc(fmt_price(p))}</span><span>{esc(m.get("region") or "")}</span></div>'
+                f'<div class="tn-idx-spark">{spark}</div>'
+                f'</a>'
+            )
+            idx_rows.append(
+                f'<a class="tn-list-row" href="/index/{esc(slug)}" data-idx-reg="{reg_key}">'
+                f'<span class="tn-list-name"><strong>{esc(name)}</strong> <span class="tn-list-muted">{esc(m.get("region") or "")}</span></span>'
+                f'<span class="tn-list-right"><span class="tn-mono">{esc(fmt_price(p))}</span> <span class="tn-pct {cls}">{esc(fmt_pct(pct_val))}</span></span>'
+                f'</a>'
+            )
+
+        arts = fetch_arc_articles()
+        arts_2027 = [a for a in arts if datetime.datetime.fromtimestamp(int(a.get("time") or 0), tz=datetime.timezone.utc).year >= 2027] or arts[:24]
+        arts_2027 = arts_2027[:28]
+        ico_ext = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>'
+        feed_rows = []
+        for a in arts_2027:
+            u = str(a.get("url") or "").strip()
+            dom = normalize_domain(u)
+            cat = str(a.get("category") or "macro").lower()
+            fav = f'<img src="https://www.google.com/s2/favicons?domain={quote(dom)}&sz=32" width="13" height="13" alt="" style="border-radius:3px" loading="lazy">' if dom else ""
+            comm = f'<a href="/item?id={a["id"]}">Comments</a>' if a.get("id") else ""
+            feed_rows.append(
+                f'<article class="tn-feed-row" data-feed-cat="{esc(cat)}">'
+                f'<div class="tn-feed-hl"><a href="{esc(with_ref(u))}" target="_blank" rel="nofollow ugc noopener">{esc(a.get("title") or "")}</a></div>'
+                f'<div class="tn-feed-meta"><span class="tn-cat is-{esc(cat)}">{esc(cat)}</span><span style="display:inline-flex;align-items:center;gap:5px">{fav}{esc(dom)}</span>{comm}</div>'
+                f'</article>'
+            )
+        ico_grid = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>'
+        ico_list = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>'
+        body = f"""
+<nav class="tn-crumb"><a href="/">Trader News</a><span>/</span><span>2027</span></nav>
+<header class="tn-page-head">
+  <div>
+    <h1>2027 Global Markets Hub</h1>
+    <div class="tn-page-sub">{up_idx}/{len(mkts)} major global indexes positive · 14 global indexes, 11 sectors, and daily macro coverage</div>
+  </div>
+  <div class="tn-head-nav">
+    <a class="tn-pill-link" href="/today">Today</a>
+    <a class="tn-pill-link" href="/this-week">7-Day</a>
+    <a class="tn-pill-link is-active" href="/2027">2027</a>
+    <a class="tn-pill-link" href="/2026">2026 Archive</a>
+    <a class="tn-pill-link" href="/indexes">Indexes</a>
+    <a class="tn-pill-link" href="/movers">Movers</a>
+  </div>
+</header>
+
+<section class="tn-panel" id="tn-2027-indexes" style="margin-bottom:20px">
+  <div class="tn-panel-head">
+    <div class="tn-panel-title">Global Indexes (2027)</div>
+    <div class="tn-panel-controls">
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-idx-reg-btn="all">All</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="us">US</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="europe">Europe</button>
+        <button type="button" class="tn-seg-btn" data-idx-reg-btn="asia">Asia</button>
+      </div>
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-idx-view="chart">{ico_grid}<span>Chart</span></button>
+        <button type="button" class="tn-seg-btn" data-idx-view="list">{ico_list}<span>List</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="tn-idx-grid" id="tn-2027-idx-chart">{"".join(idx_cards)}</div>
+  <div class="tn-idx-list" id="tn-2027-idx-list" style="display:none">{"".join(idx_rows)}</div>
+</section>
+
+<section class="tn-panel" id="tn-2027-feed">
+  <div class="tn-panel-head">
+    <div class="tn-panel-title">2027 Macro &amp; Market Stories ({len(arts_2027)})</div>
+    <div class="tn-panel-controls">
+      <div class="tn-seg">
+        <button type="button" class="tn-seg-btn is-active" data-cat-filter="all">All</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="macro">Macro</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="opinion">Opinions</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="technical">Technical</button>
+        <button type="button" class="tn-seg-btn" data-cat-filter="podcast">Podcasts</button>
+      </div>
+    </div>
+  </div>
+  <div class="tn-feed-list">{"".join(feed_rows)}</div>
+</section>
+
+<script>(function(){{
+  var idxBox=document.getElementById('tn-2027-indexes');
+  if(idxBox){{
+    var reg='all', view='chart';
+    function sync(){{
+      var g=document.getElementById('tn-2027-idx-chart'), l=document.getElementById('tn-2027-idx-list');
+      if(g) g.style.display=view==='chart'?'':'none';
+      if(l) l.style.display=view==='list'?'':'none';
+      idxBox.querySelectorAll('[data-idx-reg]').forEach(function(el){{ el.style.display=(reg==='all'||el.getAttribute('data-idx-reg')===reg)?'':'none'; }});
+    }}
+    idxBox.querySelectorAll('[data-idx-reg-btn]').forEach(function(b){{ b.addEventListener('click',function(){{ reg=b.getAttribute('data-idx-reg-btn')||'all'; idxBox.querySelectorAll('[data-idx-reg-btn]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); sync(); }}); }});
+    idxBox.querySelectorAll('[data-idx-view]').forEach(function(b){{ b.addEventListener('click',function(){{ view=b.getAttribute('data-idx-view')||'chart'; idxBox.querySelectorAll('[data-idx-view]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); sync(); }}); }});
+  }}
+  var fBox=document.getElementById('tn-2027-feed');
+  if(fBox){{
+    fBox.querySelectorAll('[data-cat-filter]').forEach(function(b){{ b.addEventListener('click',function(){{ var c=b.getAttribute('data-cat-filter')||'all'; fBox.querySelectorAll('[data-cat-filter]').forEach(function(x){{x.classList.toggle('is-active',x===b);}}); fBox.querySelectorAll('.tn-feed-row').forEach(function(el){{ el.style.display=(c==='all'||el.getAttribute('data-feed-cat')===c)?'':'none'; }}); }}); }});
+  }}
+}})();</script>"""
+        item_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "2027 Global Markets Hub",
+            "url": f"{SITE_URL}/2027",
+        }
+        return render_tn_native_layout(
+            title=f"2027 Global Markets & Macro Hub | {SITE_NAME}",
+            description=f"2027 global stock markets hub: 14 major indexes across US, Europe, and Asia ({up_idx}/{len(mkts)} positive), sector breadth, and daily macro reporting.",
+            canonical_path="/2027",
+            body_html=body,
+            json_ld=[item_ld],
+            og_image="/og/2027.png",
+        )
+
     def render_og_image(self, subpath: str) -> tuple[int, str, Any]:
         if not og_cards or not og_cards.HAS_PIL:
             return 404, "text/plain; charset=utf-8", "OG image renderer unavailable"
         bucket = int(time.time() // 1200)
+
+        if subpath == "2027":
+            mkts = self._canonical_markets()
+            quotes, _ = self._load_quotes_and_funds([m["symbol"] for m in mkts if m.get("symbol")])
+            ret5 = self._load_5d_returns_map(quotes)
+            ranked_m = sorted(mkts, key=lambda m: ret5.get(m.get("symbol", ""), -999.0), reverse=True)
+            tiles = []
+            for m in ranked_m[:6]:
+                sym = m.get("symbol", "")
+                q = quotes.get(sym) or {}
+                w5 = ret5.get(sym)
+                tiles.append((m.get("display") or m["name"], fmt_price(q.get("price")), f"{fmt_pct(w5)} 5D", (w5 or 0) >= 0))
+            up_cnt = sum(1 for m in mkts if (ret5.get(m.get("symbol", "")) or 0) >= 0)
+            png = og_cards.render_market_board_card(
+                f"tn:2027:{bucket}:{up_cnt}",
+                badge="2027 Markets Hub",
+                title="2027 Global Markets Tracker",
+                subtitle=f"{up_cnt}/{len(mkts)} major global indexes positive · 14 indexes, 11 sectors & daily macro notes",
+                tiles=tiles,
+            )
+            return (200, "image/png", png) if png else (404, "text/plain; charset=utf-8", "Unavailable")
 
         if subpath == "2026":
             mkts = self._canonical_markets()
