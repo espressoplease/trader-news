@@ -685,7 +685,7 @@
       newBtn.setAttribute('aria-pressed', isNew ? 'true' : 'false');
     }
   }
-  var TN_BOARD_PER_PAGE = 30;
+  var TN_BOARD_PER_PAGE = 40;
   function createClientPaginationNav(total, page, perPage, onPage) {
     var pages = Math.max(1, Math.ceil(total / perPage));
     if (pages <= 1) return null;

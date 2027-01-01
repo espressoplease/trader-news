@@ -1614,7 +1614,7 @@
 
 ; these are configurable via /newsadmin
 
-(or= caching* 1 perpage* 30 threads-perpage* 10)
+(or= caching* 1 perpage* 40 threads-perpage* 10)
 
 (= maxend* nil cache-busters* '(perf p n next))
 
