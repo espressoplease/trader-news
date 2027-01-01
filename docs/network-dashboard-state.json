@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2027-01-01T17:02:57Z",
+  "updated_at": "2027-01-01T17:07:37Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -41,19 +41,18 @@
       "runner": "r5c cron",
       "status": "active",
       "purpose": "Tracks all HN /newest stories + vote trajectories; flags non-frontpage gems vs frontpage hits for all sites.",
-      "last_run": "2026-12-30 10:00",
-      "last_note": "Live on r5c: 427 HN stories tracked (172 non-frontpage gems)"
+      "last_run": "2027-01-01 17:00",
+      "last_note": "Live on r5c: 2,253 HN stories tracked (877 non-frontpage gems)"
     },
     {
       "id": "global-reddit-link-harvester",
       "name": "Reddit Link Store Harvester",
-      "schedule": "07/13/19:00 GMT",
-      "runner": "Sidecar",
-      "sidecar_id": "global-reddit-link-harvester",
+      "schedule": "07/13/19:00",
+      "runner": "Boss Chat Cron",
       "status": "active",
-      "purpose": "Browses curated old.reddit.com multireddits across all verticals into shared Signal Store.",
-      "last_run": "Jan 01 13:00",
-      "last_note": "Blocked: browser unavailable without Hub window and DOM eval"
+      "purpose": "Browses curated old.reddit.com multireddits across all 5 verticals into shared Signal Store.",
+      "last_run": "2027-01-01 17:07",
+      "last_note": "Harvested 67 links (51 new, 76 total) across 5 verticals"
     }
   ],
   "blockers": [
@@ -72,22 +71,6 @@
       "title": "Enable Daily Political Editor Automation",
       "action": "Click Enable on 'Daily Political News Editor & Explainers' in Automations.",
       "auto_resolve_sidecar": "daily-political-news-editor",
-      "created_at": "2027-01-01"
-    },
-    {
-      "id": "reddit-harvester-hub-required",
-      "site": "Global",
-      "severity": "medium",
-      "title": "Reddit harvester needs open window",
-      "action": "Open the conversation in the app window so browser access can run",
-      "created_at": "2027-01-01"
-    },
-    {
-      "id": "reddit-harvester-hub-window",
-      "site": "Global",
-      "severity": "medium",
-      "title": "Reddit harvester needs Hub window & DOM script",
-      "action": "Open chat in Hub window or enable script-capable browser tool",
       "created_at": "2027-01-01"
     },
     {
@@ -179,7 +162,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Jan 01 16:56"
+          "last_run": "Jan 01 17:05"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -284,7 +267,7 @@
           "sidecar_id": "daily-f1-news-editor",
           "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Jan 01 16:56"
+          "last_run": "Jan 01 17:05"
         },
         {
           "id": "daily-f1-historical-transcripts",
