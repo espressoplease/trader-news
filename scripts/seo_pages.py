@@ -4568,7 +4568,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             name = m.get("display") or m["name"]
             slug = m.get("slug") or slugify(name)
             pts = idx_sparks.get(sym) or []
-            spark = _render_sparkline_svg(pts, (w5 if w5 is not None else (dp or 0)) >= 0) if pts else ""
+            spark = render_sparkline_svg(pts, width=260, height=58) if pts else ""
             pct_val = w5 if w5 is not None else dp
             cls = "is-up" if (pct_val or 0) >= 0 else "is-down"
             idx_cards.append(
@@ -4592,9 +4592,9 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
         feed_rows = []
         for a in arts_2027:
             u = str(a.get("url") or "").strip()
-            dom = normalize_domain(u)
+            dom = (urllib.parse.urlsplit(u).hostname or "").lower().removeprefix("www.")
             cat = str(a.get("category") or "macro").lower()
-            fav = f'<img src="https://www.google.com/s2/favicons?domain={quote(dom)}&sz=32" width="13" height="13" alt="" style="border-radius:3px" loading="lazy">' if dom else ""
+            fav = f'<img src="https://www.google.com/s2/favicons?domain={urllib.parse.quote(dom)}&sz=32" width="13" height="13" alt="" style="border-radius:3px" loading="lazy">' if dom else ""
             comm = f'<a href="/item?id={a["id"]}">Comments</a>' if a.get("id") else ""
             feed_rows.append(
                 f'<article class="tn-feed-row" data-feed-cat="{esc(cat)}">'
