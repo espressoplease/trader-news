@@ -67,14 +67,24 @@ VERIFIED_SPOTIFY_SHOWS: dict[str, str] = {
     "lex fridman": "2MAi0BvDc6GTFvKFPXnkCL",
     "lex fridman podcast": "2MAi0BvDc6GTFvKFPXnkCL",
     "gradient dissent": "7o9r3fFig3MhTJwehXDbXm",
-    # Formula 1 (F1 News)
+    # Formula 1 (F1 News — all live-verified against open.spotify.com/show/<id>)
     "beyond the grid": "44YvwJyqsCEEhNZBxuXZQ9",
     "f1 beyond the grid": "44YvwJyqsCEEhNZBxuXZQ9",
     "the race f1 podcast": "5jYPRckNa9oSZAiuURm8WZ",
-    "the race f1 tech show": "5jYPRckNa9oSZAiuURm8WZ",
+    "the race f1 tech show": "3X3wNbFCgo4C2ledTDFG2v",
+    "the race f1 rewind": "74upRMOSpYqPzzkhgIux4n",
+    "bring back v10s": "1zMZOoghjPYi1zTDWmriap",
     "f1 nation": "4NGpuDYjOYyVzH6OqZXtCF",
     "missed apex": "6Ru3YXjbgKmQtt0dvxTs42",
     "missed apex podcast": "6Ru3YXjbgKmQtt0dvxTs42",
+    "missed apex tech time": "6Ru3YXjbgKmQtt0dvxTs42",
+    "nailing the apex": "7Lrdqo6oTssbnM9jaxK6g8",
+    "nailing the apex with tim hauraney": "7Lrdqo6oTssbnM9jaxK6g8",
+    "shift+f1": "372ltEFNF8MUiqbFmELmO5",
+    "shift f1": "372ltEFNF8MUiqbFmELmO5",
+    "the autosport f1 podcast": "0kE9rbLWjCuvhpV6tjXt03",
+    "autosport f1 podcast": "0kE9rbLWjCuvhpV6tjXt03",
+    "the fast and the curious": "3WksoKM9wSSSf7lbfwTA3a",
 }
 
 APPLE_ID_TO_SPOTIFY_SHOW: dict[str, str] = {
@@ -98,8 +108,22 @@ APPLE_ID_TO_SPOTIFY_SHOW: dict[str, str] = {
     "1434243584": "2MAi0BvDc6GTFvKFPXnkCL",  # Lex Fridman
     "1669813431": "6yHyok3M3BjqzR0VB5MSyk",  # Cognitive Revolution
     "1405972616": "44YvwJyqsCEEhNZBxuXZQ9",  # F1 Beyond The Grid
-    "1500765521": "5jYPRckNa9oSZAiuURm8WZ",  # The Race F1 Podcast
+    "1495557562": "5jYPRckNa9oSZAiuURm8WZ",  # The Race F1 Podcast
+    "1500765521": "5jYPRckNa9oSZAiuURm8WZ",  # The Race F1 Podcast (legacy id)
+    "1502430647": "3X3wNbFCgo4C2ledTDFG2v",  # The Race F1 Tech Show
+    "1502628252": "1zMZOoghjPYi1zTDWmriap",  # Bring Back V10s
+    "1510367515": "4NGpuDYjOYyVzH6OqZXtCF",  # F1 Nation
+    "1097310026": "6Ru3YXjbgKmQtt0dvxTs42",  # Missed Apex Formula 1 Podcast
+    "1675431019": "7Lrdqo6oTssbnM9jaxK6g8",  # Nailing The Apex with Tim Hauraney
+    "1091772717": "372ltEFNF8MUiqbFmELmO5",  # Shift+F1
+    "276293870": "0kE9rbLWjCuvhpV6tjXt03",   # The Autosport F1 Podcast
+    "1672650209": "3WksoKM9wSSSf7lbfwTA3a",  # The Fast and the Curious
 }
+
+SPOTIFY_SHOW_TO_APPLE_ID: dict[str, str] = {}
+for _aid, _sid in APPLE_ID_TO_SPOTIFY_SHOW.items():
+    if _sid not in SPOTIFY_SHOW_TO_APPLE_ID:
+        SPOTIFY_SHOW_TO_APPLE_ID[_sid] = _aid
 
 STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "into", "about", "what",
@@ -112,6 +136,7 @@ STOPWORDS = {
 
 _SHOW_CACHE_LOCK = threading.Lock()
 _SHOW_EPISODES_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
+_APPLE_SHOW_EPISODES_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
 _SHOW_CACHE_TTL = 1800.0  # 30 min
 
 _BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -294,33 +319,83 @@ def _scrape_source_page_links(url: str) -> dict[str, str]:
     if "youtube.com/" in low or "youtu.be/" in low:
         # YouTube descriptions sometimes embed open.spotify.com/episode/... or /show/...
         pass
+    read_limit = 1_800_000 if ("youtube.com/" in low or "youtu.be/" in low) else 600_000
     try:
         req = urllib.request.Request(url, headers={"User-Agent": _BROWSER_UA, "Accept-Language": "en-US,en;q=0.9"})
         with urllib.request.urlopen(req, timeout=8) as r:
-            body = r.read(600_000).decode("utf-8", "ignore")
+            body = r.read(read_limit).decode("utf-8", "ignore")
         # Unescape JSON-encoded slashes in YouTube/Next.js blobs
         body_norm = body.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/")
-        m_ep = re.search(r"https?://open\.spotify\.com/episode/([A-Za-z0-9]{22})", body_norm)
-        if m_ep:
-            out["spotify_episode"] = f"https://open.spotify.com/episode/{m_ep.group(1)}"
+        is_yt = ("youtube.com/" in low or "youtu.be/" in low)
+        # On YouTube descriptions, creators often paste a footer promo link to a DIFFERENT episode;
+        # extract only the show ID on YouTube and let exact episode title matching handle the episode URL.
+        if not is_yt:
+            m_ep = re.search(r"https?://open\.spotify\.com/episode/([A-Za-z0-9]{22})", body_norm)
+            if m_ep:
+                out["spotify_episode"] = f"https://open.spotify.com/episode/{m_ep.group(1)}"
+            m_ap = re.search(r"https?://podcasts\.apple\.com/[a-z]{2}/podcast/[^\"'<>\\\s]+/id\d+\?i=\d+", body_norm)
+            if m_ap:
+                out["apple_episode"] = html.unescape(m_ap.group(0))
         m_sh = re.search(r"https?://open\.spotify\.com/show/([A-Za-z0-9]{22})", body_norm)
         if m_sh:
             out["spotify_show"] = m_sh.group(1)
-        m_ap = re.search(r"https?://podcasts\.apple\.com/[a-z]{2}/podcast/[^\"'<>\\\s]+/id\d+\?i=\d+", body_norm)
-        if m_ap:
-            out["apple_episode"] = html.unescape(m_ap.group(0))
     except Exception:
         pass
     return out
 
 
-def _search_itunes_episode(title: str, show_name: str = "") -> tuple[str, str]:
-    """Query Apple's official free iTunes Search API for an exact Apple Podcasts episode deep link.
+def _lookup_itunes_show_episodes(collection_id: str) -> list[tuple[str, str]]:
+    """Fetch recent (trackViewUrl, trackName) pairs for a known Apple Podcasts show via official iTunes Lookup API."""
+    if not collection_id or not re.fullmatch(r"\d{6,12}", str(collection_id)):
+        return []
+    now = time.time()
+    with _SHOW_CACHE_LOCK:
+        cached = _APPLE_SHOW_EPISODES_CACHE.get(collection_id)
+        if cached and (now - cached[0]) < _SHOW_CACHE_TTL:
+            return cached[1]
+    episodes: list[tuple[str, str]] = []
+    try:
+        api_url = f"https://itunes.apple.com/lookup?id={collection_id}&media=podcast&entity=podcastEpisode&limit=50"
+        req = urllib.request.Request(api_url, headers={"User-Agent": _BROWSER_UA})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            data = json.loads(r.read().decode("utf-8", "ignore"))
+        for item in data.get("results") or []:
+            if item.get("wrapperType") != "podcastEpisode":
+                continue
+            turl = str(item.get("trackViewUrl") or "").strip()
+            tname = str(item.get("trackName") or "").strip()
+            if turl and "podcasts.apple.com" in turl and tname:
+                episodes.append((re.sub(r"[&?]uo=\d+", "", turl), tname))
+    except Exception:
+        return []
+    with _SHOW_CACHE_LOCK:
+        _APPLE_SHOW_EPISODES_CACHE[collection_id] = (now, episodes)
+    return episodes
+
+
+def _search_itunes_episode(title: str, show_name: str = "", known_apple_cid: str = "") -> tuple[str, str]:
+    """Query Apple's official free iTunes Lookup & Search APIs for an exact Apple Podcasts episode deep link.
     Returns (apple_episode_url, apple_collection_id)."""
+    cs = clean_show_name(show_name)
+    if not cs and title and ":" in title[:45]:
+        cs = clean_show_name(title.split(":", 1)[0])
+
+    # Layer 4a: Exact show episode lookup (immune to punctuation/search flakiness!)
+    if known_apple_cid:
+        eps = _lookup_itunes_show_episodes(known_apple_cid)
+        best_sc = 0.0
+        best_u = ""
+        for turl, tname in eps:
+            sc = _title_match_score(title, tname, cs)
+            if sc > best_sc:
+                best_sc = sc
+                best_u = turl
+        if best_u and best_sc >= 0.42:
+            return best_u, known_apple_cid
+
     q_title = (title or "").strip()
     if " | " in q_title and q_title.index(" | ") > 14:
         q_title = q_title.split(" | ", 1)[0].strip()
-    cs = clean_show_name(show_name)
     if cs and q_title.lower().startswith(cs.lower() + ":"):
         q_title = q_title[len(cs) + 1:].strip()
     # Keep concise search term (iTunes search works best with ~6-10 key words)
@@ -378,6 +453,8 @@ def resolve_podcast_links(url: str, title: str, show_name: str = "") -> dict[str
     """Resolve real Spotify & Apple Podcasts deep links for one podcast story."""
     src_url = (url or "").strip()
     cs = clean_show_name(show_name)
+    if not cs and title and ":" in title[:45]:
+        cs = clean_show_name(title.split(":", 1)[0])
     spotify_url = ""
     spotify_match = "none"
     apple_url = ""
@@ -406,10 +483,13 @@ def resolve_podcast_links(url: str, title: str, show_name: str = "") -> dict[str
             apple_url = scraped["apple_episode"]
             apple_match = "episode"
 
+    known_sp_id = scraped_show_id or lookup_spotify_show_id(cs, title, src_url)
+    known_apple_cid = SPOTIFY_SHOW_TO_APPLE_ID.get(known_sp_id, "") if known_sp_id else ""
+
     # Layer 4 (run before Layer 3 if apple_url missing, because iTunes also reveals Apple collectionId!)
     itunes_cid = ""
     if not apple_url:
-        ap_u, cid = _search_itunes_episode(title, cs)
+        ap_u, cid = _search_itunes_episode(title, cs, known_apple_cid=known_apple_cid)
         if ap_u:
             apple_url = ap_u
             apple_match = "episode"
@@ -419,19 +499,23 @@ def resolve_podcast_links(url: str, title: str, show_name: str = "") -> dict[str
     if not spotify_url:
         show_id = (
             scraped_show_id
-            or (APPLE_ID_TO_SPOTIFY_SHOW.get(itunes_cid, "") if itunes_cid else "")
             or lookup_spotify_show_id(cs, title, src_url)
+            or (APPLE_ID_TO_SPOTIFY_SHOW.get(itunes_cid, "") if itunes_cid else "")
         )
         if show_id:
             episodes = fetch_spotify_show_episodes(show_id)
             best_score = 0.0
             best_eid = ""
+            q_non_show = _tokens(title) - (_tokens(cs) if cs else set())
             for eid, etitle in episodes:
+                c_non_show = _tokens(etitle) - (_tokens(cs) if cs else set())
+                if len(q_non_show & c_non_show) < 2 and not (_episode_nums(title) & _episode_nums(etitle)):
+                    continue
                 sc = _title_match_score(title, etitle, cs)
                 if sc > best_score:
                     best_score = sc
                     best_eid = eid
-            if best_eid and best_score >= 0.42:
+            if best_eid and best_score >= 0.41:
                 spotify_url = f"https://open.spotify.com/episode/{best_eid}"
                 spotify_match = "episode"
             else:
@@ -505,21 +589,38 @@ def resolve_batch_cached(
 
         res = resolve_podcast_links(raw_url, title, show)
         live_done += 1
-        conn.execute(
-            """
-            INSERT INTO podcast_links (url_key, source_url, title, show_name, spotify_url, spotify_match, apple_url, apple_match, resolved_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(url_key) DO UPDATE SET
-                title = excluded.title,
-                show_name = excluded.show_name,
-                spotify_url = CASE WHEN excluded.spotify_match = 'episode' OR podcast_links.spotify_match != 'episode' THEN excluded.spotify_url ELSE podcast_links.spotify_url END,
-                spotify_match = CASE WHEN excluded.spotify_match = 'episode' OR podcast_links.spotify_match != 'episode' THEN excluded.spotify_match ELSE podcast_links.spotify_match END,
-                apple_url = CASE WHEN excluded.apple_match = 'episode' OR podcast_links.apple_match != 'episode' THEN excluded.apple_url ELSE podcast_links.apple_url END,
-                apple_match = CASE WHEN excluded.apple_match = 'episode' OR podcast_links.apple_match != 'episode' THEN excluded.apple_match ELSE podcast_links.apple_match END,
-                resolved_at = excluded.resolved_at
-            """,
-            (key, raw_url, title, show, res["spotifyUrl"], res["spotifyMatch"], res["appleUrl"], res["appleMatch"], now),
-        )
+        if force_refresh:
+            conn.execute(
+                """
+                INSERT INTO podcast_links (url_key, source_url, title, show_name, spotify_url, spotify_match, apple_url, apple_match, resolved_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(url_key) DO UPDATE SET
+                    title = excluded.title,
+                    show_name = excluded.show_name,
+                    spotify_url = excluded.spotify_url,
+                    spotify_match = excluded.spotify_match,
+                    apple_url = excluded.apple_url,
+                    apple_match = excluded.apple_match,
+                    resolved_at = excluded.resolved_at
+                """,
+                (key, raw_url, title, show, res["spotifyUrl"], res["spotifyMatch"], res["appleUrl"], res["appleMatch"], now),
+            )
+        else:
+            conn.execute(
+                """
+                INSERT INTO podcast_links (url_key, source_url, title, show_name, spotify_url, spotify_match, apple_url, apple_match, resolved_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(url_key) DO UPDATE SET
+                    title = excluded.title,
+                    show_name = excluded.show_name,
+                    spotify_url = CASE WHEN excluded.spotify_match = 'episode' OR podcast_links.spotify_match != 'episode' THEN excluded.spotify_url ELSE podcast_links.spotify_url END,
+                    spotify_match = CASE WHEN excluded.spotify_match = 'episode' OR podcast_links.spotify_match != 'episode' THEN excluded.spotify_match ELSE podcast_links.spotify_match END,
+                    apple_url = CASE WHEN excluded.apple_match = 'episode' OR podcast_links.apple_match != 'episode' THEN excluded.apple_url ELSE podcast_links.apple_url END,
+                    apple_match = CASE WHEN excluded.apple_match = 'episode' OR podcast_links.apple_match != 'episode' THEN excluded.apple_match ELSE podcast_links.apple_match END,
+                    resolved_at = excluded.resolved_at
+                """,
+                (key, raw_url, title, show, res["spotifyUrl"], res["spotifyMatch"], res["appleUrl"], res["appleMatch"], now),
+            )
         changed = True
         out[raw_url or key] = res
 
