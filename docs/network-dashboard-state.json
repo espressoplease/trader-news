@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2027-01-01T17:07:37Z",
+  "updated_at": "2027-01-01T20:49:07Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -51,19 +51,11 @@
       "runner": "Boss Chat Cron",
       "status": "active",
       "purpose": "Browses curated old.reddit.com multireddits across all 5 verticals into shared Signal Store.",
-      "last_run": "2027-01-01 17:07",
-      "last_note": "Harvested 67 links (51 new, 76 total) across 5 verticals"
+      "last_run": "2027-01-01",
+      "last_note": "Harvested 65 links (21 new, 31 upd) across 5 verticals"
     }
   ],
   "blockers": [
-    {
-      "id": "political-news-dns",
-      "site": "Political News",
-      "severity": "high",
-      "title": "Flip Porkbun DNS for politicalnews.fyi",
-      "action": "In Porkbun DNS, delete pixie.porkbun.com ALIAS/CNAME and set A records for @ and www -> 178.156.150.201 so TLS & cross-site nav can go live.",
-      "created_at": "2027-01-01"
-    },
     {
       "id": "political-news-enable-editor",
       "site": "Political News",
@@ -110,7 +102,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Jan 01 17:00"
+          "last_run": "Jan 01 20:40"
         },
         {
           "id": "trader-market-worker",
@@ -162,7 +154,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Jan 01 17:05"
+          "last_run": "Jan 01 20:45"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -215,7 +207,7 @@
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
           "purpose": "Curates arXiv papers (+ ground-up SmallDocs concept explainers), broad-ML opinions & podcasts.",
-          "last_run": "Jan 01 17:02"
+          "last_run": "Jan 01 20:42"
         },
         {
           "id": "ml-evals-worker",
@@ -267,7 +259,7 @@
           "sidecar_id": "daily-f1-news-editor",
           "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Jan 01 17:05"
+          "last_run": "Jan 01 20:45"
         },
         {
           "id": "daily-f1-historical-transcripts",
@@ -340,6 +332,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2027-01-01",
+          "agent": "Boss Launch",
+          "text": "Live HTTPS on politicalnews.fyi + 37 Porkbun domains on r5c"
+        },
         {
           "date": "2027-01-01",
           "agent": "Boss Deploy",
