@@ -4574,7 +4574,7 @@ if(inp)inp.addEventListener('input',function(){q=(inp.value||'').trim().toLowerC
             idx_cards.append(
                 f'<a class="tn-idx-card" href="/index/{esc(slug)}" data-idx-reg="{reg_key}">'
                 f'<div class="tn-idx-top"><strong>{esc(name)}</strong><span class="tn-pct {cls}">{esc(fmt_pct(pct_val))}</span></div>'
-                f'<div class="tn-idx-sub"><span>{esc(fmt_price(p))}</span><span>{esc(m.get("region") or "")}</span></div>'
+                f'<div class="tn-idx-sub" style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:6px"><span>{esc(fmt_price(p))}</span><span>{esc(m.get("region") or "")}</span></div>'
                 f'<div class="tn-idx-spark">{spark}</div>'
                 f'</a>'
             )
