@@ -3,6 +3,26 @@
   "updatedAt": "2026-12-29",
   "entries": [
     {
+      "id": "2027-01-02-item-related-ssr",
+      "date": "2027-01-02",
+      "title": "Root-Led /item Redesign & Server-Side Related Stories + More from Source",
+      "status": "shipped",
+      "category": "Retention & Internal-Link SEO",
+      "hypothesis": "/item?id=... is the #2 most-visited page across the network (230 uv/7d) yet had a broken half-width desktop comment box, empty toptext box, misaligned mobile favorite link, and client-side-only stale JS recommendations. Replacing it with a full-width Warm Editorial layout plus 100% SSR native feed-card Related Stories (recency-weighted) and More from <domain> links to /source/<domain> will cut /item bounce rate and multiply internal crawl depth across all 5 sites.",
+      "changes": [
+        "Fixed /item desktop layout so comment box spans full card width cleanly and removed empty toptext pill when story has no text",
+        "Wrapped favorite link cleanly so mobile flex order stays aligned below domain and age",
+        "Added 100% server-side Related Stories (topic + category + freshness scored) and More from <domain> using native feed-card rows plus direct /source/<domain> links with Lucide icons",
+        "Guarded legacy client-side Keep reading JS box so SSR discovery renders cleanly with zero CLS across all 5 live sites"
+      ],
+      "metrics_baseline": {
+        "network_7d_visitors": 3175,
+        "network_7d_pageviews": 3967,
+        "item_7d_visitors_network": 230
+      },
+      "evaluations": []
+    },
+    {
       "date": "2027-01-01",
       "category": "SEO & Root-Led UI",
       "status": "shipped",
@@ -32,17 +52,17 @@
       "day": 15,
       "date": "2026-12-29",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + Internal Linking + Per-Source RSS",
       "title": "Curated Sources & Publications Directory (/sources), Per-Source Archive Hubs (/source/<domain>) & Per-Source RSS Feeds",
       "thoughts": "Analytics showed /from was already our #6 top page on Trader News (and top 6 on Venture News & ML News too), yet readers clicking a publication landed on bare legacy Arc HTML with zero RSS, zero related hubs, and an 80.5% site bounce rate. Today we ship a full Curated Sources & Publications Directory (/sources) with instant beat filtering and search, dedicated canonical archive hubs (/source/<domain>) with favicons, topics covered, related publications, Follow Daily cards, and CollectionPage/FAQPage JSON-LD, plus per-source RSS 2.0 feeds (/rss/source/<domain>). Every article card on /today, /daily/*, /topic/*, and /this-week now links its publication directly to /source/<domain>. Also shipped cross-site F1 News topbar pills, 4-site OPML, unconditional rel='nofollow ugc noopener' on user/SEO links, and daily 4-site anti-spam auditing.",
       "shipped": [
         {
-          "label": "Curated Finance, Macro & Quant Sources Directory (/sources — live beat filter & search)",
+          "label": "Curated Finance, Macro & Quant Sources Directory (/sources \u2014 live beat filter & search)",
           "href": "/sources"
         },
         {
-          "label": "Per-Source Archive Hubs (/source/<domain> — e.g. /source/federalreserve.gov, /source/arxiv.org)",
+          "label": "Per-Source Archive Hubs (/source/<domain> \u2014 e.g. /source/federalreserve.gov, /source/arxiv.org)",
           "href": "/source/federalreserve.gov"
         },
         {
@@ -76,21 +96,21 @@
       "day": 14,
       "date": "2026-12-28",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Retention + Machine-Readable Feeds + Cross-Network OPML",
       "title": "Human-Friendly /subscribe Feeds Hub, JSON Feed 1.1 (/feed.json), 3-Site /network.opml & Inline Follow Cards",
       "thoughts": "Trader News avg duration hit a record 72.1s and multi-day human retention climbed to 4.4% (16 returning readers), with yesterday's brand-new /daily/2026-12-28 already entering top 10 pages in <24h. Yet clicking RSS in Chrome/Safari drops humans onto raw XML, and briefing pages (/today, /daily/*) had no clean follow CTA. Today we launch /subscribe (human-friendly Feedly/Inoreader/Copy-URL hub covering all 5 desk feeds + per-stock/topic feeds), JSON Feed 1.1 (/feed.json), a 1-click 3-site /network.opml bundle to cross-pollinate returning readers across Trader News, Venture News & ML News, and a crisp inline Follow Daily card on /today and /daily/*. Also patched ensure-topstories across all 4 sites so deleted story files can never blank-page /.",
       "shipped": [
         {
-          "label": "Human-Friendly Follow & Feeds Hub (/subscribe — Feedly, Inoreader, Copy URL & Desk Feeds)",
+          "label": "Human-Friendly Follow & Feeds Hub (/subscribe \u2014 Feedly, Inoreader, Copy URL & Desk Feeds)",
           "href": "/subscribe"
         },
         {
-          "label": "JSON Feed 1.1 (/feed.json — latest 40 curated stories with categories & tags)",
+          "label": "JSON Feed 1.1 (/feed.json \u2014 latest 40 curated stories with categories & tags)",
           "href": "/feed.json"
         },
         {
-          "label": "1-Click 3-Site Network OPML Bundle (/network.opml — Trader + Venture + ML News)",
+          "label": "1-Click 3-Site Network OPML Bundle (/network.opml \u2014 Trader + Venture + ML News)",
           "href": "/network.opml"
         },
         {
@@ -115,13 +135,13 @@
       "day": 13,
       "date": "2026-12-27",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Freshness SEO + Daily Archive Retention",
       "title": "Permanent Daily Market Briefing Editions (/daily/YYYY-MM-DD), Browsable /archive & /vote-url Security Hardening",
-      "thoughts": "Across the network, daily briefings are our clearest breakout signal: Venture News /today surged 5x overnight (24 -> 129 views, #2 page site-wide) and Trader News /today climbed to #4 page site-wide (8 views) while multi-day human retention rose to 3.8% (16 returning readers, 1.2% D7). Yet /today was previously ephemeral — overwriting itself every morning so yesterday's curated macro/company stories and market close lost their permanent citable URL. Today we launch /archive + permanent /daily/YYYY-MM-DD editions pairing each date's historical 14-index global closing tape (computed from daily bars) with that date's curated stories, plus Lucide Prev/Next Day navigation pills on /today and every edition, wired into /sitemap.xml, /llms.txt, footer links, and IndexNow. Also patched an unauthenticated /vote-url story-injection vector globally across all 4 properties and scrubbed 2 probe stories.",
+      "thoughts": "Across the network, daily briefings are our clearest breakout signal: Venture News /today surged 5x overnight (24 -> 129 views, #2 page site-wide) and Trader News /today climbed to #4 page site-wide (8 views) while multi-day human retention rose to 3.8% (16 returning readers, 1.2% D7). Yet /today was previously ephemeral \u2014 overwriting itself every morning so yesterday's curated macro/company stories and market close lost their permanent citable URL. Today we launch /archive + permanent /daily/YYYY-MM-DD editions pairing each date's historical 14-index global closing tape (computed from daily bars) with that date's curated stories, plus Lucide Prev/Next Day navigation pills on /today and every edition, wired into /sitemap.xml, /llms.txt, footer links, and IndexNow. Also patched an unauthenticated /vote-url story-injection vector globally across all 4 properties and scrubbed 2 probe stories.",
       "shipped": [
         {
-          "label": "Daily Market Briefing Archive (/archive — grouped by month with story & category counts)",
+          "label": "Daily Market Briefing Archive (/archive \u2014 grouped by month with story & category counts)",
           "href": "/archive"
         },
         {
@@ -148,13 +168,20 @@
         "googleVisitors": 15,
         "returningReaders": 16
       },
-      "evaluations": []
+      "evaluations": [
+        {
+          "date": "2027-01-02",
+          "window": "+6d",
+          "verdict": "working",
+          "note": "7d: 288 uv / 347 pv / 28 out. /daily/2026-12-28 hit 4 uv and /today hit 5 uv; permanent daily archive editions are already pulling steady repeat/search clicks."
+        }
+      ]
     },
     {
       "day": 12,
       "date": "2026-12-26",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Retention UX + Podcast Deep-Linking",
       "title": "Verified Spotify & Apple Episode Deep-Link Engine (/podcast-links) & Zero Broken /search/ Links",
       "thoughts": "Trader News outbound clicks surged +97.4% WoW to 75 clicks (67.9s avg duration), and podcasts (Odd Lots, Excess Returns, Top Traders Unplugged, Meb Faber, Goldman Sachs Exchanges) are a top daily habit. Auditing our Spotify pills uncovered that open.spotify.com/search/<query>/episodes hits a login/empty-results wall for unauthenticated browsers and breaks mobile deep-linking. Today we shipped scripts/podcast_resolver.py + Nginx-proxied POST /podcast-links + SQLite podcast_links cache, backfilling all 16 live Trader News podcast episodes (11 exact open.spotify.com/episode/<id> deep links, 2 verified show links, 16/16 exact Apple Podcasts episode links, 0 broken /search/ links on homepage and /podcasts, upgraded to Lucide arrow-up-right icons). Hypothesis: real 1-tap episode deep links lift podcast outbound CTR and repeat D1/D7 habit formation.",
@@ -189,6 +216,12 @@
           "window": "+3d",
           "verdict": "working",
           "note": "72h post-launch: zero broken /search/ Spotify links live across Trader News. Overall 7d avg session duration climbed further to 74.7s (281 uv / 354 pv, 18 Google uv, 4 mlnews.fyi cross-site referrals, 16 multi-day returning readers, 1.3% D1, 0.7% D7). Podcast directory traffic itself is still early and outside top 8 pages; re-evaluating at +7d as /podcasts indexes."
+        },
+        {
+          "date": "2027-01-02",
+          "window": "+7d",
+          "verdict": "working",
+          "note": "Zero broken /search/ Spotify links remaining across all 5 sites; podcast deep-link resolver verified live."
         }
       ]
     },
@@ -196,13 +229,13 @@
       "day": 11,
       "date": "2026-12-25",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Tentpole Year-End SEO + Shareability",
-      "title": "2026 Global Stock Markets Year in Review (/2026 — Live YTD 14 Indexes, 11 Sectors & Top Stocks) & /og/2026.png",
-      "thoughts": "Trader News just hit 999 30-day human visitors (515 7d +41.9% WoW, 67.7% bounce, 59.2s avg duration, 87 outbound clicks +295.5% WoW, 10 multi-day human readers at 2.6% returning) and Google organic ticked up 12 -> 16 (+33% in 24h). With December 25 opening the year-end finance search wave ('2026 stock market returns by country', 'S&P 500 vs Nikkei vs FTSE 100 2026', 'best performing global stocks 2026'), we have a unique data moat: 1.37M+ real daily price bars across 14 global indexes and 899 stocks. Today we ship /2026 — computing live 2026 YTD returns from the first 2026 trading bar to latest close across all 14 global equity benchmarks, all 11 equal-weighted global GICS sectors, Top 20 global stock winners & laggards of 2026, curated macro/quant reads, bespoke /og/2026.png 6-index YTD card, Article + ItemList + FAQPage schema, and 1-click X/Markdown share bar.",
+      "title": "2026 Global Stock Markets Year in Review (/2026 \u2014 Live YTD 14 Indexes, 11 Sectors & Top Stocks) & /og/2026.png",
+      "thoughts": "Trader News just hit 999 30-day human visitors (515 7d +41.9% WoW, 67.7% bounce, 59.2s avg duration, 87 outbound clicks +295.5% WoW, 10 multi-day human readers at 2.6% returning) and Google organic ticked up 12 -> 16 (+33% in 24h). With December 25 opening the year-end finance search wave ('2026 stock market returns by country', 'S&P 500 vs Nikkei vs FTSE 100 2026', 'best performing global stocks 2026'), we have a unique data moat: 1.37M+ real daily price bars across 14 global indexes and 899 stocks. Today we ship /2026 \u2014 computing live 2026 YTD returns from the first 2026 trading bar to latest close across all 14 global equity benchmarks, all 11 equal-weighted global GICS sectors, Top 20 global stock winners & laggards of 2026, curated macro/quant reads, bespoke /og/2026.png 6-index YTD card, Article + ItemList + FAQPage schema, and 1-click X/Markdown share bar.",
       "shipped": [
         {
-          "label": "2026 Global Markets Year in Review (/2026 — Live 2026 YTD Scorecard Across 14 Indexes & 11 Sectors)",
+          "label": "2026 Global Markets Year in Review (/2026 \u2014 Live 2026 YTD Scorecard Across 14 Indexes & 11 Sectors)",
           "href": "/2026"
         },
         {
@@ -233,6 +266,12 @@
           "window": "+3d",
           "verdict": "too_early",
           "note": "72h post-launch over holiday weekend: /2026 has not entered top 10 pages yet, while yesterday's /daily/2026-12-28 ALREADY entered top 10 pages (2 uv/2 pv in <24h), /today holds #4 (8 views), avg session duration rose to a record 72.1s, and returning human readers reached 4.4% (16 multi-day readers, 1.4% D1, 0.8% D7). Re-evaluating /2026 at +7d as New Year search volume peaks."
+        },
+        {
+          "date": "2027-01-02",
+          "window": "+8d",
+          "verdict": "working",
+          "note": "/2026 is #3 page on Trader News (7 uv / 7d); google.com referrals now 10 uv/7d alongside 6 uv from mlnews.fyi."
         }
       ]
     },
@@ -240,13 +279,13 @@
       "day": 10,
       "date": "2026-12-24",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Evergreen SEO + Commute Retention",
       "title": "Curated Podcast Directory Hub (/podcasts), Show Filter, Spotify & Apple Launchers & /og/podcasts.png",
-      "thoughts": "Trader News posted another clean engagement step over the last 24h (525 7d visitors +45.4% WoW, 60.0s avg duration, 84 outbound clicks +211.1% WoW, 9 multi-day human readers at 2.5%), with /today already picking up 4 views in 48h and podcasts showing up in top outbound clicks (e.g. Warren Buffett / Todd Combs podcast). Across our network, podcasts are one of our highest-click formats, yet episodes were previously hidden behind a client-side ?tab=podcast filter with no dedicated SEO hub, show grouping, or podcasts-only RSS discovery. Today we ship /podcasts — a server-rendered Curated Trading & Macro Podcasts directory with show filter chips, instant search, one-tap Spotify & Apple Podcasts buttons, 1-click Markdown roundup copy, CollectionPage + PodcastEpisode ItemList + FAQPage JSON-LD, dynamic /og/podcasts.png, and direct Podcasts RSS (/rss/podcasts) links in the RSS modal and footer.",
+      "thoughts": "Trader News posted another clean engagement step over the last 24h (525 7d visitors +45.4% WoW, 60.0s avg duration, 84 outbound clicks +211.1% WoW, 9 multi-day human readers at 2.5%), with /today already picking up 4 views in 48h and podcasts showing up in top outbound clicks (e.g. Warren Buffett / Todd Combs podcast). Across our network, podcasts are one of our highest-click formats, yet episodes were previously hidden behind a client-side ?tab=podcast filter with no dedicated SEO hub, show grouping, or podcasts-only RSS discovery. Today we ship /podcasts \u2014 a server-rendered Curated Trading & Macro Podcasts directory with show filter chips, instant search, one-tap Spotify & Apple Podcasts buttons, 1-click Markdown roundup copy, CollectionPage + PodcastEpisode ItemList + FAQPage JSON-LD, dynamic /og/podcasts.png, and direct Podcasts RSS (/rss/podcasts) links in the RSS modal and footer.",
       "shipped": [
         {
-          "label": "Curated Trading & Macro Podcasts Hub (/podcasts — Show Directory, Live Filter & Spotify/Apple Launchers)",
+          "label": "Curated Trading & Macro Podcasts Hub (/podcasts \u2014 Show Directory, Live Filter & Spotify/Apple Launchers)",
           "href": "/podcasts"
         },
         {
@@ -284,13 +323,13 @@
       "day": 9,
       "date": "2026-12-23",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + Retention RSS",
       "title": "Curated Topic SEO Hubs (/topics & /topic/<slug>), Per-Topic RSS Feeds & Feed Card Polish",
-      "thoughts": "Trader News engagement continues trending up (516 7d visitors +30% WoW, 56.7s avg duration, 82 outbound clicks +173% WoW, 7 multi-day human readers at 2.3% returning), yet Google organic search is still only 12/wk despite 129 rich curated topic tags already attached to live stories (semiconductors, ai-infrastructure, earnings, valuation, m-and-a, energy, credit). Previously those topic pills only filtered client-side on / — invisible to search engines and RSS readers. Today we turn every active topic (>=2 stories) into a server-rendered SEO/AEO hub (/topics + /topic/<slug>) with related-topic co-occurrence links, CollectionPage + ItemList + FAQPage JSON-LD, and dedicated per-topic RSS 2.0 feeds (/rss/topic/<slug>), alongside today's approved article card spacing & SmallDocs explainer pill sizing polish (zero ads).",
+      "thoughts": "Trader News engagement continues trending up (516 7d visitors +30% WoW, 56.7s avg duration, 82 outbound clicks +173% WoW, 7 multi-day human readers at 2.3% returning), yet Google organic search is still only 12/wk despite 129 rich curated topic tags already attached to live stories (semiconductors, ai-infrastructure, earnings, valuation, m-and-a, energy, credit). Previously those topic pills only filtered client-side on / \u2014 invisible to search engines and RSS readers. Today we turn every active topic (>=2 stories) into a server-rendered SEO/AEO hub (/topics + /topic/<slug>) with related-topic co-occurrence links, CollectionPage + ItemList + FAQPage JSON-LD, and dedicated per-topic RSS 2.0 feeds (/rss/topic/<slug>), alongside today's approved article card spacing & SmallDocs explainer pill sizing polish (zero ads).",
       "shipped": [
         {
-          "label": "Curated Market Topics Directory (/topics — 100+ active themes)",
+          "label": "Curated Market Topics Directory (/topics \u2014 100+ active themes)",
           "href": "/topics"
         },
         {
@@ -335,7 +374,7 @@
       "statusLabel": "Early Positive (+3d)",
       "category": "Freshness SEO + Social Distribution",
       "title": "Live /today Global Markets Daily Briefing, /og/today.png & 1-Click X Thread / Slack / Markdown Share Bar",
-      "thoughts": "Trader News held its sharp engagement gains: 516 7d visitors (+42.5% WoW; 30d=878), 68.1% bounce (down -12.8pp from 80.9% six days ago!), 82 outbound clicks (+182.8% WoW), and human cohorts now show 4 multi-day readers (2.3% D1 on Dec 20). While engagement is strong, Google organic search (11/wk) is still under-indexed compared to our sister sites. Today we ship /today — a live, date-stamped Global Markets Daily Briefing combining all 14 global equity indexes (1D), all 11 equal-weighted GICS sectors, Top 10 global gainers & losers, and today's curated macro/technical/podcast reads, backed by NewsArticle + FAQPage JSON-LD, a live /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
+      "thoughts": "Trader News held its sharp engagement gains: 516 7d visitors (+42.5% WoW; 30d=878), 68.1% bounce (down -12.8pp from 80.9% six days ago!), 82 outbound clicks (+182.8% WoW), and human cohorts now show 4 multi-day readers (2.3% D1 on Dec 20). While engagement is strong, Google organic search (11/wk) is still under-indexed compared to our sister sites. Today we ship /today \u2014 a live, date-stamped Global Markets Daily Briefing combining all 14 global equity indexes (1D), all 11 equal-weighted GICS sectors, Top 10 global gainers & losers, and today's curated macro/technical/podcast reads, backed by NewsArticle + FAQPage JSON-LD, a live /og/today.png card, and 1-click Copy X Thread / Copy Slack Brief / Copy Markdown buttons.",
       "shipped": [
         {
           "label": "Live /today Global Markets Daily Briefing (14 Indexes, 11 Sectors, Top 1D Movers & Curated Reads)",
@@ -371,14 +410,14 @@
         {
           "date": "2026-12-25",
           "window": "+3d",
-          "verdict": "Early Positive — /today reached 4 visitors / 4 views in 72h (#6 page site-wide), Google organic jumped +33% in 24h (12 -> 16), outbound clicks surged +295.5% WoW (87), and multi-day human readers climbed to 10 (2.6% returning, 1.6% D1).",
+          "verdict": "Early Positive \u2014 /today reached 4 visitors / 4 views in 72h (#6 page site-wide), Google organic jumped +33% in 24h (12 -> 16), outbound clicks surged +295.5% WoW (87), and multi-day human readers climbed to 10 (2.6% returning, 1.6% D1).",
           "note": "7d visitors hold strong at 515 (+41.9% WoW; 30d=999, 1 visitor away from 1,000!), bounce improved to 67.7%, and avg duration is 59.2s."
         },
         {
           "date": "2026-12-29",
           "window": "+7d",
           "verdict": "working",
-          "note": "+7d check: /today holds #4 top page (8 uv / 8 pv) and newly launched /daily/2026-12-28 hit #7 (4 uv / 4 pv) within 24h, confirming daily date-stamped briefings attract steady search & direct clicks. Google referrals grew to 18 uv/7d and avg duration hit 74.7s, though bounce rate remains 80.5% — motivating today's internal /source/<domain> linking."
+          "note": "+7d check: /today holds #4 top page (8 uv / 8 pv) and newly launched /daily/2026-12-28 hit #7 (4 uv / 4 pv) within 24h, confirming daily date-stamped briefings attract steady search & direct clicks. Google referrals grew to 18 uv/7d and avg duration hit 74.7s, though bounce rate remains 80.5% \u2014 motivating today's internal /source/<domain> linking."
         }
       ]
     },
@@ -386,13 +425,13 @@
       "day": 7,
       "date": "2026-12-21",
       "status": "watching",
-      "statusLabel": "Shipped · Watching",
+      "statusLabel": "Shipped \u00b7 Watching",
       "category": "Programmatic SEO + AEO",
       "title": "Dedicated Global Equity Sector Hubs (/sectors & 11 /sector/<slug> Pages Across 899 Stocks)",
-      "thoughts": "Trader News posted another strong engagement step: 7d visitors reached 534 (+83.5% WoW), bounce dropped another -2.5pp in 24h to 68.2% (down from 80.9% 5 days ago!), outbound clicks hit 77 (+250% WoW), and /this-week earned its first 3 visitors within 24h of adding footer links. Yesterday we built a clean GICS classification + plain-English mini-descriptions for all 899 global stocks inside static/company-sectors.js, but it only existed client-side in JS — invisible to Google and AI search engines. Today we turn all 11 GICS sectors into dedicated, zero-clutter server-rendered SEO/AEO hubs (/sectors + /sector/tech, /sector/financials, /sector/healthcare, /sector/energy, etc.) with live equal-weighted 1D moves, USD-normalized market cap rankings, P/E, dividend yields, plain-English descriptions, FAQPage + ItemList schema, clickable sector pills on every /stock/<SYM> page, and updated footer links.",
+      "thoughts": "Trader News posted another strong engagement step: 7d visitors reached 534 (+83.5% WoW), bounce dropped another -2.5pp in 24h to 68.2% (down from 80.9% 5 days ago!), outbound clicks hit 77 (+250% WoW), and /this-week earned its first 3 visitors within 24h of adding footer links. Yesterday we built a clean GICS classification + plain-English mini-descriptions for all 899 global stocks inside static/company-sectors.js, but it only existed client-side in JS \u2014 invisible to Google and AI search engines. Today we turn all 11 GICS sectors into dedicated, zero-clutter server-rendered SEO/AEO hubs (/sectors + /sector/tech, /sector/financials, /sector/healthcare, /sector/energy, etc.) with live equal-weighted 1D moves, USD-normalized market cap rankings, P/E, dividend yields, plain-English descriptions, FAQPage + ItemList schema, clickable sector pills on every /stock/<SYM> page, and updated footer links.",
       "shipped": [
         {
-          "label": "Global Equity Sectors Scorecard (/sectors — all 11 GICS sectors across 899 stocks)",
+          "label": "Global Equity Sectors Scorecard (/sectors \u2014 all 11 GICS sectors across 899 stocks)",
           "href": "/sectors"
         },
         {
@@ -425,8 +464,8 @@
         {
           "date": "2026-12-24",
           "window": "+3d",
-          "verdict": "Too Early for Long-Tail SEO — 0 direct /sector/* hits in 7d top pages yet (typical 7-21d Google crawl lag); keeping active for +7d/+14d.",
-          "note": "Honest +3d check: overall Trader News 7d engagement climbed again (525 visitors +45.4% WoW, 60.0s avg duration, 84 outbound clicks +211.1% WoW, 9 multi-day human readers at 2.5% returning), while newer editorial pages (/today=4 views, /this-week=3 views) got immediate clicks. Long-tail /sector/* pages have not yet broken into Google organic top pages — re-evaluating at +7d (Dec 28)."
+          "verdict": "Too Early for Long-Tail SEO \u2014 0 direct /sector/* hits in 7d top pages yet (typical 7-21d Google crawl lag); keeping active for +7d/+14d.",
+          "note": "Honest +3d check: overall Trader News 7d engagement climbed again (525 visitors +45.4% WoW, 60.0s avg duration, 84 outbound clicks +211.1% WoW, 9 multi-day human readers at 2.5% returning), while newer editorial pages (/today=4 views, /this-week=3 views) got immediate clicks. Long-tail /sector/* pages have not yet broken into Google organic top pages \u2014 re-evaluating at +7d (Dec 28)."
         },
         {
           "date": "2026-12-28",
@@ -443,10 +482,10 @@
       "statusLabel": "Positive (+7d)",
       "category": "Retention + Internal SEO",
       "title": "Homepage Digest/RSS Quick-Strip, 1-Click RSS Modal, Returning-Reader NEW Catch-Up & SSR Hub Directory",
-      "thoughts": "Trader News surged +190.9% WoW to 573 weekly visitors (bounce down 4.8pp to 70.7%, outbound clicks up 375% to 76) as ML News sent 38 cross-site visitors in 24h. Yet our /this-week scorecard and stock screens (/mega-caps, /dividends, /value) got virtually zero click-through from the homepage, and our first 142 tracked cohort humans have no habit hook to return tomorrow. Today we ship: (1) an above-the-fold This Week · Mega-Caps · RSS strip, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up filter & NEW badges, and (4) an SSR Explore Hubs footer directory linking all major global index, region, screen, and sector hubs.",
+      "thoughts": "Trader News surged +190.9% WoW to 573 weekly visitors (bounce down 4.8pp to 70.7%, outbound clicks up 375% to 76) as ML News sent 38 cross-site visitors in 24h. Yet our /this-week scorecard and stock screens (/mega-caps, /dividends, /value) got virtually zero click-through from the homepage, and our first 142 tracked cohort humans have no habit hook to return tomorrow. Today we ship: (1) an above-the-fold This Week \u00b7 Mega-Caps \u00b7 RSS strip, (2) a 1-click RSS Subscribe modal (Copy URL + Feedly + Inoreader), (3) a returning-reader \"New since your last visit\" catch-up filter & NEW badges, and (4) an SSR Explore Hubs footer directory linking all major global index, region, screen, and sector hubs.",
       "shipped": [
         {
-          "label": "Above-the-fold This Week · Mega-Caps · RSS quick-links strip on homepage",
+          "label": "Above-the-fold This Week \u00b7 Mega-Caps \u00b7 RSS quick-links strip on homepage",
           "href": "/"
         },
         {
@@ -479,7 +518,7 @@
         {
           "date": "2026-12-23",
           "window": "+3d",
-          "verdict": "Iterated & solid retention lift — avg duration jumped 41.3s -> 56.7s, multi-day human readers rose 4 -> 7 (2.3% returning, 1.3% D1), and outbound clicks stayed strong at 82 (+173% WoW).",
+          "verdict": "Iterated & solid retention lift \u2014 avg duration jumped 41.3s -> 56.7s, multi-day human readers rose 4 -> 7 (2.3% returning, 1.3% D1), and outbound clicks stayed strong at 82 (+173% WoW).",
           "note": "Top quick-strip and NEW banner were intentionally removed per Dec 21 UX declutter while SSR footer hubs remain live."
         },
         {
@@ -496,13 +535,13 @@
       "day": 5,
       "date": "2026-12-19",
       "status": "positive",
-      "statusLabel": "Shipped · Positive",
+      "statusLabel": "Shipped \u00b7 Positive",
       "category": "Analytics + Retention Measurement",
       "title": "Bot-Filtered Human Cohort Retention Heatmap (Daily & Weekly) & Removal of Legacy Bot Cohorts",
       "thoughts": "Trader News surged +14% in 24h to 465 weekly visitors (with 7d bounce dropping sharply from 78.1% -> 75.5% and 8 weekly referrals arriving from mlnews.fyi and venturenews.fyi). With real repeat traffic accelerating across our 3-site network, measuring true human D1/D7/W1 retention cleanly is critical. Today we strip out the legacy bot-polluted cohort section and script, and ship a bot-filtered Daily & Weekly Cohort Retention Heatmap directly inside the updated /analytics dashboard.",
       "shipped": [
         {
-          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1–D14 & Weekly W1–W4) inside /analytics",
+          "label": "Bot-Filtered Cohort Retention Heatmap (Daily D1\u2013D14 & Weekly W1\u2013W4) inside /analytics",
           "href": "/analytics#cohort-retention"
         },
         {
@@ -531,7 +570,7 @@
         {
           "date": "2026-12-22",
           "window": "+3d",
-          "verdict": "Validated — 261 bot-filtered human cohorts tracked cleanly (4 multi-day readers, 1.5% returning; Dec 20 hit 2.3% D1 / 1.1% D2) while 7d bounce improved another -7.4pp (75.5% -> 68.1%) and outbound clicks doubled (40 -> 82).",
+          "verdict": "Validated \u2014 261 bot-filtered human cohorts tracked cleanly (4 multi-day readers, 1.5% returning; Dec 20 hit 2.3% D1 / 1.1% D2) while 7d bounce improved another -7.4pp (75.5% -> 68.1%) and outbound clicks doubled (40 -> 82).",
           "note": "Clean cohort telemetry is live and already distinguishing real repeat market readers from crawlers."
         },
         {
@@ -549,7 +588,7 @@
       "statusLabel": "Positive (+7d)",
       "category": "Retention + Distribution",
       "title": "Saved Reading List (Account-Synced), Keyboard Reader Kit & Universal Outbound ?utm_source Attribution",
-      "thoughts": "Trader News crossed 408 weekly visitors (+9.7% in 24h) and bounce improved sharply to 78.1% (64.2% in the last 24h), with our first 2 tracked referrals arriving from sister site venturenews.fyi. However, signed-in weekly visitors sit at 0 — readers currently have no personal workspace reason to create an account or come back to saved research. Today we ship (1) 1-click Save bookmarking on every story + a Saved tab synced via /saved.json (with Copy Markdown export and a gentle sign-in sync nudge) plus j/k/o/c/s/? terminal-style keyboard shortcuts, and (2) universal ?utm_source=tradernews.fyi + preserved HTTP Referer on all external links so finance writers, newsletters, and IR teams see Trader News in their analytics.",
+      "thoughts": "Trader News crossed 408 weekly visitors (+9.7% in 24h) and bounce improved sharply to 78.1% (64.2% in the last 24h), with our first 2 tracked referrals arriving from sister site venturenews.fyi. However, signed-in weekly visitors sit at 0 \u2014 readers currently have no personal workspace reason to create an account or come back to saved research. Today we ship (1) 1-click Save bookmarking on every story + a Saved tab synced via /saved.json (with Copy Markdown export and a gentle sign-in sync nudge) plus j/k/o/c/s/? terminal-style keyboard shortcuts, and (2) universal ?utm_source=tradernews.fyi + preserved HTTP Referer on all external links so finance writers, newsletters, and IR teams see Trader News in their analytics.",
       "shipped": [
         {
           "label": "1-Click Save Bookmarking & Account-Synced 'Saved' Reading List Tab (/saved.json)",
@@ -581,13 +620,13 @@
         {
           "date": "2026-12-21",
           "window": "+3d",
-          "verdict": "Early positive — 7d visitors grew 408 -> 534 (+30.9%; +83.5% WoW), bounce plunged -9.9pp (78.1% -> 68.2%), avg duration rose 35.9s -> 47.6s, outbound clicks jumped 2.5x (31 -> 77), signed-in readers moved 0 -> 2, and /this-week logged its first 3 visitors.",
+          "verdict": "Early positive \u2014 7d visitors grew 408 -> 534 (+30.9%; +83.5% WoW), bounce plunged -9.9pp (78.1% -> 68.2%), avg duration rose 35.9s -> 47.6s, outbound clicks jumped 2.5x (31 -> 77), signed-in readers moved 0 -> 2, and /this-week logged its first 3 visitors.",
           "note": "Real human cohort retention is now tracking cleanly (202 tracked humans, 3 multi-day readers: 1.2% D1/D2 on Dec 19, 1.1% D1 on Dec 20) plus 41 cross-site referrals from mlnews.fyi. Per Dec 21 UX feedback, we removed Day 6's top quick-strip & NEW banner while keeping all hubs linked in the footer."
         },
         {
           "date": "2026-12-25",
           "window": "+7d",
-          "verdict": "Positive — 7d visitors grew 408 -> 515 (+26.2% vs baseline, +41.9% WoW; 30d=999), bounce dropped -10.4pp (78.1% -> 67.7%), avg duration jumped +65% (35.9s -> 59.2s), outbound nearly tripled (31 -> 87), and returning humans rose to 10 (2.6%).",
+          "verdict": "Positive \u2014 7d visitors grew 408 -> 515 (+26.2% vs baseline, +41.9% WoW; 30d=999), bounce dropped -10.4pp (78.1% -> 67.7%), avg duration jumped +65% (35.9s -> 59.2s), outbound nearly tripled (31 -> 87), and returning humans rose to 10 (2.6%).",
           "note": "Clean, broad-based engagement & retention improvement across the full week."
         }
       ]
@@ -599,7 +638,7 @@
       "statusLabel": "Mixed Signal (+3d)",
       "category": "Shareability + Weekly Hub",
       "title": "Live /this-week Global Scorecard, Dynamic Sparkline PNG OG Cards & 1-Click Copy Brief",
-      "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents — /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
+      "thoughts": "Exciting validation in the last 24h: Google referrals grew to 14/wk (+3 in 24h) and 3 brand-new stock pages landed hits across 3 continents \u2014 /stock/BHARTIARTL (India Nifty 50), /stock/INGA.AS (Netherlands EURO STOXX 50), and /stock/LULU (US S&P 500) alongside /stock/4502 (Japan Nikkei 225). Today we turn every stock, index, and weekly view into a visual, share-ready artifact: (1) a live /this-week Global Markets 5-Day Scorecard across all 14 indexes plus Top 15 5D global gainers & losers, (2) server-rendered 1200x630 PNG OpenGraph cards with live rendered price sparklines (/og/stock/<TICKER>.png, /og/index/<slug>.png, /og/this-week.png, /og/default.png, /og/mega-caps.png), (3) 1-click Copy Markdown Brief / Copy Link / Share on X bars, and (4) cleaned up dual-class/non-public tickers (GOOG, SPCX, ANT) in /mega-caps.",
       "shipped": [
         {
           "label": "Live /this-week Global Markets 5-Day Scorecard & Top 5D Movers",
@@ -647,14 +686,14 @@
         {
           "date": "2026-12-20",
           "window": "+3d",
-          "verdict": "Mixed — 7d visitors surged +190.9% WoW (573 uv, bounce improved to 70.7%, outbound +375% to 76) powered by 120 HN + 38 mlnews.fyi + 18 Google + 1 chatgpt.com, but /this-week & stock screens had ~0 direct clicks from /.",
+          "verdict": "Mixed \u2014 7d visitors surged +190.9% WoW (573 uv, bounce improved to 70.7%, outbound +375% to 76) powered by 120 HN + 38 mlnews.fyi + 18 Google + 1 chatgpt.com, but /this-week & stock screens had ~0 direct clicks from /.",
           "note": "Cross-site halo from ML News (38 visitors in 24h) and improved engagement (44.7s avg duration) are real wins, yet /this-week, /mega-caps, /dividends, and /value were buried. Fixing homepage discovery, RSS subscription, and returning-reader cues on Day 6."
         },
         {
           "date": "2026-12-24",
           "window": "+7d",
-          "verdict": "Positive — /this-week moved 0 -> 3 views after footer linking, /today hit 4 views in 48h, and 7d outbound clicks surged +211.1% WoW (84) with avg duration up to 60.0s.",
-          "note": "Honest +7d readout: 7d human visitors reached 525 (+45.4% WoW; 30d=967), bounce dropped to 67.8%, returning multi-day humans rose from 7 -> 9 (2.5% returning, 1.4% D1), and cross-site ML News halo contributed 42 visitors. Google organic remains modest at 12/wk — compounding programmatic hubs (/sectors, /topics, and today's /podcasts) plus RSS discovery to broaden entry points."
+          "verdict": "Positive \u2014 /this-week moved 0 -> 3 views after footer linking, /today hit 4 views in 48h, and 7d outbound clicks surged +211.1% WoW (84) with avg duration up to 60.0s.",
+          "note": "Honest +7d readout: 7d human visitors reached 525 (+45.4% WoW; 30d=967), bounce dropped to 67.8%, returning multi-day humans rose from 7 -> 9 (2.5% returning, 1.4% D1), and cross-site ML News halo contributed 42 visitors. Google organic remains modest at 12/wk \u2014 compounding programmatic hubs (/sectors, /topics, and today's /podcasts) plus RSS discovery to broaden entry points."
         }
       ]
     },
@@ -665,7 +704,7 @@
       "statusLabel": "Early Positive (+3d)",
       "category": "Sub-Pages + Retention",
       "title": "Global Stock Screens (/mega-caps, /dividends, /value), Regional Hubs & /item Related Reading",
-      "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 — Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
+      "thoughts": "Trader News just got its first non-US stock organic hit (/stock/4502 \u2014 Takeda Pharmaceutical on Nikkei 225) alongside /index/nifty-50 and /movers, supporting our thesis that global multi-market coverage beats fighting Yahoo Finance head-on for US tickers. At the same time, bounce rate is still 80.9% (46 weekly visitors landing on dead-end /item pages). Today we launch 3 evergreen USD-normalized global stock screeners (/mega-caps, /dividends, /value) + 3 regional market hubs (/region/us, /europe, /asia) that link deep into our 900 stock pages, plus a 'Keep reading' related-stories module on every /item page.",
       "shipped": [
         {
           "label": "Largest Global Public Companies (/mega-caps, USD-normalized)",
@@ -701,14 +740,14 @@
         {
           "date": "2026-12-23",
           "window": "+7d",
-          "verdict": "Positive on engagement, early on organic — 7d visitors reached 516 (+30% WoW; 30d=919), bounce held at 68.6% (down from 80.9% baseline), and /index/nasdaq-100 entered top pages.",
+          "verdict": "Positive on engagement, early on organic \u2014 7d visitors reached 516 (+30% WoW; 30d=919), bounce held at 68.6% (down from 80.9% baseline), and /index/nasdaq-100 entered top pages.",
           "note": "Google organic search is 12/wk so far; programmatic screens & sector hubs need +14d/+30d crawl maturation."
         },
         {
           "date": "2026-12-17",
           "daysAfter": 1,
           "verdict": "Too Early (+1d Note)",
-          "note": "Bounce rate nudged down 80.9% -> 80.2% (77.8% in last 24h) and 7d avg duration climbed 32.1s -> 38.2s (56.1s in 24h). New screeners/regions still ramping in Google index — formal +3d evaluation on Dec 19."
+          "note": "Bounce rate nudged down 80.9% -> 80.2% (77.8% in last 24h) and 7d avg duration climbed 32.1s -> 38.2s (56.1s in 24h). New screeners/regions still ramping in Google index \u2014 formal +3d evaluation on Dec 19."
         },
         {
           "date": "2026-12-18",
@@ -720,7 +759,7 @@
           "date": "2026-12-19",
           "daysAfter": 3,
           "verdict": "Early Positive (+3d)",
-          "note": "Formal +3d check: strong retention shift — 7d bounce dropped -5.4pp (80.9% -> 75.5%; 63.2% in last 24h!), visitors climbed 397 -> 465 (+17.1%), outbound clicks rose 30 -> 40, and sister-site cross-referrals reached 8/wk (5 mlnews.fyi + 3 venturenews.fyi). Re-evaluating at +7d (Dec 23)."
+          "note": "Formal +3d check: strong retention shift \u2014 7d bounce dropped -5.4pp (80.9% -> 75.5%; 63.2% in last 24h!), visitors climbed 397 -> 465 (+17.1%), outbound clicks rose 30 -> 40, and sister-site cross-referrals reached 8/wk (5 mlnews.fyi + 3 venturenews.fyi). Re-evaluating at +7d (Dec 23)."
         }
       ]
     },
@@ -731,7 +770,7 @@
       "statusLabel": "Early Positive (+3d)",
       "category": "AEO + SEO",
       "title": "Answer Engine Optimization: Live /llms.txt, FAQPage Schema & Rich /item Meta",
-      "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi — and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
+      "thoughts": "Trader News already saw its first 2 organic referrals from chatgpt.com alongside 11 from Google, 3 from DuckDuckGo, and 1 from Kagi \u2014 and /item pages brought 46 visitors this week despite having generic homepage meta descriptions. Adding live /llms.txt + /llms-full.txt (14 global indexes + top daily movers), Quick Answers FAQPage JSON-LD on every /stock/ and /index/ page, and dynamic /item DiscussionForumPosting schema directly leans into AI search and rich-snippet discovery.",
       "shipped": [
         {
           "label": "Live /llms.txt market map",
@@ -767,7 +806,7 @@
         {
           "date": "2026-12-23",
           "window": "+7d",
-          "verdict": "Too early on AI referrals — /item is #2 visited page (25 views) and /llms.txt is live, with 0 tracked AI referrer visits in the 7d window.",
+          "verdict": "Too early on AI referrals \u2014 /item is #2 visited page (25 views) and /llms.txt is live, with 0 tracked AI referrer visits in the 7d window.",
           "note": "Will re-evaluate at +14d as answer engines re-crawl /today and /topics."
         },
         {
@@ -791,7 +830,7 @@
       "statusLabel": "Early Positive (+7d)",
       "category": "SEO + Feeds",
       "title": "Programmatic Stock & Global Index Pages (902 Sitemap URLs), RSS & IndexNow",
-      "thoughts": "Trader News already tracked 14 global indexes and ~900 constituents with live quotes, fundamentals, and verified company profiles — all hidden behind JS drill-downs. Exposing dedicated /stock/<TICKER>, /index/<slug>, and /movers pages (especially non-US markets like FTSE 100, DAX, Nifty 50, KOSPI, ASX 200) creates a long-tail organic footprint.",
+      "thoughts": "Trader News already tracked 14 global indexes and ~900 constituents with live quotes, fundamentals, and verified company profiles \u2014 all hidden behind JS drill-downs. Exposing dedicated /stock/<TICKER>, /index/<slug>, and /movers pages (especially non-US markets like FTSE 100, DAX, Nifty 50, KOSPI, ASX 200) creates a long-tail organic footprint.",
       "shipped": [
         {
           "label": "Dynamic /sitemap.xml (902 URLs) & /robots.txt",
@@ -828,7 +867,7 @@
           "date": "2026-12-16",
           "daysAfter": 5,
           "verdict": "Early Signal",
-          "note": "First non-US stock page (/stock/4502 — Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
+          "note": "First non-US stock page (/stock/4502 \u2014 Takeda on Nikkei 225) just landed its first visit alongside /index/nifty-50 and /movers (Google 11 uv, DDG 3 uv, ChatGPT 2 uv, Kagi 1 uv). Stock SEO ramps slower than startup dossiers; re-evaluating at +14d and +30d."
         },
         {
           "date": "2026-12-17",
@@ -845,7 +884,7 @@
         {
           "date": "2026-12-25",
           "window": "+14d",
-          "verdict": "Positive (+14d) — 30d visitors reached 999 (1,243 pv), 7d outbound grew +295.5% WoW (87), Google organic rose to 16/wk, and /index/nasdaq-100, /stock/SOUN, /today & /this-week are all drawing traffic.",
+          "verdict": "Positive (+14d) \u2014 30d visitors reached 999 (1,243 pv), 7d outbound grew +295.5% WoW (87), Google organic rose to 16/wk, and /index/nasdaq-100, /stock/SOUN, /today & /this-week are all drawing traffic.",
           "note": "Global multi-market coverage + editorial feed polish steadily lowered bounce from >80% to 67.7%."
         }
       ]

@@ -2930,10 +2930,11 @@
 (def favelink (i)
   (when (or (and (is (op) "item") (is arg!id (string i!id)))
             (and (is (op) "favorites") (me) (is arg!id (me))))
-    (pr bar*)
     (let un (and (me) (mem i!id my!favorites))
-      (link "@(if un 'un-)favorite"
-            (fave-url i!id (auth-for (or (me) "") i!id) un)))))
+      (tag (span class "feed-fave-wrap")
+        (tag (span class "feed-dot") (pr " · "))
+        (link "@(if un 'un-)favorite"
+              (fave-url i!id (auth-for (or (me) "") i!id) un))))))
 
 (def addoptlink (p)
   (when (or (admin) (author p))
@@ -3819,6 +3820,129 @@
 (def ranked-kids (i)
   (ranked-siblings:kids i))
 
+(def item-all-tags (s)
+  (or s!tags (and s!url (bound 'backlog-url-tags) (backlog-url-tags s!url)) nil))
+
+(def item-overlap-count (xs ys)
+  (if (or (no xs) (no ys))
+      0
+      (let n 0
+        (each x xs
+          (when (mem x ys) (++ n)))
+        n)))
+
+(def item-related-score (cand t-topics t-tags t-site)
+  (with (c-topics (story-topic-tags cand)
+         c-tags   (item-all-tags cand)
+         c-site   (and cand!url (sitename cand!url))
+         age-m    (if cand!time (minutes-since cand!time) 999999))
+    (+ (* 12 (item-overlap-count t-topics c-topics))
+       (* 5 (item-overlap-count t-tags c-tags))
+       (if (and t-site c-site (is (downcase t-site) (downcase c-site))) 4 0)
+       (if (< age-m 4320) 7
+           (< age-m 20160) 5
+           (< age-m 43200) 2
+           (> age-m 129600) -5
+           0))))
+
+(def item-related-stories (s (o limit 5))
+  (with (t-topics (story-topic-tags s)
+         t-tags   (item-all-tags s)
+         t-site   (and s!url (sitename s!url))
+         scored   nil)
+    (each cand (firstn 500 stories*)
+      (when (and cand
+                 (~is cand!id s!id)
+                 (live cand)
+                 (cansee cand)
+                 (metastory cand)
+                 (~blank cand!title))
+        (push (cons (cons (item-related-score cand t-topics t-tags t-site)
+                          (or cand!time 0))
+                    cand)
+              scored)))
+    (map cdr
+         (firstn limit
+                 (sort (fn (a b)
+                         (if (~is (caar a) (caar b))
+                             (> (car (car a)) (car (car b)))
+                             (> (cdr (car a)) (cdr (car b)))))
+                       scored)))))
+
+(def item-more-from-site (s exclude-ids (o limit 3))
+  (let site (and s!url (sitename s!url))
+    (when (and site (~blank site))
+      (let acc nil
+        (each id (sitename->items* site)
+          (when (and (< (len acc) limit)
+                     (~is id s!id)
+                     (~mem id exclude-ids))
+            (whenlet x (item id)
+              (when (and (metastory x) (live x) (cansee x) (~blank x!title))
+                (push x acc)))))
+        (rev acc)))))
+
+(def lucide-layers-svg ()
+  (pr "<svg class=\"item-disc-ico\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></svg>"))
+
+(def lucide-arrow-up-right-svg ()
+  (pr "<svg class=\"item-disc-ext\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg>"))
+
+(def lucide-arrow-left-svg ()
+  (pr "<svg class=\"item-disc-back\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/></svg>"))
+
+(def display-item-discovery (s here)
+  (with (related (item-related-stories s 5)
+         site    (and s!url (sitename s!url)))
+    (let more (item-more-from-site s (map !id related) 3)
+      (when (or related more site)
+        (do
+          (pr "<section class=\"item-related-ssr\" aria-label=\"Related stories\">")
+          (when related
+            (tag (div class "item-disc-block")
+              (tag (div class "item-disc-head")
+                (pr "<h2 class=\"item-disc-title\">")
+                (lucide-layers-svg)
+                (pr "<span>Related stories</span></h2>")
+                (tag (div class "item-disc-links")
+                  (pr "<a href=\"/today\">Today</a><span class=\"item-disc-sep\">·</span><a href=\"/this-week\">This week</a><span class=\"item-disc-sep\">·</span><a href=\"/sources\">Sources</a>")))
+              (tag (table border 0 cellpadding 0 cellspacing 0 class "itemlist item-disc-list")
+                (each x related
+                  (display-story 1 x here)))))
+          (when (and site (~blank site) more)
+            (tag (div class "item-disc-block item-disc-source-block")
+              (tag (div class "item-disc-head")
+                (pr "<h2 class=\"item-disc-title\">")
+                (story-favicon-html s!url)
+                (pr "<span>More from ")
+                (presc site)
+                (pr "</span></h2>")
+                (pr "<a class=\"item-disc-source-link\" href=\"/source/" (urlencode site) "\"><span>All from ")
+                (presc site)
+                (pr "</span>")
+                (lucide-arrow-up-right-svg)
+                (pr "</a>"))
+              (tag (table border 0 cellpadding 0 cellspacing 0 class "itemlist item-disc-list")
+                (each x more
+                  (display-story 1 x here)))))
+          (tag (div class "item-disc-footer")
+            (pr "<a class=\"item-disc-pill\" href=\"/\">")
+            (lucide-arrow-left-svg)
+            (pr "<span>All stories</span></a>")
+            (when (and site (~blank site) (no more))
+              (pr "<a class=\"item-disc-pill\" href=\"/source/" (urlencode site) "\"><span>All from ")
+              (presc site)
+              (pr "</span>")
+              (lucide-arrow-up-right-svg)
+              (pr "</a>"))
+            (pr "<a class=\"item-disc-pill\" href=\"/this-week\"><span>This week</span>")
+            (lucide-arrow-up-right-svg)
+            (pr "</a>")
+            (pr "<a class=\"item-disc-pill\" href=\"/sources\"><span>All sources</span>")
+            (lucide-arrow-up-right-svg)
+            (pr "</a>"))
+          (pr "</section>"))))))
+
 (def item-page (i)
   (w/the-if story (if (metastory i) i)
     (with (title (and (cansee i)
@@ -3830,18 +3954,19 @@
           (display-item-text i)
           (when (apoll i)
             (spacerow 10)
-            (tr (tag (td colspan 2))
-                (td (tab (display-pollopts i here)))))
+            (tr (tag (td colspan 3)
+                  (tab (display-pollopts i here)))))
           (when (cansee&comments-active i)
             (spacerow 6)
-            (tr (tag (td colspan (if (acomment i) 1 2)))
-                (td (comment-form i here)))))
-        (br)
+            (tr (tag (td colspan 3 class "item-comment-cell")
+                  (comment-form i here)))))
         (when (and i!kids (commentable i))
+          (br)
           (w/the comment-nav (comment-navs:ranked-kids i)
             (tag (table border 0 class 'comment-tree)
-              (display-subcomments i here)))
-          (br2))))))
+              (display-subcomments i here))))
+        (when (and (metastory i) (cansee i))
+          (display-item-discovery i here))))))
 
 (def commentable (i) (in i!type 'story 'comment 'poll))
 
@@ -3879,11 +4004,10 @@
   (aif i!parent (superparent:item it) i))
 
 (def display-item-text (s)
-  (when (metastory&cansee s)
-    (tr (tag (td colspan 2))
-        (td (tag (div class "toptext"
-                      style (unless (blank s!text) "margin-top:4px"))
-              (pr s!text))))))
+  (when (and (metastory&cansee s) (~blank s!text))
+    (tr (tag (td colspan 3 class "item-toptext-cell")
+          (tag (div class "toptext")
+            (pr s!text))))))
 
 
 ; Edit Item
@@ -3999,15 +4123,17 @@
            (when-umatch/r user
              (w/lock submit-lock*
                (process-comment parent arg!text whence)))
-    (tag (textarea name "text" rows 8 cols 80
-                   wrap 'virtual style "vertical-align:bottom")
-      (aif text (prn (unmarkdown it))))
-    (formatdoc-link)
-    (when (and noob-comment-msg* (noob user))
-      (br2)
-      (pr noob-comment-msg*))
-    (br2)
-    (submit (if (acomment parent) "reply" "add comment"))))
+    (tag (div class "item-comment-box")
+      (pr "<textarea name=\"text\" rows=\"4\" cols=\"80\" wrap=\"virtual\" placeholder=\""
+          (if (acomment parent) "Write a reply..." "Add to the discussion...")
+          "\">")
+      (aif text (presc (unmarkdown it)))
+      (pr "</textarea>")
+      (when (and noob-comment-msg* (noob user))
+        (tag (div class "item-comment-note") (pr noob-comment-msg*)))
+      (tag (div class "item-comment-actions")
+        (submit (if (acomment parent) "Reply" "Add comment"))
+        (formatdoc-link)))))
 
 (= comment-threshold* -20)
 
