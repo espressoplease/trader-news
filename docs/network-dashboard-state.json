@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "title": "news.fyi Network — Mission Control",
-  "updated_at": "2027-01-01T20:49:07Z",
+  "updated_at": "2027-01-02T10:14:49Z",
   "global_agents": [
     {
       "id": "boss-daily-growth",
@@ -10,8 +10,8 @@
       "runner": "Boss Chat Cron",
       "status": "active",
       "purpose": "Audits 4-site analytics & researchers, removes backlink spam, ships 1 daily growth feature.",
-      "last_run": "2027-01-01",
-      "last_note": "Jan 1: Root-Led /2027 hubs live (4/4), F1 podcasts 11/11, 0 spam"
+      "last_run": "2027-01-02",
+      "last_note": "Shipped SSR /item related stories across 5 sites; fixed F1 /2027"
     },
     {
       "id": "daily-local-backup",
@@ -20,7 +20,7 @@
       "runner": "macOS launchd",
       "status": "active",
       "purpose": "Snapshots SQLite DBs & Arc auth state for all 4 sites with SHA-256 checks.",
-      "last_run": "2027-01-01 10:02",
+      "last_run": "2027-01-02 09:16",
       "last_note": "All 4 sites backed up cleanly (60 MB total)"
     },
     {
@@ -51,8 +51,8 @@
       "runner": "Boss Chat Cron",
       "status": "active",
       "purpose": "Browses curated old.reddit.com multireddits across all 5 verticals into shared Signal Store.",
-      "last_run": "2027-01-01",
-      "last_note": "Harvested 65 links (21 new, 31 upd) across 5 verticals"
+      "last_run": "2027-01-02",
+      "last_note": "Harvested 60 links (36 new, 14 upd) across 5 verticals"
     }
   ],
   "blockers": [
@@ -102,7 +102,7 @@
           "sidecar_id": "daily-trader-news-editorial-backlog",
           "status": "active",
           "purpose": "Curates macro notes, central banks, company filings, quant papers & podcasts.",
-          "last_run": "Jan 01 20:40"
+          "last_run": "Jan 02 10:10"
         },
         {
           "id": "trader-market-worker",
@@ -114,6 +114,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2027-01-02",
+          "agent": "Trader Editor",
+          "text": "Queued 53 stories (42 company, 11 macro/opinion/tech/pod) + 3 explainers"
+        },
         {
           "date": "2027-01-01",
           "agent": "Trader Editor",
@@ -128,11 +133,6 @@
           "date": "2026-12-31",
           "agent": "Trader Editor",
           "text": "Curated 51 stories (48 live, 2 drip) + 3 explainers"
-        },
-        {
-          "date": "2026-12-30",
-          "agent": "Trader Editor",
-          "text": "Published 41 stories, queued 6 drip + 3 SmallDocs explainers"
         }
       ]
     },
@@ -154,7 +154,7 @@
           "sidecar_id": "daily-venture-news-editor",
           "status": "active",
           "purpose": "Logs verified global funding rounds, founder essays & VC podcasts.",
-          "last_run": "Jan 01 20:45"
+          "last_run": "Jan 02 10:05"
         },
         {
           "id": "daily-vc-portfolio-builder",
@@ -167,6 +167,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2027-01-02",
+          "agent": "Venture Editor",
+          "text": "Imported 38 funding rounds; queued 14 editorial + 8 funding stories"
+        },
         {
           "date": "2027-01-01",
           "agent": "VC Builder",
@@ -181,11 +186,6 @@
           "date": "2026-12-31",
           "agent": "VC Builder",
           "text": "Wave 7 live: Founders Fund (69 cos) & Dawn Capital (47 cos)"
-        },
-        {
-          "date": "2026-12-31",
-          "agent": "Boss Growth",
-          "text": "Root-led /this-week live; removed 2 backlink spam posts"
         }
       ]
     },
@@ -207,7 +207,7 @@
           "sidecar_id": "daily-ml-news-editor",
           "status": "active",
           "purpose": "Curates arXiv papers (+ ground-up SmallDocs concept explainers), broad-ML opinions & podcasts.",
-          "last_run": "Jan 01 20:42"
+          "last_run": "Jan 02 10:12"
         },
         {
           "id": "ml-evals-worker",
@@ -219,6 +219,11 @@
         }
       ],
       "updates": [
+        {
+          "date": "2027-01-02",
+          "agent": "ML Editor",
+          "text": "Published 6 stories (15 queued) + 4 SmallDocs explainers"
+        },
         {
           "date": "2027-01-01",
           "agent": "ML Editor",
@@ -233,11 +238,6 @@
           "date": "2026-12-31",
           "agent": "ML Editor",
           "text": "Published 17 stories (6 immediate, 11 dripped) + 4 SmallDocs explainers"
-        },
-        {
-          "date": "2026-12-30",
-          "agent": "ML Editor",
-          "text": "Curated 16 stories (6 live, 10 dripped) + 4 SmallDocs explainers"
         }
       ]
     },
@@ -259,7 +259,7 @@
           "sidecar_id": "daily-f1-news-editor",
           "status": "active",
           "purpose": "Curates team engineering blogs, technical Substacks, aero explainers & podcasts.",
-          "last_run": "Jan 01 20:45"
+          "last_run": "Jan 02 10:05"
         },
         {
           "id": "daily-f1-historical-transcripts",
@@ -281,6 +281,11 @@
       ],
       "updates": [
         {
+          "date": "2027-01-02",
+          "agent": "F1 Editor",
+          "text": "Published 4 stories (7 queued) + 1 chassis/PU cooling explainer"
+        },
+        {
           "date": "2027-01-01",
           "agent": "Transcripts Builder",
           "text": "Added 3 cockpit transcripts (2026 Qatar: NOR, HAD, BEA)"
@@ -294,11 +299,6 @@
           "date": "2026-12-31",
           "agent": "Transcripts Builder",
           "text": "Skipped daily YouTube fetch cleanly (temporary IP rate-limit; 173 queued)"
-        },
-        {
-          "date": "2026-12-31",
-          "agent": "F1 News",
-          "text": "Published graphical 2026 Cockpit Radio Report across all 22 drivers"
         }
       ]
     },
@@ -377,6 +377,10 @@
     "trader-news:/daily/": {
       "reviewed_at": "2026-12-30",
       "note": "Root UI + Chart/List index grid & native feed rows"
+    },
+    "venture-news:/this-week": {
+      "reviewed_at": "2027-01-02",
+      "note": "Rebuilt with Root-Led Funding Radar & native feed cards"
     }
   },
   "agent_notes": {}

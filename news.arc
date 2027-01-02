@@ -3850,7 +3850,7 @@
          t-tags   (item-all-tags s)
          t-site   (and s!url (sitename s!url))
          scored   nil)
-    (each cand (firstn 500 stories*)
+    (each cand stories*
       (when (and cand
                  (~is cand!id s!id)
                  (live cand)
